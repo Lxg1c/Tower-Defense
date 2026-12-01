@@ -51,6 +51,7 @@ MonoBehaviour:
   hitDistance: 0.5
   collisionRadius: 0.05
   impactPrefab: {fileID: 7090305510649025709, guid: 75efdbc7b0e298845881b3483b2dad58, type: 3}
+  mobImpactPrefab: {fileID: 3270319964042870094, guid: 053032c282fceb5408162db4087605ff, type: 3}
   maxHomingTurnAngle: 30
   missOvershootDistance: 1
 --- !u!1001 &4339376413685915897

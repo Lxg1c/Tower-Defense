@@ -107,3 +107,7 @@ InitTestScene*.unity*
 .vscode
 .claude
 .idea
+
+# Locally prepared clips from licensed audio packs
+/Assets/Tower-Defense/Audio/Combat/
+/Assets/Tower-Defense/Audio/Combat.meta

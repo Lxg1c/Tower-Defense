@@ -503,10 +503,11 @@ MainMenuScreens owns home, level selection and settings visibility. MainMenu own
 the selected level and explicitly colors the active page independently of keyboard
 focus or button disabled state.
 
-GameAudioSettings loads master and effects preferences before scenes start.
+GameAudioSettings loads master, music, and effects preferences before scenes start.
 Effects use AudioListener.volume with master and effects gain, including spawned
 and pooled effects. UI changes are persisted on leaving settings and disabling
-the menu.
+the menu. BackgroundMusic uses a single looping source that persists between
+scenes. Music uses master and music gain.
 
 PauseMenu keeps gameplay paused while its UI Toolkit audio panel is open.
 `GameplayToolkitView` binds the same GameAudioSettings preferences as the home menu.

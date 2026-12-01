@@ -9,6 +9,7 @@ public class Projectile : MonoBehaviour
     [SerializeField] private float hitDistance = 0.5f;
     [SerializeField, Min(0.01f)] private float collisionRadius = 0.05f;
     [SerializeField] private GameObject impactPrefab;
+    [SerializeField] private GameObject mobImpactPrefab;
     [Tooltip("If homing requires a sharper turn than this angle, the projectile is destroyed.")]
     [SerializeField] private float maxHomingTurnAngle = 30f;
     [Tooltip("Extra distance after the initial target point where a projectile without a live target is destroyed.")]
@@ -157,12 +158,8 @@ public class Projectile : MonoBehaviour
     private void Hit()
     {
         if (impacted) return;
-        if (target != null && target.IsAlive)
-        {
-            DamageTarget(target);
-        }
-
-        FinishImpact(transform.position, -transform.forward);
+        bool hitMob = target != null && target.IsAlive && DamageTarget(target);
+        FinishImpact(transform.position, -transform.forward, hitMob);
     }
 
     private bool StopAtObstacle(Vector3 direction, float distance)
@@ -170,29 +167,33 @@ public class Projectile : MonoBehaviour
         if (!ProjectileObstacles.Cast(transform.position, collisionRadius, direction, distance,
                 owner, target != null ? target.transform : null, transform, out RaycastHit hit,
                 out Collider blocker, includeEnemyCover: target is MobHealth)) return false;
-        if (blocker != null && blocker.GetComponentInParent<MobCore>() is { ProvidesCover: true } cover &&
-            cover.Health.IsTargetable)
-            DamageTarget(cover.Health);
-        FinishImpact(hit.point, hit.normal);
+        bool hitMob = blocker != null && blocker.GetComponentInParent<MobCore>() is { ProvidesCover: true } cover &&
+            cover.Health.IsTargetable && DamageTarget(cover.Health);
+        FinishImpact(hit.point, hit.normal, hitMob);
         return true;
     }
 
-    private void DamageTarget(Damageable victim)
+    private bool DamageTarget(Damageable victim)
     {
+        bool hitMob = victim is MobHealth && damage > 0f;
         victim.TakeDamage(damage);
-        if (victim is not MobHealth mob || !mob.IsAlive || slowDuration <= 0f || slowMultiplier >= 1f)
-            return;
-        var slow = mob.GetComponent<MobSlow>();
-        if (slow == null) slow = mob.gameObject.AddComponent<MobSlow>();
-        slow.Apply(slowMultiplier, slowDuration);
+        if (victim is MobHealth mob && mob.IsAlive && slowDuration > 0f && slowMultiplier < 1f)
+        {
+            var slow = mob.GetComponent<MobSlow>();
+            if (slow == null) slow = mob.gameObject.AddComponent<MobSlow>();
+            slow.Apply(slowMultiplier, slowDuration);
+        }
+
+        return hitMob;
     }
 
-    private void FinishImpact(Vector3 point, Vector3 normal)
+    private void FinishImpact(Vector3 point, Vector3 normal, bool hitMob)
     {
         impacted = true;
         transform.position = point;
-        if (impactPrefab != null)
-            Instantiate(impactPrefab, point, Quaternion.LookRotation(normal.sqrMagnitude > 0f ? normal : Vector3.up));
+        GameObject effect = hitMob && mobImpactPrefab != null ? mobImpactPrefab : impactPrefab;
+        if (effect != null)
+            Instantiate(effect, point, Quaternion.LookRotation(normal.sqrMagnitude > 0f ? normal : Vector3.up));
         Destroy(gameObject);
     }
 

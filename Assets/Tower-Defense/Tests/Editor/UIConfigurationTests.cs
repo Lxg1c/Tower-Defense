@@ -35,15 +35,15 @@ namespace TowerDefense.Tests
         };
 
         [Test]
-        public void PlayableScenesKeepSoundEffectsWithoutMusic()
+        public void PlayableScenesUseTheBassLoopAndKeepCombatSoundEffects()
         {
             foreach (string path in ScenePaths)
             {
                 var dependencies = AssetDatabase.GetDependencies(path);
-                Assert.That(dependencies, Has.None.EndsWith("/BackgroundMusic.prefab"), path);
+                Assert.That(dependencies, Has.Some.EndsWith("/BackgroundMusic.prefab"), path);
                 Assert.That(dependencies, Has.None.EndsWith("/BackgroundMusic.mp3"), path);
                 Assert.That(dependencies, Has.None.EndsWith("/BuildAndMenuTheme.ogg"), path);
-                Assert.That(dependencies, Has.None.EndsWith("/CombatTheme.ogg"), path);
+                Assert.That(dependencies, Has.Some.EndsWith("/CombatTheme.ogg"), path);
                 if (!path.EndsWith("/MainMenu.unity"))
                 {
                     Assert.That(dependencies, Has.Some.EndsWith("/WaveStartSiren.wav"), path);
@@ -57,7 +57,7 @@ namespace TowerDefense.Tests
                 var asset = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
                     $"Assets/Tower-Defense/UI/Toolkit/{layout}.uxml");
                 var tree = asset.CloneTree();
-                Assert.That(tree.Q<Slider>("musicSlider"), Is.Null, layout);
+                Assert.That(tree.Q<Slider>("musicSlider"), Is.Not.Null, layout);
                 Assert.That(tree.Q<Slider>("masterSlider"), Is.Not.Null, layout);
                 Assert.That(tree.Q<Slider>("effectsSlider"), Is.Not.Null, layout);
             }

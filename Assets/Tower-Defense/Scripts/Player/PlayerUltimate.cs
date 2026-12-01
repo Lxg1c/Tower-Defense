@@ -142,9 +142,10 @@ public class PlayerUltimate : MonoBehaviour
         activeChargeIsAutomatic = !manualCharge;
         released = false;
         ChargeProgress = 0f;
-        PlayChargeAudio();
+        float targetChargeTime = activeChargeIsAutomatic ? maxChargeTime * autoChargeLevel : maxChargeTime;
+        PlayChargeAudio(targetChargeTime);
         SetNormalShooterEnabled(false);
-        routine = StartCoroutine(Run());
+        routine = StartCoroutine(Run(targetChargeTime));
     }
 
     public void Release()
@@ -159,7 +160,7 @@ public class PlayerUltimate : MonoBehaviour
         CleanupCancelled();
     }
 
-    private IEnumerator Run()
+    private IEnumerator Run(float targetChargeTime)
     {
         if (chargeOrbPrefab != null)
         {
@@ -168,9 +169,6 @@ public class PlayerUltimate : MonoBehaviour
         }
         
         float charge = 0f;
-        float targetChargeTime = activeChargeIsAutomatic
-            ? maxChargeTime * autoChargeLevel
-            : maxChargeTime;
         while (charge < targetChargeTime && !released)
         {
             charge = Mathf.Min(charge + Time.deltaTime, targetChargeTime);
@@ -261,11 +259,13 @@ public class PlayerUltimate : MonoBehaviour
         activeOrb = null;
     }
 
-    private void PlayChargeAudio()
+    private void PlayChargeAudio(float targetChargeTime)
     {
-        if (chargeAudioSource == null) return;
+        if (chargeAudioSource == null || chargeAudioSource.clip == null) return;
 
         chargeAudioSource.loop = loopChargeAudio;
+        if (!loopChargeAudio && targetChargeTime > 0f)
+            chargeAudioSource.pitch = Mathf.Clamp(chargeAudioSource.clip.length / targetChargeTime, 0.1f, 3f);
         chargeAudioSource.Stop();
         chargeAudioSource.Play();
     }

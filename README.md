@@ -94,6 +94,13 @@
 
 ## Сборка
 
+Чтобы восстановить боевые звуки в свежей копии проекта, скачайте
+[TII 3 Steps Audio](https://assetstore.unity.com/packages/audio/sound-fx/tii-3-steps-audio-sci-fi-package-384690)
+через **Package Manager → My Assets**. В корне проекта запустите
+`python Tools/restore_combat_audio.py` с Python 3.15 или новее до запуска Unity.
+Скрипт находит скачанный пакет в стандартном кэше Windows. Для другого пути
+передайте файл `.unitypackage` первым аргументом. В готовых сборках звуки уже есть.
+
 Откройте **File → Build Profiles** и выберите платформу. Установите поддержку
 этой платформы через Unity Hub, если её ещё нет. Сцены в сборке идут в порядке
 **MainMenu → Level 1 → GameplayLab**. Техническое имя приложения в настройках

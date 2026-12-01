@@ -809,6 +809,34 @@ namespace TowerDefense.Tests
         }
 
         [UnityTest]
+        public IEnumerator ProjectileUsesMobImpactWhenItDamagesAMob()
+        {
+            var enemy = NewObject("Enemy with impact feedback");
+            enemy.transform.position = new Vector3(0, 50, 3);
+            enemy.AddComponent<SphereCollider>();
+            var health = enemy.AddComponent<MobHealth>();
+            var sceneryImpact = NewObject("Scenery impact marker");
+            var mobImpact = NewObject("Mob impact marker");
+            var projectile = NewObject("Shot at mob").AddComponent<Projectile>();
+            projectile.transform.position = Vector3.up * 50;
+            Set(projectile, "speed", 5000f);
+            Set(projectile, "impactPrefab", sceneryImpact);
+            Set(projectile, "mobImpactPrefab", mobImpact);
+            projectile.Init(health, 12f);
+            Physics.SyncTransforms();
+
+            yield return null;
+
+            var mobImpactClone = GameObject.Find("Mob impact marker(Clone)");
+            var sceneryImpactClone = GameObject.Find("Scenery impact marker(Clone)");
+            if (mobImpactClone != null) created.Add(mobImpactClone);
+            if (sceneryImpactClone != null) created.Add(sceneryImpactClone);
+            Assert.That(health.CurrentHealth, Is.EqualTo(health.MaxHealth - 12f));
+            Assert.That(mobImpactClone, Is.Not.Null);
+            Assert.That(sceneryImpactClone, Is.Null);
+        }
+
+        [UnityTest]
         public IEnumerator FastProjectileCannotSkipAThinTargetInOneFrame()
         {
             var target = Target(new Vector3(0, 0, 3));
