@@ -89,6 +89,18 @@ public class MainMenu : MonoBehaviour
         SceneManager.LoadScene(gameplayLabSceneName);
     }
 
+    internal void StartTestGame(int index, int difficulty, TestRunSettings settings,
+        PanelSettings panel, VisualTreeAsset loadingScreen, VisualElement menuRoot, string title)
+    {
+        var level = GetLevel(index);
+        if (!enabled || level == null || LevelLoadingScreen.IsLoading ||
+            !Application.CanStreamedLevelBeLoaded(gameSceneName)) return;
+
+        RunSelection.SelectTest(level, gameSceneName, difficulty, settings);
+        Time.timeScale = 1f;
+        LevelLoadingScreen.Begin(panel, loadingScreen, menuRoot, gameSceneName, title, index, difficulty);
+    }
+
     public void StartPerformanceBenchmark()
     {
         if (!enabled || levels[0] == null) return;

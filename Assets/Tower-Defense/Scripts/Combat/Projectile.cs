@@ -235,7 +235,10 @@ internal static class ProjectileObstacles
             if (Ignored(overlaps[i], owner, target, projectile)) continue;
             if (includeEnemyCover && SkipNonCoverEnemy(overlaps[i])) continue;
             blocker = overlaps[i];
-            Vector3 point = overlaps[i].ClosestPoint(origin);
+            // The overlap already proves contact. Concave meshes cannot provide a ClosestPoint.
+            Vector3 point = blocker is BoxCollider or SphereCollider or CapsuleCollider or MeshCollider { convex: true }
+                ? blocker.ClosestPoint(origin)
+                : origin;
             nearest = new RaycastHit { point = point, normal = (origin - point).sqrMagnitude > 0.000001f
                 ? (origin - point).normalized : -direction.normalized, distance = 0f };
             return true;

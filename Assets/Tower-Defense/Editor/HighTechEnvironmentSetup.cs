@@ -28,7 +28,7 @@ public static class HighTechEnvironmentSetup
             new Color(.065f,.105f,.14f), new Color(.20f,.69f,.72f), new Color(.82f,.48f,.12f), new Color(.38f,.46f,.49f) };
         var shader = Shader.Find("Universal Render Pipeline/Simple Lit");
         if (shader == null) throw new InvalidOperationException("URP Simple Lit is required.");
-        foreach (string name in new[]{"machine_generator","machine_generatorLarge","machine_barrelLarge","machine_wireless","satelliteDish_detailed","barrels","barrels_rail","pipe_straight","hangar_smallA","craft_cargoA","hangar_largeA","structure_detailed","satelliteDish_large"})
+        foreach (string name in new[]{"machine_generator","machine_wireless","satelliteDish_detailed","pipe_straight","craft_cargoA","satelliteDish_large"})
             if (AssetDatabase.LoadAssetAtPath<GameObject>(Source + name + ".fbx") == null)
                 throw new InvalidOperationException("Missing Kenney source: " + name);
 
@@ -80,41 +80,18 @@ public static class HighTechEnvironmentSetup
             parts[palette].Add(new CombineInstance {mesh=mesh,transform=Matrix4x4.TRS(new Vector3(x,height,z),Quaternion.Euler(0,yaw,0),new Vector3(width,1,length))});
         }
         // Keep equipment clear of every authored building footprint and interaction cell.
-        Model("machine_generatorLarge", new Vector3(7.2f,3.46f,-24.2f),2.1f,90);
         Model("satelliteDish_detailed",new Vector3(-8.5f,3.46f,-24.4f),2.2f,135);
         Model("machine_wireless",new Vector3(19f,7.7f,-22.3f),1.8f,180);
         Model("machine_generator",new Vector3(-23.9f,5.1f,-16),1.8f);
         Model("machine_wireless",new Vector3(-31.2f,8.1f,-10.9f),1.8f,90);
-        Model("hangar_smallA", new Vector3(-48f, .08f, 8.5f), 5.5f, 180, true);
         Model("craft_cargoA", new Vector3(-48f, .08f, 2.5f), 2.7f, 180, true);
-        Model("barrels_rail", new Vector3(-52.5f, .08f, 6f), 2.2f, 90, true);
-        Model("machine_generatorLarge",new Vector3(19f,.08f,4.3f),2.8f,90,true);
-        Model("machine_barrelLarge",new Vector3(23f,.08f,4.5f),2f,0,true);
-        Model("barrels",new Vector3(18.5f,.08f,8.5f),2.1f,0,true);
-        Model("machine_generatorLarge", new Vector3(-43.5f, .08f, -3.5f), 2.4f, solid: true);
-        Model("machine_barrelLarge",new Vector3(-40.8f,.08f,-1.8f),2.1f,0,true);
-        // Keep the central arena and the paths just inside the fences open.
-        // Standalone service equipment belongs in the outer yards.
-        Model("machine_generatorLarge", new Vector3(32f, .08f, -3f), 2.5f, 90, true);
-        Model("machine_barrelLarge", new Vector3(36f, .08f, -4f), 2.1f, solid: true);
-        Model("machine_generatorLarge", new Vector3(-46.5f, .08f, -6f), 2.6f, -90, true);
-        Model("barrels_rail", new Vector3(-46.5f, .08f, -10f), 2.2f, 90, true);
+
         // Logistics and power sit outside the perimeter. Keep the western portal approaches open.
-        Model("hangar_largeA", new Vector3(18f, .08f, 19f), 9f, 180, true);
         Model("craft_cargoA", new Vector3(11f, .08f, 18f), 3.8f, 180, true);
-        Model("barrels_rail", new Vector3(24.5f, .08f, 16.5f), 3f, 90, true);
-        Model("structure_detailed", new Vector3(26f, .08f, 25f), 4.8f, 90, true);
-        Model("machine_generatorLarge", new Vector3(32f, .08f, -10f), 4f, solid: true);
-        Model("machine_generatorLarge", new Vector3(32f, .08f, -17f), 4f, solid: true);
-        Model("machine_barrelLarge", new Vector3(36f, .08f, -12f), 3.2f, solid: true);
-        Model("machine_barrelLarge", new Vector3(36f, .08f, -17f), 3.2f, solid: true);
         for (int segment = 0; segment < 5; segment++)
             Model("pipe_straight", new Vector3(39f, .08f, -19f + segment * 2.9f), 2f, solid: true);
         Model("satelliteDish_large", new Vector3(-17f, .08f, -33f), 6.5f, 180, true);
-        Model("structure_detailed", new Vector3(-23f, .08f, -33f), 4.5f, solid: true);
         Model("machine_wireless", new Vector3(-17f, .08f, -27.5f), 2.4f, solid: true);
-        Model("hangar_smallA", new Vector3(-45f, .08f, -21f), 6f, 90, true);
-        Model("barrels", new Vector3(-42f, .08f, -13.5f), 2.7f, 90, true);
         foreach(var zone in UnityEngine.Object.FindObjectsByType<LevelGridPlacedZone>(FindObjectsSortMode.None))
         foreach(var cells in new[]{zone.BuildingCells,zone.ZoneCell})
         {
@@ -125,21 +102,7 @@ public static class HighTechEnvironmentSetup
                 if(reserved.Overlaps(Rect.MinMaxRect(bounds.min.x,bounds.min.z,bounds.max.x,bounds.max.z)))
                     throw new InvalidOperationException("Service equipment overlaps reserved cells: "+zone.name);
         }
-        // Recessed service channels and interrupted lane markings leave the original tile texture visible.
-        foreach(float z in new[]{-7.3f,-8.5f}) Strip("Frame",-5,z,38,.18f);
-        for(int i=0;i<12;i++) Strip("Cyan",-22+i*3.1f,-7.3f,1.2f,.055f);
-        foreach(float x in new[]{-20f,-11f,-2f,7f,16f})
-        {
-            Strip("Frame",x,-7.9f,2.2f,.85f);
-            for(int j=0;j<6;j++) Strip("Marking",x-.85f+j*.34f,-7.9f,.09f,.62f);
-        }
-        foreach(float x in new[]{-15.5f,-6.5f,2.5f,11.5f})
-        {
-            Strip("Frame",x,-14.6f,2.7f,.7f);
-            Strip("Marking",x,-14.6f,2.45f,.045f);
-            Strip("Cyan",x-1.2f,-14.6f,.045f,.55f);
-            Strip("Cyan",x+1.2f,-14.6f,.045f,.55f);
-        }
+        // Painted lane markings leave the original tile texture visible.
         for(int i=0;i<14;i++) Strip("Amber",-24+i*3f,-.25f,.95f,.10f);
         for(int i=0;i<8;i++) Strip("Marking",-.35f,-4.8f-i*2.1f,.10f,.8f);
         foreach(float x in new[]{-25f,19f})

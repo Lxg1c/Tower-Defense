@@ -48,6 +48,19 @@ namespace TowerDefense.Tests
             Assert.That(coins, Is.EqualTo(50));
         }
 
+        [Test]
+        public void LateStartSkipsEarlierRewards()
+        {
+            int coins = 0;
+            var session = new GameSession(new[] { 20, 30, 40 }, amount => coins += amount, startingWaveIndex: 2);
+            Assert.That(session.NextWaveIndex, Is.EqualTo(2));
+            Assert.That(session.TryStartWave(true, false), Is.True);
+            Assert.That(session.TryCompleteWave(1), Is.False);
+            Assert.That(session.TryCompleteWave(2), Is.True);
+            Assert.That(coins, Is.EqualTo(40));
+            Assert.That(session.CurrentPhase, Is.EqualTo(GameSession.Phase.AllCompleted));
+        }
+
         [TestCase(false)]
         [TestCase(true)]
         public void DefeatPreventsCompletionRewardsAndFurtherWaves(bool duringCombat)

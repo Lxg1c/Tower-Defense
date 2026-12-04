@@ -8,6 +8,7 @@ public sealed class MortarShell : MonoBehaviour
     [SerializeField, Min(0f)] private float arcHeight = 3f;
     [SerializeField, Min(0.01f)] private float collisionRadius = 0.08f;
     [SerializeField] private GameObject impactPrefab;
+    [SerializeField] private TrailRenderer flightTrail;
 
     private Vector3 launchPosition;
     private Vector3 landingPosition;
@@ -40,6 +41,11 @@ public sealed class MortarShell : MonoBehaviour
             flightArcHeight = Mathf.Max(0f, (groundDistance * slope - displacement.y) * .25f);
         }
         enemyMask = mask;
+        if (flightTrail != null)
+        {
+            flightTrail.Clear();
+            flightTrail.emitting = true;
+        }
         elapsed = 0f;
         launched = true;
     }
@@ -86,6 +92,12 @@ public sealed class MortarShell : MonoBehaviour
                 target.TakeDamage(damage);
         }
         if (impactPrefab != null) Instantiate(impactPrefab, landingPosition, Quaternion.identity);
+        if (flightTrail != null)
+        {
+            flightTrail.emitting = false;
+            flightTrail.transform.SetParent(null, true);
+            Destroy(flightTrail.gameObject, flightTrail.time);
+        }
         Destroy(gameObject);
     }
 

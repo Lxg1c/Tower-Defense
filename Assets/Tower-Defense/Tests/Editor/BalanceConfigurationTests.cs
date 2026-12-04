@@ -132,11 +132,28 @@ namespace TowerDefense.Tests
                     Assert.That(segment.localScale, Is.EqualTo(model.localScale));
                 }
 
+                var gate = instance.GetComponent<WallGate>();
+                var gateData = new SerializedObject(gate);
+                var mount = (Transform)gateData.FindProperty("mount").objectReferenceValue;
+                var visual = (Transform)gateData.FindProperty("visual").objectReferenceValue;
+                Transform entranceSection = instance.transform.Find("Wall segment 2");
+                Assert.That(visual.parent, Is.SameAs(mount));
+                Assert.That(visual.gameObject.activeSelf, Is.True);
+                Assert.That(mount.localPosition, Is.EqualTo(entranceSection.localPosition));
+                Assert.That(entranceSection.GetComponent<MeshRenderer>().enabled, Is.False);
+                Assert.That(model.GetComponent<MeshRenderer>().enabled, Is.True);
+
                 span.Configure(2, 3f);
                 span.Configure(2, 3f);
                 Assert.That(instance.transform.Find("Wall segment 3"), Is.Null);
                 Assert.That(instance.transform.Find("Wall segment 2"), Is.Not.Null);
                 Assert.That(span.LengthCells, Is.EqualTo(2));
+                Assert.That(visual.parent, Is.SameAs(mount));
+                Assert.That(mount.localPosition, Is.EqualTo(model.localPosition));
+                Assert.That(model.GetComponent<MeshRenderer>().enabled, Is.False);
+                Assert.That(instance.transform.Find("Wall segment 2").GetComponent<MeshRenderer>().enabled, Is.True);
+                Assert.That(instance.GetComponentsInChildren<Transform>(true).Count(node => node.name == visual.name),
+                    Is.EqualTo(1));
             }
             finally { Object.DestroyImmediate(instance); }
         }

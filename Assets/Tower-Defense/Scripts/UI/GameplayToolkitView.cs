@@ -597,7 +597,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
     }
 
     private bool IsTrapAction => spawner.IsBuildPhase && trapPlacement != null;
-    private bool CanRally => spawner.IsCombatPhase && !levelSetup.IsFirstLocation;
+    private bool CanRally => spawner.IsCombatPhase && BarracksBuilding.HasActiveBarracks;
 
     private void UpdateRallyAction()
     {
@@ -773,7 +773,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
 
     private void UpdateTutorial(bool visible, bool desktop)
     {
-        if (!levelSetup.IsFirstLocation) return;
+        if (!levelSetup.IsFirstLocation || RunSelection.TestSettings.HasValue) return;
 
         if (tutorial == null)
         {
@@ -1108,9 +1108,10 @@ public sealed class GameplayToolkitView : MonoBehaviour
             if (source.CurrentLevel > 0) card.AddToClassList("build-card-upgrade");
             var header = new VisualElement();
             header.AddToClassList("build-card-header");
-            if (source.Option.icon != null)
+            var preview = source.Option.buildPreview != null ? source.Option.buildPreview : source.Option.icon;
+            if (preview != null)
             {
-                var icon = new Image { sprite = source.Option.icon };
+                var icon = new Image { sprite = preview, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
                 icon.AddToClassList("build-card-icon");
                 header.Add(icon);
             }

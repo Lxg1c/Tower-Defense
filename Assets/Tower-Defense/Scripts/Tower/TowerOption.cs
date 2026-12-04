@@ -33,6 +33,9 @@ public class TowerOption
     [Tooltip("Icon shown on the card.")]
     public Sprite icon;
 
+    [Tooltip("Transparent model render for the construction and upgrade cards.")]
+    public Sprite buildPreview;
+
     [Min(0)] public int cost = 50;
 
     [Tooltip("Minimum town hall level needed to show and build this option. 0 = before the town hall is built.")]

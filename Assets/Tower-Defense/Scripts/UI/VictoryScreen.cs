@@ -13,7 +13,7 @@ public class VictoryScreen : MenuScreenBase
         GoToMainMenu();
     }
 
-    public bool CanPlayNextLevel => spawner != null &&
+    public bool CanPlayNextLevel => !RunSelection.TestSettings.HasValue && spawner != null &&
         spawner.CurrentPhase == WaveSpawner.Phase.AllCompleted &&
         levelSetup != null && levelSetup.CurrentLevel != null &&
         levelSetup.CurrentLevel.nextLevel != null;

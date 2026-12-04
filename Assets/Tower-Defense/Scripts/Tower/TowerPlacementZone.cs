@@ -94,6 +94,16 @@ public class TowerPlacementZone : MonoBehaviour
 
     public int GetOptionCost(TowerOption option) => Slot.GetCost(option);
 
+    internal bool TryPlaceInitialBase(int townHallLevel)
+    {
+        if (allowedType != BuildSlotType.TownHall || !isActiveAndEnabled) return false;
+        var anchor = spawnPoint != null ? spawnPoint : transform;
+        var building = Slot.PlaceInitialTestBase(anchor.position, anchor.rotation, townHallLevel);
+        if (building == null) return false;
+        SyncWithPhase();
+        return true;
+    }
+
     private void Awake()
     {
         if (allowedType != BuildSlotType.Wall)
@@ -411,7 +421,7 @@ public class TowerPlacementZone : MonoBehaviour
         {
             RectInt cells = gridPlacement.BuildingCells;
             building.GetComponent<WallSpan>().Configure(Mathf.Max(cells.width, cells.height),
-                gridPlacement.SourceGrid.CellSize);
+                gridPlacement.SourceGrid.CellSize, gridPlacement.WallGateCells);
         }
 
         GraphicsMaterialProfiles.Apply(building);

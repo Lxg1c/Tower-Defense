@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
@@ -10,7 +11,7 @@ namespace TowerDefense.Tests
     public sealed class WallBuildRevealTests
     {
         [UnityTest]
-        public IEnumerator WallSectionsRiseFromLeftToRightWhileBlockingTheFullSpan()
+        public IEnumerator WallSectionsRiseTogetherWhileBlockingTheFullSpan()
         {
             float originalTimeScale = Time.timeScale;
             Time.timeScale = 1f;
@@ -38,7 +39,8 @@ namespace TowerDefense.Tests
                 Assert.That(obstacle.size.x, Is.EqualTo(3f).Within(0.001f));
 
                 yield return new WaitForSeconds(0.1f);
-                Assert.That(model.localScale.y, Is.GreaterThan(last.localScale.y));
+                Assert.That(model.localPosition.y, Is.EqualTo(last.localPosition.y));
+                Assert.That(model.localScale.y, Is.EqualTo(last.localScale.y));
 
                 yield return new WaitForSeconds(1f);
                 for (int i = 0; i < 3; i++)
@@ -53,6 +55,60 @@ namespace TowerDefense.Tests
                 Time.timeScale = originalTimeScale;
             }
         }
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator BuyingWallRequiresBothFlanksAndRaisesTheGateWithAllSections([Values(1, 4)] int cells)
+        {
+            var loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<TowerLoadout>(
+                "Assets/Tower-Defense/Data/Loadouts/TowerLoadout.asset");
+            var option = loadout.options.Single(item => item.slotType == BuildSlotType.Wall);
+            var payer = new GameObject("Wall buyer");
+            payer.SetActive(false);
+            var wallet = payer.AddComponent<PlayerWallet>();
+            wallet.ConfigureStartingCoins(20);
+            payer.SetActive(true);
+            var incomplete = Object.Instantiate(option.prefab);
+            incomplete.transform.Find("Gate mount/Right wall section").gameObject.SetActive(false);
+            var invalidLoadout = ScriptableObject.CreateInstance<TowerLoadout>();
+            var invalidOption = new TowerOption { slotType = BuildSlotType.Wall, cost = option.cost, prefab = incomplete };
+            invalidLoadout.options = new[] { invalidOption };
+            GameObject built = null;
+            try
+            {
+                var invalidSlot = new BuildingSlot(invalidLoadout, BuildSlotType.Wall, 0);
+                LogAssert.Expect(LogType.Error, "[BuildingSlot] Wall requires one prefab with both wall sections and gate leaves.");
+                Assert.That(invalidSlot.TryBuild(invalidOption, wallet, true, 4, Vector3.zero, Quaternion.identity,
+                    out var rejected), Is.False);
+                Assert.That(rejected, Is.Null);
+                Assert.That(wallet.Coins, Is.EqualTo(20));
+
+                var slot = new BuildingSlot(loadout, BuildSlotType.Wall, 0);
+                Assert.That(slot.TryBuild(option, wallet, true, 4, Vector3.zero, Quaternion.identity, out built), Is.True);
+                Assert.That(wallet.Coins, Is.EqualTo(20 - option.cost));
+                Assert.That(built.GetComponentsInChildren<TowerHealth>(), Has.Length.EqualTo(1));
+                var wall = built.GetComponent<WallSpan>();
+                wall.Configure(cells, 3f);
+                wall.PlayBuildReveal();
+                Transform gate = built.transform.Find("Gate mount");
+                Transform lastSection = built.transform.Find(cells == 1 ? "WallModel" : $"Wall segment {cells}");
+                Assert.That(gate.localScale.y, Is.EqualTo(lastSection.localScale.y));
+                Assert.That(gate.localPosition.z, Is.EqualTo(lastSection.localPosition.z));
+                Assert.That(gate.Find("Left wall section").gameObject.activeInHierarchy, Is.True);
+                Assert.That(gate.Find("Right wall section").gameObject.activeInHierarchy, Is.True);
+                yield return new WaitForSeconds(0.1f);
+                Assert.That(gate.localPosition.y, Is.EqualTo(lastSection.localPosition.y));
+                Assert.That(gate.localScale.y, Is.EqualTo(lastSection.localScale.y));
+            }
+            finally
+            {
+                Object.Destroy(built);
+                Object.Destroy(incomplete);
+                Object.Destroy(invalidLoadout);
+                Object.Destroy(payer);
+            }
+        }
+#endif
 
         private static void SetField(WallSpan target, string name, object value)
         {

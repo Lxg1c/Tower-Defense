@@ -7,6 +7,10 @@ using UnityEngine.AI;
 [DisallowMultipleComponent]
 public class BarracksBuilding : MonoBehaviour
 {
+    private static readonly HashSet<BarracksBuilding> ActiveBarracks = new();
+
+    internal static bool HasActiveBarracks => ActiveBarracks.Count > 0;
+
     [Header("Squad")]
     [SerializeField] private AllySoldier.CombatType squadType = AllySoldier.CombatType.Melee;
     [SerializeField] private AllySoldier allyPrefab;
@@ -36,6 +40,7 @@ public class BarracksBuilding : MonoBehaviour
 
     private void OnEnable()
     {
+        ActiveBarracks.Add(this);
         ResolvePlayer();
         AllyCommand.OnFollowPlayerChanged += OnFollowPlayerChanged;
         BindSpawner();
@@ -50,10 +55,13 @@ public class BarracksBuilding : MonoBehaviour
 
     private void OnDisable()
     {
+        AllyCommand.OnFollowPlayerChanged -= OnFollowPlayerChanged;
+        ActiveBarracks.Remove(this);
+        if (ActiveBarracks.Count == 0)
+            AllyCommand.SetFollowPlayer(false);
         StopAllCoroutines();
         spawning = false;
         pendingRespawns.Clear();
-        AllyCommand.OnFollowPlayerChanged -= OnFollowPlayerChanged;
         if (orderMarker != null)
         {
             Destroy(orderMarker);

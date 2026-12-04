@@ -9,11 +9,13 @@ public sealed class LevelGridPlacedZone : MonoBehaviour
     [SerializeField, HideInInspector] private RectInt buildingCells;
     [SerializeField, HideInInspector] private RectInt zoneCell;
     [SerializeField, HideInInspector] private GameObject previewPrefab;
+    [SerializeField, Min(1)] private int wallGateCells = 1;
 
     public LevelGrid SourceGrid => sourceGrid;
     public RectInt BuildingCells => buildingCells;
     public RectInt ZoneCell => zoneCell;
     public GameObject PreviewPrefab => previewPrefab;
+    public int WallGateCells => Mathf.Clamp(wallGateCells, 1, Mathf.Max(1, buildingCells.width, buildingCells.height));
 
     public void Configure(LevelGrid grid, RectInt building, RectInt interactionCell,
         GameObject buildingPreview = null)

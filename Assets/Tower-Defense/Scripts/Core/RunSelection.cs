@@ -9,11 +9,22 @@ public static class RunSelection
     private static int difficulty = 1;
     public static int Difficulty => difficulty;
     internal static bool IsPerformanceBenchmark { get; private set; }
+    internal static TestRunSettings? TestSettings { get; private set; }
 
     internal static void SelectPerformanceBenchmark(LevelDefinition selection, string targetScene)
     {
         Select(selection, targetScene);
         IsPerformanceBenchmark = true;
+    }
+
+    internal static void SelectTest(LevelDefinition selection, string targetScene, int selectedDifficulty,
+        TestRunSettings settings)
+    {
+        if (selection == null) throw new ArgumentNullException(nameof(selection));
+        if (settings.WaveIndex >= selection.GetWaves(selectedDifficulty).Length)
+            throw new ArgumentOutOfRangeException(nameof(settings));
+        Select(selection, targetScene, selectedDifficulty);
+        TestSettings = settings;
     }
 
     public static bool TrySelectNext(LevelDefinition current, string targetScene)
@@ -34,6 +45,7 @@ public static class RunSelection
         sceneName = targetScene;
         difficulty = selectedDifficulty;
         IsPerformanceBenchmark = false;
+        TestSettings = null;
     }
 
     public static LevelDefinition Resolve(string targetScene, LevelDefinition directPlayLevel)
@@ -54,5 +66,27 @@ public static class RunSelection
         sceneName = null;
         difficulty = 1;
         IsPerformanceBenchmark = false;
+        TestSettings = null;
+    }
+}
+
+internal readonly struct TestRunSettings
+{
+    internal const int MaximumCredits = 1_000_000;
+    internal const int MaximumTownHallLevel = 4;
+
+    internal int Credits { get; }
+    internal int TownHallLevel { get; }
+    internal int WaveIndex { get; }
+
+    internal TestRunSettings(int credits, int townHallLevel, int waveIndex)
+    {
+        if (credits < 0 || credits > MaximumCredits) throw new ArgumentOutOfRangeException(nameof(credits));
+        if (townHallLevel < 0 || townHallLevel > MaximumTownHallLevel)
+            throw new ArgumentOutOfRangeException(nameof(townHallLevel));
+        if (waveIndex < 0) throw new ArgumentOutOfRangeException(nameof(waveIndex));
+        Credits = credits;
+        TownHallLevel = townHallLevel;
+        WaveIndex = waveIndex;
     }
 }

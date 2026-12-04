@@ -1064,6 +1064,34 @@ MonoBehaviour:
     m_Localized: "PLACE MINE \xB7 {0}"
     m_Metadata:
       m_Items: []
+  - m_Id: 7287111148363776
+    m_Localized: Test run
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7287111219666944
+    m_Localized: This run does not award campaign rewards or progress.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7287111219666945
+    m_Localized: Location
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7287111219666946
+    m_Localized: Starting credits
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7287111219666947
+    m_Localized: Core level
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7287111219666948
+    m_Localized: Starting wave
+    m_Metadata:
+      m_Items: []
+  - m_Id: 7287111219666949
+    m_Localized: No core
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []

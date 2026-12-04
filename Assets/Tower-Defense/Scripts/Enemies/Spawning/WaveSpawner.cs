@@ -76,6 +76,8 @@ public class WaveSpawner : MonoBehaviour
 
     [Header("Spawning")]
     [SerializeField] private Transform[] spawnPoints;
+    [Tooltip("Optional waypoints that flying enemies pass before attacking their target.")]
+    [SerializeField] private Transform[] flyingApproach;
     // Runtime copy supplied by LevelSetup; authored waves belong to LevelDefinition assets.
     private Wave[] waves;
     [Tooltip("Prewarm this many instances per prefab at startup. 0 = no prewarm.")]
@@ -185,7 +187,7 @@ public class WaveSpawner : MonoBehaviour
         }
         var rewards = new int[WaveCount];
         for (int i = 0; i < rewards.Length; i++) rewards[i] = waves[i].coinReward;
-        session = new GameSession(rewards, wallet.AddCoins);
+        session = new GameSession(rewards, wallet.AddCoins, RunSelection.TestSettings?.WaveIndex ?? 0);
         if (subscribedBase != null && !subscribedBase.IsAlive) Defeat();
         if (prewarmPerPrefab > 0 && spawnPoints != null && spawnPoints.Length > 0 && waves != null)
         {
@@ -385,6 +387,8 @@ public class WaveSpawner : MonoBehaviour
 
         var pool = GetOrCreatePool(prefab);
         var mob  = pool.Get(pos, point.rotation);
+        if (mob.TryGetComponent(out FlyingNav flight))
+            flight.SetApproachRoute(flyingApproach);
         mob.ConfigureDifficulty(prefab.GetComponent<MobHealth>().MaxHealth * enemyHealthMultiplier,
             enemyDamageMultiplier, enemySpeedMultiplier);
 

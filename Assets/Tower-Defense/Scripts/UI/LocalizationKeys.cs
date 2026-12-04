@@ -1,6 +1,13 @@
 /// <summary>String Table keys used by C# gameplay and menu views.</summary>
 internal static class LocalizationKeys
 {
+    internal const string TestRun = "test-run";
+    internal const string TestRunInfo = "test-run-info";
+    internal const string TestLevel = "test-level";
+    internal const string TestCredits = "test-credits";
+    internal const string TestTownHall = "test-town-hall";
+    internal const string TestWave = "test-wave";
+    internal const string TestNoTownHall = "test-no-town-hall";
     internal const string Follow = "follow";
     internal const string PlaceTrap = "place-ground-trap";
     internal const string ArmorSlot = "armor-slot";

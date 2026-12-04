@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using UnityEngine;
 using UnityEngine.UIElements;
@@ -16,7 +17,7 @@ public sealed class MenuToolkitView : MonoBehaviour
     [SerializeField] private TowerLoadout guideLoadout;
     [SerializeField] private VisualTreeAsset loadingScreen;
 
-    private enum PreviewPage { Campaign, Equipment, Settings, Talents, BuildingGuide }
+    private enum PreviewPage { Campaign, Equipment, Settings, Talents, BuildingGuide, TestRun }
     [SerializeField, Tooltip("Screen displayed in Game view outside Play Mode.")]
     private PreviewPage editorPreview = PreviewPage.Campaign;
 
@@ -49,6 +50,12 @@ public sealed class MenuToolkitView : MonoBehaviour
     private VisualElement root;
     private VisualElement homePage;
     private VisualElement settingsPage;
+    private VisualElement testPage;
+    private DropdownField testLevel;
+    private DropdownField testDifficulty;
+    private DropdownField testTownHall;
+    private DropdownField testWave;
+    private IntegerField testCredits;
     private VisualElement skillsPage;
     private VisualElement loadoutPage;
     private Label levelTitle;
@@ -142,6 +149,12 @@ public sealed class MenuToolkitView : MonoBehaviour
         root.AddToClassList("menu-document-root");
         homePage = root.Q("homePage");
         settingsPage = root.Q("settingsPage");
+        testPage = root.Q("testPage");
+        testLevel = root.Q<DropdownField>("testLevel");
+        testDifficulty = root.Q<DropdownField>("testDifficulty");
+        testTownHall = root.Q<DropdownField>("testTownHall");
+        testWave = root.Q<DropdownField>("testWave");
+        testCredits = root.Q<IntegerField>("testCredits");
         skillsPage = root.Q("skillsPage");
         loadoutPage = root.Q("loadoutPage");
         guidePage = root.Q("guidePage");
@@ -192,6 +205,8 @@ public sealed class MenuToolkitView : MonoBehaviour
         difficultyButtons = new[] { root.Q<Button>("normalButton"), root.Q<Button>("hardButton"),
             root.Q<Button>("nightmareButton") };
         if (homePage == null || settingsPage == null || skillsPage == null || loadoutPage == null || guidePage == null ||
+            testPage == null || testLevel == null || testDifficulty == null || testTownHall == null ||
+            testWave == null || testCredits == null ||
             levelTitle == null || levelDescription == null || wavePreview == null || moneyLabel == null ||
             levelIndex == null || levelAvailability == null || homeMoney == null || levelArt == null ||
             featuredLevelCard == null ||
@@ -280,7 +295,14 @@ public sealed class MenuToolkitView : MonoBehaviour
         standardModule.clicked += () => PlayerProgression.TryEquipWeaponModule(PlayerWeaponModule.Standard);
         overdriveModule.clicked += SelectOverdrive;
         root.Q<Button>("settingsButton").clicked += ShowSettings;
-        root.Q<Button>("labButton").clicked += menu.StartGameplayLab;
+        root.Q<Button>("labButton").clicked += ShowTestRun;
+        root.Q<Button>("testBack").clicked += ShowHome;
+        root.Q<Button>("openLab").clicked += menu.StartGameplayLab;
+        root.Q<Button>("startTestRun").clicked += StartTestRun;
+        testLevel.RegisterValueChangedCallback(_ => RefreshTestWaves());
+        testDifficulty.RegisterValueChangedCallback(_ => RefreshTestWaves());
+        testCredits.RegisterValueChangedCallback(evt => testCredits.SetValueWithoutNotify(
+            Mathf.Clamp(evt.newValue, 0, TestRunSettings.MaximumCredits)));
         root.Q<Button>("guideButton").clicked += ShowGuide;
         root.Q<Button>("guideBack").clicked += ShowHome;
         root.Q<Button>("repeatHints").clicked += () =>
@@ -414,6 +436,11 @@ public sealed class MenuToolkitView : MonoBehaviour
         GameLocalization.ApplyTo(root);
         RefreshGraphics();
         fpsLabel.AddToClassList("is-hidden");
+        if (editorPreview == PreviewPage.TestRun)
+        {
+            ShowTestRun();
+            return;
+        }
         Show(editorPreview switch
         {
             PreviewPage.Equipment => loadoutPage,
@@ -859,6 +886,43 @@ public sealed class MenuToolkitView : MonoBehaviour
     }
 
     private void ShowHome() { screens.ShowHome(); Show(homePage); }
+
+    private void ShowTestRun()
+    {
+        testLevel.choices = new List<string>();
+        for (int i = 0; i < menu.LevelCount; i++)
+            testLevel.choices.Add(LevelTitle(menu.GetLevel(i), i));
+        testDifficulty.choices = new List<string> { GameLocalization.Text(LocalizationKeys.Normal),
+            GameLocalization.Text(LocalizationKeys.Hard), GameLocalization.Text(LocalizationKeys.Nightmare) };
+        testTownHall.choices = new List<string> { GameLocalization.Text(LocalizationKeys.TestNoTownHall) };
+        for (int level = 1; level <= TestRunSettings.MaximumTownHallLevel; level++)
+            testTownHall.choices.Add(level.ToString());
+        testTownHall.index = 1;
+        testLevel.SetValueWithoutNotify(testLevel.choices[menu.SelectedIndex]);
+        testDifficulty.SetValueWithoutNotify(testDifficulty.choices[menu.SelectedDifficulty - 1]);
+        RefreshTestWaves();
+        Show(testPage);
+    }
+
+    private void RefreshTestWaves()
+    {
+        if (testLevel.index < 0 || testDifficulty.index < 0) return;
+        int difficulty = testDifficulty.index + 1;
+        var level = menu.GetLevel(testLevel.index);
+        testWave.choices = new List<string>();
+        for (int i = 0; i < level.GetWaves(difficulty).Length; i++) testWave.choices.Add((i + 1).ToString());
+        testWave.index = 0;
+        testCredits.SetValueWithoutNotify(level.GetStartingCoins(difficulty));
+    }
+
+    private void StartTestRun()
+    {
+        if (testLevel.index < 0 || testDifficulty.index < 0 || testTownHall.index < 0 || testWave.index < 0) return;
+        var settings = new TestRunSettings(Mathf.Clamp(testCredits.value, 0, TestRunSettings.MaximumCredits),
+            testTownHall.index, testWave.index);
+        menu.StartTestGame(testLevel.index, testDifficulty.index + 1, settings,
+            GetComponent<UIDocument>().panelSettings, loadingScreen, root, testLevel.value);
+    }
     private void ShowSettings() { screens.ShowSettings(); RefreshAudio(); Show(settingsPage); }
     private void ShowSkills() { screens.ShowSkills(); RefreshSkills(); Show(skillsPage); }
     private void ShowLoadout() { screens.ShowHome(); RefreshLoadout(); ShowLoadoutCatalog("armor"); Show(loadoutPage); }
@@ -953,6 +1017,7 @@ public sealed class MenuToolkitView : MonoBehaviour
         root.Q("menuRoot").EnableInClassList("loadout-open", page == loadoutPage);
         motion.SetVisible(homePage, page == homePage, Application.isPlaying && page == homePage, fadeOnly: true);
         motion.SetVisible(settingsPage, page == settingsPage, Application.isPlaying && page == settingsPage, fadeOnly: true);
+        motion.SetVisible(testPage, page == testPage, Application.isPlaying && page == testPage, fadeOnly: true);
         motion.SetVisible(skillsPage, page == skillsPage, Application.isPlaying && page == skillsPage, fadeOnly: true);
         motion.SetVisible(loadoutPage, page == loadoutPage, Application.isPlaying && page == loadoutPage, fadeOnly: true);
         motion.SetVisible(guidePage, page == guidePage, Application.isPlaying && page == guidePage, fadeOnly: true);

@@ -14,6 +14,7 @@ public class WaveEnvironmentLighting : MonoBehaviour
     [SerializeField] private Light directionalLight;
     [SerializeField] private Volume lightingVolume;
     [SerializeField] private Renderer groundGlow;
+    [SerializeField] private DesktopLevelArt desktopArt;
 
     private WaveSpawner spawner;
     private Coroutine transitionRoutine;
@@ -187,5 +188,8 @@ public class WaveEnvironmentLighting : MonoBehaviour
             glowProperties.SetFloat(GroundGlowStrength, Mathf.Lerp(0.13f, 0.72f, blend));
             groundGlow.SetPropertyBlock(glowProperties);
         }
+
+        if (desktopArt != null)
+            desktopArt.ApplyPhaseLighting(blend);
     }
 }

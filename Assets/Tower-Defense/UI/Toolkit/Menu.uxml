@@ -90,11 +90,11 @@
           </ui:Button>
         </ui:VisualElement>
         <ui:VisualElement class="campaign-bottom-actions campaign-bottom-right" picking-mode="Ignore">
-          <ui:Button name="labButton" class="campaign-action campaign-lab l10n-tip-lab" tooltip="Полигон">
+          <ui:Button name="labButton" class="campaign-action campaign-lab l10n-tip-test-run" tooltip="Тестовый запуск">
             <ui:VisualElement class="campaign-action-disc" picking-mode="Ignore">
               <ui:VisualElement class="campaign-action-icon" picking-mode="Ignore" />
             </ui:VisualElement>
-            <ui:Label text="Полигон" class="campaign-action-label l10n-lab" picking-mode="Ignore" />
+            <ui:Label text="Тестовый запуск" class="campaign-action-label l10n-test-run" picking-mode="Ignore" />
           </ui:Button>
           <ui:Button name="exitButton" class="campaign-action campaign-exit l10n-tip-quit" tooltip="Выход">
             <ui:VisualElement class="campaign-action-disc" picking-mode="Ignore">
@@ -103,6 +103,26 @@
             <ui:Label text="Выход" class="campaign-action-label l10n-quit" picking-mode="Ignore" />
           </ui:Button>
         </ui:VisualElement>
+      </ui:VisualElement>
+      <ui:VisualElement name="testPage" class="menu-page menu-subpage is-hidden" picking-mode="Ignore">
+        <ui:VisualElement class="subpage-heading" picking-mode="Ignore">
+          <ui:Button name="testBack" class="subpage-back l10n-tip-back-level"><ui:VisualElement class="subpage-back-icon" picking-mode="Ignore" /></ui:Button>
+          <ui:Label text="Тестовый запуск" class="subpage-title l10n-test-run" picking-mode="Ignore" />
+        </ui:VisualElement>
+        <ui:ScrollView class="test-run-scroll" horizontal-scroller-visibility="Hidden">
+          <ui:VisualElement class="subpage-panel test-run-panel">
+            <ui:Label text="Награды и прогресс кампании в этом забеге не сохраняются." class="test-run-note l10n-test-run-info" />
+            <ui:VisualElement class="test-run-row"><ui:Label text="Локация" class="menu-setting-label l10n-test-level" /><ui:DropdownField name="testLevel" class="language-dropdown test-run-field" /></ui:VisualElement>
+            <ui:VisualElement class="test-run-row"><ui:Label text="Сложность" class="menu-setting-label l10n-difficulty" /><ui:DropdownField name="testDifficulty" class="language-dropdown test-run-field" /></ui:VisualElement>
+            <ui:VisualElement class="test-run-row"><ui:Label text="Кредиты на старте" class="menu-setting-label l10n-test-credits" /><ui:IntegerField name="testCredits" class="language-dropdown test-run-field" /></ui:VisualElement>
+            <ui:VisualElement class="test-run-row"><ui:Label text="Уровень узла" class="menu-setting-label l10n-test-town-hall" /><ui:DropdownField name="testTownHall" class="language-dropdown test-run-field" /></ui:VisualElement>
+            <ui:VisualElement class="test-run-row"><ui:Label text="Первая волна" class="menu-setting-label l10n-test-wave" /><ui:DropdownField name="testWave" class="language-dropdown test-run-field" /></ui:VisualElement>
+            <ui:VisualElement class="test-run-actions">
+              <ui:Button name="openLab" text="Полигон" class="test-run-secondary l10n-lab" />
+              <ui:Button name="startTestRun" text="НАЧАТЬ УРОВЕНЬ" class="test-run-start l10n-start-level" />
+            </ui:VisualElement>
+          </ui:VisualElement>
+        </ui:ScrollView>
       </ui:VisualElement>
       <ui:VisualElement name="settingsPage" class="menu-page menu-subpage is-hidden" picking-mode="Ignore">
         <ui:VisualElement class="subpage-heading" picking-mode="Ignore">

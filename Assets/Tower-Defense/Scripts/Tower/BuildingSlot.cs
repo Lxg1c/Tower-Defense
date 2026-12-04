@@ -67,16 +67,39 @@ public sealed class BuildingSlot
             || option.cost < 0 || !IsAvailableOption(option) || wallet == null)
             return false;
 
+        if (allowedType == BuildSlotType.Wall &&
+            (!option.prefab.TryGetComponent(out WallSpan wall) || !wall.HasCompleteGateAssembly))
+        {
+            Debug.LogError("[BuildingSlot] Wall requires one prefab with both wall sections and gate leaves.", option.prefab);
+            return false;
+        }
+
         if (!wallet.TrySpend(GetCost(option)))
             return false;
 
-        building = Object.Instantiate(option.prefab, position, rotation);
+        building = Place(option, position, rotation);
+        UsedThisPhase = true;
+        return true;
+    }
+
+    internal GameObject PlaceInitialTestBase(Vector3 position, Quaternion rotation, int townHallLevel)
+    {
+        if (allowedType != BuildSlotType.TownHall || IsBuilt || !IsUnlocked(0)) return null;
+        var choices = GetOptions(0);
+        if (choices.Count == 0 || choices[0].prefab.GetComponentInChildren<BaseUpgrade>() == null) return null;
+        var building = Place(choices[0], position, rotation);
+        BuiltBase.SetInitialTestLevel(townHallLevel);
+        return building;
+    }
+
+    private GameObject Place(TowerOption option, Vector3 position, Quaternion rotation)
+    {
+        var building = Object.Instantiate(option.prefab, position, rotation);
         BuiltTower = building.GetComponentInChildren<TowerUpgrade>();
         BuiltBase = building.GetComponentInChildren<BaseUpgrade>();
         IsBuilt = true;
         BuiltOption = option;
-        UsedThisPhase = true;
-        return true;
+        return building;
     }
 
     public bool TryUpgrade(bool isBuildPhase, int townHallLevel)

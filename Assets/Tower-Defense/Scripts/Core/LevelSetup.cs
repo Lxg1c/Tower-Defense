@@ -61,11 +61,12 @@ public sealed class LevelSetup : MonoBehaviour
             if (spawner == null || wallet == null) throw new ArgumentException("Assign the spawner and wallet.");
             var level = RunSelection.Resolve(gameObject.scene.name, directPlayLevel);
             int difficulty = RunSelection.Difficulty;
-            if (!PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, difficulty))
+            if (!RunSelection.TestSettings.HasValue &&
+                !PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, difficulty))
                 throw new ArgumentException($"Difficulty {difficulty} is locked for {level.displayName}.");
             GamePerformanceSettings.ApplyAndroidQuality();
             spawner.ConfigureLevel(level, difficulty);
-            wallet.ConfigureStartingCoins(level.GetStartingCoins(difficulty));
+            wallet.ConfigureStartingCoins(RunSelection.TestSettings?.Credits ?? level.GetStartingCoins(difficulty));
             CurrentLevel = level;
             CurrentDifficulty = difficulty;
             int playerLayer = LayerMask.NameToLayer("Player");
@@ -85,6 +86,18 @@ public sealed class LevelSetup : MonoBehaviour
 
     private void Start()
     {
+        int initialTownHall = RunSelection.TestSettings?.TownHallLevel ?? 0;
+        if (initialTownHall > 0)
+        {
+            bool placed = false;
+            foreach (var zone in FindObjectsByType<TowerPlacementZone>(FindObjectsSortMode.None))
+                if (zone.gameObject.scene == gameObject.scene && zone.TryPlaceInitialBase(initialTownHall))
+                {
+                    placed = true;
+                    break;
+                }
+            if (!placed) Debug.LogError("[LevelSetup] No valid slot for the initial test base.", this);
+        }
         if (Camera.main is { } camera && camera.TryGetComponent(out UniversalAdditionalCameraData cameraData))
             GamePerformanceSettings.ApplyAmbientOcclusion(cameraData, GamePerformanceSettings.AmbientOcclusion);
         foreach (var root in gameObject.scene.GetRootGameObjects())
@@ -94,7 +107,7 @@ public sealed class LevelSetup : MonoBehaviour
 
     public bool TryAwardVictory()
     {
-        if (RunSelection.IsPerformanceBenchmark || CurrentLevel == null || spawner == null ||
+        if (RunSelection.IsPerformanceBenchmark || RunSelection.TestSettings.HasValue || CurrentLevel == null || spawner == null ||
             spawner.CurrentPhase != WaveSpawner.Phase.AllCompleted) return false;
         int reward = CurrentLevel.GetMoneyReward(CurrentDifficulty);
         return rewardGate.TryAward(() =>
@@ -106,7 +119,7 @@ public sealed class LevelSetup : MonoBehaviour
 
     public bool TryAwardDefeat()
     {
-        if (RunSelection.IsPerformanceBenchmark || CurrentLevel == null || spawner == null ||
+        if (RunSelection.IsPerformanceBenchmark || RunSelection.TestSettings.HasValue || CurrentLevel == null || spawner == null ||
             spawner.CurrentPhase != WaveSpawner.Phase.Defeated) return false;
 
         int reward = spawner.CalculateDefeatReward(CurrentLevel.GetMoneyReward(CurrentDifficulty));

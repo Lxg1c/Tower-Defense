@@ -23,12 +23,18 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
             return;
         }
 
-        Vector3 desired = mob.GetTargetPoint(target);
+        Vector3 targetPoint = mob.GetTargetPoint(target);
+        Vector3 desired = targetPoint;
 
         // Snap onto NavMesh so destination isn't stuck inside an obstacle (e.g. Base).
         if (NavMesh.SamplePosition(desired, out NavMeshHit hit, navMeshSampleRadius, NavMesh.AllAreas))
             desired = hit.position;
 
+        if (mob.CombatBehavior != null)
+        {
+            float navMeshGap = Vector3.Distance(targetPoint, desired);
+            agent.stoppingDistance = Mathf.Max(0f, mob.CombatBehavior.AttackRange * 0.9f - navMeshGap);
+        }
         agent.isStopped = false;
         agent.SetDestination(desired);
     }

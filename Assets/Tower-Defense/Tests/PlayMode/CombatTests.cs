@@ -871,6 +871,37 @@ namespace TowerDefense.Tests
             Assert.That(impact.transform.position.z, Is.EqualTo(2.975f).Within(.06f));
         }
 
+        [Test]
+        public void ProjectileStartingAgainstConcaveSceneryStopsWithoutInvalidClosestPointQuery()
+        {
+            var scenery = NewObject("Concave projectile obstacle");
+            scenery.layer = LayerMask.NameToLayer("Obstacle");
+            scenery.transform.position = Vector3.one * 50f;
+            var mesh = new Mesh
+            {
+                vertices = new[] { new Vector3(-1, 0, -1), new Vector3(-1, 0, 1),
+                    new Vector3(1, 0, 1), new Vector3(1, 0, -1) },
+                triangles = new[] { 0, 1, 2, 0, 2, 3 }
+            };
+            try
+            {
+                var collider = scenery.AddComponent<MeshCollider>();
+                collider.sharedMesh = mesh;
+                Physics.SyncTransforms();
+                Vector3 origin = scenery.transform.position + Vector3.up * .025f;
+
+                Assert.That(ProjectileObstacles.Cast(origin, .075f, Vector3.forward, 2f, null, null, null,
+                    out RaycastHit hit, out Collider blocker, false), Is.True);
+                Assert.That(blocker, Is.SameAs(collider));
+                Assert.That(hit.distance, Is.Zero);
+                Assert.That(hit.point, Is.EqualTo(origin));
+            }
+            finally
+            {
+                Object.Destroy(mesh);
+            }
+        }
+
         [UnityTest]
         public IEnumerator ProjectileReachesTargetBeforeAnObstacleBehindIt()
         {

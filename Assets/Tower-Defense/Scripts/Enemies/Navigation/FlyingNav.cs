@@ -27,6 +27,16 @@ public class FlyingNav : MonoBehaviour, INavigationModifier
     private MobCore mob;
     private NavMeshAgent agent;
     private Collider[] separationBuffer;
+    private Transform[] approach;
+    private int nextApproachPoint;
+
+    internal bool IsApproaching => approach != null && nextApproachPoint < approach.Length;
+
+    internal void SetApproachRoute(Transform[] waypoints)
+    {
+        approach = waypoints;
+        nextApproachPoint = 0;
+    }
 
     private void Awake()
     {
@@ -48,8 +58,26 @@ public class FlyingNav : MonoBehaviour, INavigationModifier
 
     private void Update()
     {
-        if (mob == null || mob.CurrentTarget == null) return;
-        if (mob.Health != null && !mob.Health.IsAlive) return;
+        if (mob == null || mob.Health != null && !mob.Health.IsAlive) return;
+
+        if (IsApproaching)
+        {
+            Transform waypoint = approach[nextApproachPoint];
+            if (waypoint == null)
+            {
+                nextApproachPoint++;
+                return;
+            }
+
+            Vector3 position = waypoint.position + Vector3.up * hoverHeight;
+            Face(position - transform.position);
+            transform.position = Vector3.MoveTowards(transform.position, position,
+                speed * SpeedMultiplier * Time.deltaTime);
+            if (transform.position == position) nextApproachPoint++;
+            return;
+        }
+
+        if (mob.CurrentTarget == null) return;
 
         Vector3 attackPoint = mob.GetTargetPoint(mob.CurrentTarget);
         Vector3 hoverPoint = attackPoint + Vector3.up * hoverHeight;
@@ -64,13 +92,16 @@ public class FlyingNav : MonoBehaviour, INavigationModifier
             float step = Mathf.Min(speed * SpeedMultiplier * Time.deltaTime, toHoverPoint.magnitude);
             transform.position += dir * step;
 
-            Vector3 flat = new Vector3(dir.x, 0f, dir.z);
-            if (flat.sqrMagnitude > 0.0001f)
-            {
-                Quaternion look = Quaternion.LookRotation(flat.normalized);
-                transform.rotation = Quaternion.Slerp(transform.rotation, look, rotationSpeed * Time.deltaTime);
-            }
+            Face(dir);
         }
+    }
+
+    private void Face(Vector3 direction)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude <= 0.0001f) return;
+        Quaternion look = Quaternion.LookRotation(direction.normalized);
+        transform.rotation = Quaternion.Slerp(transform.rotation, look, rotationSpeed * Time.deltaTime);
     }
 
     private Vector3 GetMoveDirection(Vector3 targetDirection)

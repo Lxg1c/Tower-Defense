@@ -16,6 +16,8 @@ MonoBehaviour:
   - slotType: 1
     prefab: {fileID: 6451079054752217408, guid: db8aef6ded44e274db894257d231beea, type: 3}
     displayName: Pulse
+    description: 
     icon: {fileID: 21300000, guid: e0f57fe74b0804f4d91f4d0b2563866a, type: 3}
+    buildPreview: {fileID: 21300000, guid: 187d18f88f35474409cdb8ee885bf733, type: 3}
     cost: 5
     requiredTownHallLevel: 2

@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>Optional textured floor for an authored LevelGrid. One quad and UV island per cell.</summary>
+/// <summary>Optional textured floor for an authored LevelGrid.</summary>
 [ExecuteAlways]
 [RequireComponent(typeof(LevelGrid), typeof(MeshFilter), typeof(MeshRenderer))]
 [RequireComponent(typeof(MeshCollider))]
@@ -9,6 +9,7 @@ public sealed class LevelGridTileSurface : MonoBehaviour
 {
     [SerializeField] private bool showTiles;
     [SerializeField] private Material tileMaterial;
+    [SerializeField] private bool continuousTexture;
     [Min(0f)] [SerializeField] private float heightAboveGrid = 0.04f;
     [SerializeField] private bool solidFloor;
 
@@ -20,6 +21,20 @@ public sealed class LevelGridTileSurface : MonoBehaviour
     private void OnEnable() => Rebuild();
 
     private void OnDisable() => Clear();
+
+    internal void UsePerCellTiles(Material material)
+    {
+        tileMaterial = material;
+        if (continuousTexture)
+        {
+            continuousTexture = false;
+            if (generatedMesh != null) Rebuild();
+            return;
+        }
+
+        if (generatedMesh != null)
+            GetComponent<MeshRenderer>().sharedMaterial = material;
+    }
 
     public void Rebuild()
     {
@@ -53,10 +68,14 @@ public sealed class LevelGridTileSurface : MonoBehaviour
             vertices[v + 1] = new Vector3(left, heightAboveGrid, top);
             vertices[v + 2] = new Vector3(right, heightAboveGrid, top);
             vertices[v + 3] = new Vector3(right, heightAboveGrid, bottom);
-            uv[v] = new Vector2(0f, 0f);
-            uv[v + 1] = new Vector2(0f, 1f);
-            uv[v + 2] = new Vector2(1f, 1f);
-            uv[v + 3] = new Vector2(1f, 0f);
+            float leftUv = continuousTexture ? (float)x / columns : 0f;
+            float rightUv = continuousTexture ? (float)(x + 1) / columns : 1f;
+            float bottomUv = continuousTexture ? (float)y / rows : 0f;
+            float topUv = continuousTexture ? (float)(y + 1) / rows : 1f;
+            uv[v] = new Vector2(leftUv, bottomUv);
+            uv[v + 1] = new Vector2(leftUv, topUv);
+            uv[v + 2] = new Vector2(rightUv, topUv);
+            uv[v + 3] = new Vector2(rightUv, bottomUv);
             triangles[t] = v;
             triangles[t + 1] = v + 1;
             triangles[t + 2] = v + 2;

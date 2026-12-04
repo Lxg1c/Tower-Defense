@@ -11,12 +11,14 @@ public sealed class WallSpan : MonoBehaviour
     [SerializeField] private Transform model;
     [SerializeField] private BoxCollider body;
     [SerializeField] private NavMeshObstacle obstacle;
+    [SerializeField] private WallGate gate;
     [SerializeField, Min(0.01f)] private float oneCellVisualWidth = 2.66f;
     [SerializeField, Min(1f)] private float heightMultiplier = 1.5f;
     [SerializeField] private int lengthCells = 1;
     [Header("Build reveal")]
     [SerializeField, Min(0.01f)] private float sectionRiseDuration = 0.2f;
-    [SerializeField, Min(0f)] private float sectionDelay = 0.06f;
+    private const float BuildStartDrop = 0.45f;
+    private const float BuildStartHeight = 0.05f;
 
     private readonly List<Transform> extraSegments = new();
     private Coroutine buildRoutine;
@@ -31,8 +33,10 @@ public sealed class WallSpan : MonoBehaviour
     private Vector3 originalObstacleCenter;
 
     public int LengthCells => lengthCells;
+    internal bool HasCompleteGateAssembly => model != null && body != null && obstacle != null &&
+        gate != null && gate.transform == transform && gate.HasWallSections;
 
-    public void Configure(int cells, float cellSize)
+    public void Configure(int cells, float cellSize, int gateCells = 1)
     {
         if (cells < 1 || cellSize <= 0f)
             throw new ArgumentOutOfRangeException(nameof(cells), "Wall span needs positive cells and cell size.");
@@ -40,21 +44,31 @@ public sealed class WallSpan : MonoBehaviour
             throw new InvalidOperationException("WallSpan needs its model, collider, and NavMesh obstacle assigned.");
         if (oneCellVisualWidth <= 0f || heightMultiplier < 1f)
             throw new InvalidOperationException("WallSpan needs a positive section width and height multiplier of at least one.");
+        if (gateCells < 1 || gateCells > cells)
+            throw new ArgumentOutOfRangeException(nameof(gateCells), "The gate must fit inside the wall span.");
 
         CompleteBuildReveal();
         CaptureOriginals();
-        ResizeSegments(cells);
+        if (gate != null) gate.DetachVisual();
+        int entranceCells = gate != null ? gateCells : 1;
+        int entranceSection = (cells - entranceCells) / 2;
+        int sectionCount = cells - entranceCells + 1;
+        ResizeSegments(sectionCount);
 
-        Vector3 segmentScale = originalModelScale;
-        segmentScale.x *= cellSize / oneCellVisualWidth;
-        segmentScale.y *= heightMultiplier;
-        for (int i = 0; i < cells; i++)
+        int firstCell = 0;
+        for (int i = 0; i < sectionCount; i++)
         {
-            Transform segment = i == 0 ? model : extraSegments[i - 1];
+            Transform segment = GetSegment(i);
+            int widthCells = i == entranceSection ? entranceCells : 1;
+            if (segment.TryGetComponent(out MeshRenderer sectionRenderer)) sectionRenderer.enabled = true;
+            Vector3 segmentScale = originalModelScale;
+            segmentScale.x *= widthCells * cellSize / oneCellVisualWidth;
+            segmentScale.y *= heightMultiplier;
             segment.localScale = segmentScale;
             Vector3 position = originalModelPosition;
-            position.x += (i - (cells - 1) * 0.5f) * cellSize;
+            position.x += (firstCell + widthCells * 0.5f - cells * 0.5f) * cellSize;
             segment.localPosition = position;
+            firstCell += widthCells;
         }
 
         float width = cells * cellSize;
@@ -74,49 +88,52 @@ public sealed class WallSpan : MonoBehaviour
         obstacleCenter.y += (obstacleSize.y - originalObstacleSize.y) * 0.5f;
         obstacle.center = obstacleCenter;
         lengthCells = cells;
+
+        if (gate != null) gate.Configure(GetSegment(entranceSection), body, entranceCells * cellSize);
     }
 
     public void PlayBuildReveal()
     {
         CompleteBuildReveal();
-        settledPositions = new Vector3[lengthCells];
-        settledScales = new Vector3[lengthCells];
-        for (int i = 0; i < lengthCells; i++)
+        int sectionCount = extraSegments.Count + 1;
+        settledPositions = new Vector3[sectionCount];
+        settledScales = new Vector3[sectionCount];
+        for (int i = 0; i < sectionCount; i++)
         {
             Transform segment = GetSegment(i);
             settledPositions[i] = segment.localPosition;
             settledScales[i] = segment.localScale;
-            segment.localPosition -= Vector3.up * 0.45f;
-            Vector3 small = segment.localScale;
-            small.y *= 0.05f;
-            segment.localScale = small;
         }
+        SetBuildReveal(0f);
         buildRoutine = StartCoroutine(RevealSections());
     }
 
     private IEnumerator RevealSections()
     {
-        for (int i = 0; i < lengthCells; i++)
+        float elapsed = 0f;
+        while (elapsed < sectionRiseDuration)
         {
-            Transform segment = GetSegment(i);
-            Vector3 startPosition = segment.localPosition;
-            Vector3 startScale = segment.localScale;
-            float elapsed = 0f;
-            while (elapsed < sectionRiseDuration)
-            {
-                elapsed += Time.deltaTime;
-                float t = Mathf.Clamp01(elapsed / sectionRiseDuration);
-                float eased = 1f - (1f - t) * (1f - t) * (1f - t);
-                segment.localPosition = Vector3.Lerp(startPosition, settledPositions[i], eased);
-                segment.localScale = Vector3.Lerp(startScale, settledScales[i], eased);
-                yield return null;
-            }
-            segment.localPosition = settledPositions[i];
-            segment.localScale = settledScales[i];
-            if (sectionDelay > 0f && i < lengthCells - 1)
-                yield return new WaitForSeconds(sectionDelay);
+            elapsed += Time.deltaTime;
+            float remaining = 1f - Mathf.Clamp01(elapsed / sectionRiseDuration);
+            SetBuildReveal(1f - remaining * remaining * remaining);
+            yield return null;
         }
         buildRoutine = null;
+        CompleteBuildReveal();
+    }
+
+    private void SetBuildReveal(float progress)
+    {
+        for (int i = 0; i < settledPositions.Length; i++)
+        {
+            Transform segment = GetSegment(i);
+            if (segment == null) continue;
+            segment.localPosition = settledPositions[i] - Vector3.up * (BuildStartDrop * (1f - progress));
+            Vector3 scale = settledScales[i];
+            scale.y *= Mathf.Lerp(BuildStartHeight, 1f, progress);
+            segment.localScale = scale;
+            if (gate != null) gate.FollowSection(segment);
+        }
     }
 
     private void OnDisable() => CompleteBuildReveal();
@@ -129,13 +146,7 @@ public sealed class WallSpan : MonoBehaviour
             buildRoutine = null;
         }
         if (settledPositions == null) return;
-        for (int i = 0; i < settledPositions.Length; i++)
-        {
-            Transform segment = GetSegment(i);
-            if (segment == null) continue;
-            segment.localPosition = settledPositions[i];
-            segment.localScale = settledScales[i];
-        }
+        SetBuildReveal(1f);
         settledPositions = null;
         settledScales = null;
     }

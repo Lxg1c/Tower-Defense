@@ -48,10 +48,12 @@ public sealed class LevelGridEditor : Editor
                     ? "Click a free footprint for the selected building, then choose its interaction zone. Esc cancels."
                     : "Click a building or its interaction zone to edit the pair. For a wall, click its first and last cells, then choose an interaction cell on a long side. 1-5 choose building type; Delete/Backspace removes the zone under the pointer; Ctrl+Z undoes edits.",
             MessageType.Info);
-        EditorGUILayout.LabelField("Cyan models: placed previews. Red cells: occupied building space; orange cells: occupied interaction zones.",
+        var grid = (LevelGrid)target;
+        EditorGUILayout.LabelField(grid.ShowPlacedModels
+                ? "Cyan models: placed previews. Red cells: occupied building space; orange cells: interaction zones."
+                : "Red cells: occupied building space; orange cells: interaction zones.",
             EditorStyles.wordWrappedMiniLabel);
 
-        var grid = (LevelGrid)target;
         bool validPrefab = grid.ZonePrefab != null
             && EditorUtility.IsPersistent(grid.ZonePrefab)
             && grid.ZonePrefab.GetComponent<TowerPlacementZone>() != null;
@@ -437,7 +439,7 @@ public sealed class LevelGridEditor : Editor
                     out RectInt interaction))
                 DrawOccupiedArea(grid, interaction, new Color(1f, 0.62f, 0.12f), "ZONE");
 
-            if (placement == null || placement.SourceGrid != grid || spawn == null)
+            if (!grid.ShowPlacedModels || placement == null || placement.SourceGrid != grid || spawn == null)
                 continue;
             visiblePlacements.Add(placement);
             GameObject model = placement.PreviewPrefab != null
@@ -483,7 +485,7 @@ public sealed class LevelGridEditor : Editor
             placement.SourceGrid.GetBuildingRotation(placement.BuildingCells, placement.ZoneCell));
         if (preview.instance.TryGetComponent(out WallSpan wall))
             wall.Configure(Mathf.Max(placement.BuildingCells.width, placement.BuildingCells.height),
-                placement.SourceGrid.CellSize);
+                placement.SourceGrid.CellSize, placement.WallGateCells);
         TintGhost(preview.instance, PlacedGhostColor);
         preview.instance.SetActive(true);
     }

@@ -77,6 +77,13 @@ public class BaseUpgrade : MonoBehaviour
             ApplyCurrentLevel(topUpHp: false);
     }
 
+    internal void SetInitialTestLevel(int townHallLevel)
+    {
+        currentLevel = Mathf.Clamp(townHallLevel - 1, 0, levels?.Length ?? 0);
+        ApplyCurrentLevel(topUpHp: true);
+        OnTownHallChanged?.Invoke();
+    }
+
     public bool TryUpgrade()
     {
         if (!HasNextLevel)

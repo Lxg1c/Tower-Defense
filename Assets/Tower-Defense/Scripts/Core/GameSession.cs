@@ -11,13 +11,16 @@ public sealed class GameSession
     public Phase CurrentPhase { get; private set; }
     public int NextWaveIndex { get; private set; }
 
-    public GameSession(int[] waveRewards, Action<int> awardCoins)
+    public GameSession(int[] waveRewards, Action<int> awardCoins, int startingWaveIndex = 0)
     {
         if (waveRewards == null) throw new ArgumentNullException(nameof(waveRewards));
         _awardCoins = awardCoins ?? throw new ArgumentNullException(nameof(awardCoins));
         _rewards = (int[])waveRewards.Clone();
         foreach (var reward in _rewards)
             if (reward < 0) throw new ArgumentOutOfRangeException(nameof(waveRewards));
+        if (startingWaveIndex < 0 || startingWaveIndex >= Math.Max(1, _rewards.Length))
+            throw new ArgumentOutOfRangeException(nameof(startingWaveIndex));
+        NextWaveIndex = startingWaveIndex;
         CurrentPhase = _rewards.Length == 0 ? Phase.AllCompleted : Phase.Build;
     }
 

@@ -86,7 +86,12 @@ public class MobCore : MonoBehaviour
     private void Awake()
     {
         Agent  = GetComponent<NavMeshAgent>();
-        if (Agent != null) authoredAgentSpeed = Agent.speed;
+        if (Agent != null)
+        {
+            authoredAgentSpeed = Agent.speed;
+            int alliedGateArea = NavMesh.GetAreaFromName(WallGate.NavigationArea);
+            if (alliedGateArea >= 0) Agent.areaMask &= ~(1 << alliedGateArea);
+        }
         Health = GetComponent<MobHealth>();
 
         TargetSelector     = targetSelectorRef     as ITargetSelector;
@@ -148,7 +153,8 @@ public class MobCore : MonoBehaviour
         }
 
         // Per-frame combat tick (behavior handles cooldowns internally)
-        if (Health.IsAlive && CurrentTarget != null && CurrentTarget.IsAlive && CombatBehavior != null)
+        if (Health.IsAlive && CurrentTarget != null && CurrentTarget.IsAlive && CombatBehavior != null &&
+            NavigationModifier is not FlyingNav { IsApproaching: true })
         {
             Vector3 targetPoint = GetTargetPoint(CurrentTarget);
             float dist = Vector3.Distance(transform.position, targetPoint);

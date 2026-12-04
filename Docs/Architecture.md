@@ -29,6 +29,49 @@ inlays. `HighTechEnvironmentSetup` is an Editor-only authoring command: it combi
 selected Kenney source submeshes by shared material, checks building/interaction
 footprints, and creates static collisions with stationary NavMesh carving. It
 does not generate geometry at runtime or overwrite the floor/NavMesh asset.
+Stacked barrels, individual tanks and open cages are excluded from the bake.
+
+The `Level1DesktopApproach` prefab adds the front gate beacons, service channels,
+node junctions, and local lighting to the Level 1 scene. `DesktopLevelArt` uses the
+same build-target check as the desktop HUD to activate this visual layer.
+The outer loading bay and power yard have desktop route markings and a service
+enclosure with its own collider and stationary NavMesh carving. Perimeter and
+terrain collision remain authored in the level.
+The four `Map bounds` colliders stop the player inside the playable terrain.
+`Outer terrain` extends the paving beyond the playable area at the edges of the
+camera's view. Cinemachine follows the player all the way to those colliders.
+`MapCameraBounds` fits the temporary squad-order view while Cinemachine is disabled.
+The `Outer District` child uses five building models from `CityPack`, fitted to
+the existing site dimensions. The district's box colliders and stationary
+NavMesh carving remain on the site objects. The facade lights share the
+phase-controlled lighting array on `DesktopLevelArt`.
+The floor dressing is a single clipped copy of the ground surface alongside the
+gate route. Its desktop URP Lit material blends a wear map over the authored tile
+texture, with a second map for highlights around the beacon and node lights.
+`WaveEnvironmentLighting` passes its phase blend to the assigned desktop layer.
+The prefab stores day and night intensities for the three existing point lights.
+Two fixed contact shadows under the node junctions share one transparent mesh.
+On desktop, placed buildings use the same contact-shadow shader in a separate
+batch. The batch uploads new geometry when building footprints change. The
+approach's existing URP Lit overlay reuses the tile normal map and its tint
+follows the same day/night blend as the gate and node lighting.
+The transverse floor channels and rear entrance beacons are authored prefab objects.
+The previous flat inlays were removed from the shared High Tech Services bake.
+
+`WallSpan` mounts the authored gate and flanking pieces from `Wall` on its central cell.
+`BuildingSlot` verifies the complete gate and both flanks before charging for the wall.
+The gate and all sections use one build reveal and share the root's health and price.
+Level 1 starts with two open entrances. Gates are part of purchased walls.
+The front wall point uses a dedicated grid across the inside of the front
+perimeter. Its three-cell gate section is aligned to the road center, with
+ordinary wall sections joining the side fences.
+`WallGate` moves the leaves and drives the friendly navigation link, while `WallCollision`
+removes the physical barrier and obstacle on death and restores them on wave completion.
+The falling leaves remain decorative so debris cannot obstruct a valid breach.
+
+`RunSelection` carries `TestRunSettings` through loading and restart. `LevelSetup` seeds
+credits and places the requested core through its real construction slot. `WaveSpawner`
+starts `GameSession` at the requested wave index. The test route skips campaign rewards.
 
 1. `GameSession`, then `WaveSpawner.Start`, `StartNextWave` and `RunCombat`: the session rules and build/combat loop.
 2. `Damageable.TakeDamage` and `MobHealth.OnDeath`: damage and wave completion.
@@ -175,10 +218,15 @@ and next-level health, damage and mine income for an upgrade.
 `MortarTower` uses `DetectionZone` to choose a target position, while
 `MortarShell` owns the arc and one-hit-per-enemy splash at that position.
 `GroundTrapPlacement` validates the ground below the hero and spends credits
-only during preparation. The HUD uses the same action slot and F shortcut for mine placement in preparation and the squad rally command in combat. `GroundTrap` uses a kinematic trigger to detect a
+only during preparation. The HUD uses the same action slot and F shortcut for mine placement in preparation and shows the squad rally command in combat while the scene has a working barracks. `GroundTrap` uses a kinematic trigger to detect a
 ground enemy. Each blast damages enemies once, with solid cover blocking damage.
 `WallCollision` keeps the wall's collider and carved NavMesh obstacle active only
-while its `TowerHealth` is alive. `BuildingSlot` sorts available choices by cost,
+while its `TowerHealth` is alive. The Level 1 perimeter scenery leaves the front
+and rear entrances open. Each purchased `WallGate` opens for R-07 and allied soldiers and
+provides a NavMesh link on the Allied Gate area, excluded by ground enemy
+agents. Ground enemies select player-built walls through their normal targeting rules.
+A breached wall disables its collider and obstacle until wave-end repair.
+`BuildingSlot` sorts available choices by cost,
 preserving loadout order for equal prices.
 `BuildingSlot.CanInteract` hides built-building points unless a next upgrade is
 unlocked; Town Hall points need only a remaining level. Town Hall changes refresh
@@ -201,7 +249,7 @@ obey the existing formation, attack and follow commands. A ranged `AllySoldier`
 requires an assigned `Projectile` prefab and fire point; its shot deals damage
 only on projectile impact. The `Ally Ranged` prefab is a variant of `Ally Soldier`.
 `SquadOrderController` handles touch/mouse orders directly in both gameplay
-scenes: tap the flag icon above a built barracks, then tap the assigned terrain
+scenes: tap the turquoise order badge above a built barracks, then tap the assigned terrain
 collider in the temporary map view during preparation or combat. The map view
 hides gameplay canvases, leaves a separate Cancel button, and pulls the camera
 back from the player without changing its angle. It restores the Cinemachine
@@ -406,6 +454,12 @@ The neutral floor spans 120×120 m, with `Traversal Probe` markers 90 m apart
 for movement checks. Build zones and enemy spawns stay in the central combat
 area. The lab's existing NavMesh asset was rebaked without changing its GUID;
 the campaign scene and its navigation asset are separate.
+
+`Level 1 Blockout.unity` is an Editor-only layout preview. It owns a separate
+NavMesh and a level definition with the first campaign level's five waves and
+zero permanent rewards. All waves spawn in one service tunnel. Ground enemies
+use the baked approach and the optional `WaveSpawner` flight waypoints guide
+`FlyingNav` through the same entrance before it starts targeting buildings.
 
 The seeded-wave prototype and inline scene waves have been removed. WaveSpawner
 holds only a runtime copy of the selected level's waves. Missing level setup

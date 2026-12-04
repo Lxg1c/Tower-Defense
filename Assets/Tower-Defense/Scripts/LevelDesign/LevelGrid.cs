@@ -14,6 +14,8 @@ public sealed class LevelGrid : MonoBehaviour
     [SerializeField] private GameObject zonePrefab;
     [SerializeField] private Transform zonesParent;
     [SerializeField] private BuildSlotType selectedType = BuildSlotType.Defense;
+    [Tooltip("Show models for existing zones while editing the grid.")]
+    [SerializeField] private bool showPlacedModels = true;
 
     [Header("Footprints in cells")]
     [SerializeField] private Vector2Int townHallFootprint = new(2, 2);
@@ -27,6 +29,7 @@ public sealed class LevelGrid : MonoBehaviour
     public GameObject ZonePrefab => zonePrefab;
     public Transform ZonesParent => zonesParent;
     public BuildSlotType SelectedType => selectedType;
+    public bool ShowPlacedModels => showPlacedModels;
 
     public Vector2Int GetFootprint(BuildSlotType type)
     {
