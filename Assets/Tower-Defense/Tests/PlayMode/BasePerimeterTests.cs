@@ -116,6 +116,7 @@ namespace TowerDefense.Tests
             var gate = building.GetComponent<WallGate>();
             Transform gateMount = building.transform.Find("Gate mount");
             Assert.That(gateMount.position.z, Is.EqualTo(building.transform.Find("WallModel").position.z).Within(0.001f));
+            AssertStreetFacingWalls(option.prefab, building, gateMount, enclosingWalls);
 
             Physics.SyncTransforms();
             var barrier = building.GetComponent<BoxCollider>();
@@ -236,6 +237,31 @@ namespace TowerDefense.Tests
             var properties = new MaterialPropertyBlock();
             leaf.GetPropertyBlock(properties);
             return properties.GetColor(WallGate.EmissionColor);
+        }
+
+        private static void AssertStreetFacingWalls(GameObject prefab, GameObject wall, Transform gateMount, Transform perimeter)
+        {
+            Quaternion original = prefab.transform.Find("WallModel").localRotation;
+            Quaternion reverse = Quaternion.Euler(0f, 180f, 0f);
+            Assert.That(Quaternion.Angle(gateMount.localRotation, original), Is.LessThan(0.1f));
+            Assert.That(Quaternion.Angle(wall.transform.Find("WallModel").localRotation, original * reverse), Is.LessThan(0.1f));
+
+            var authoredGate = new UnityEditor.SerializedObject(prefab.GetComponent<WallGate>());
+            var builtGate = new UnityEditor.SerializedObject(wall.GetComponent<WallGate>());
+            foreach (string field in new[] { "leftWallSection", "rightWallSection" })
+            {
+                var authored = (MeshRenderer)authoredGate.FindProperty(field).objectReferenceValue;
+                var built = (MeshRenderer)builtGate.FindProperty(field).objectReferenceValue;
+                Assert.That(Quaternion.Angle(built.transform.localRotation, authored.transform.localRotation * reverse),
+                    Is.LessThan(0.1f), field);
+            }
+
+            foreach (Transform run in perimeter)
+            {
+                Quaternion rotation = run.name == "Rear perimeter" ? original : original * reverse;
+                foreach (Transform segment in run)
+                    Assert.That(Quaternion.Angle(segment.localRotation, rotation), Is.LessThan(0.1f), run.name);
+            }
         }
 #endif
 

@@ -53,6 +53,8 @@ public sealed class WallGate : MonoBehaviour
     private Vector3 rightClosed;
     private Quaternion leftRotation;
     private Quaternion rightRotation;
+    private Quaternion leftWallRotation;
+    private Quaternion rightWallRotation;
     private Coroutine fallRoutine;
     private float passageCenter;
     private float passageWidth;
@@ -135,7 +137,7 @@ public sealed class WallGate : MonoBehaviour
         if (coveredSection != null) coveredSection.enabled = true;
     }
 
-    internal void Configure(Transform section, BoxCollider wallBody, float sectionWidth)
+    internal void Configure(Transform section, BoxCollider wallBody, float sectionWidth, Quaternion facade)
     {
         if (!capturedDoors)
         {
@@ -145,6 +147,8 @@ public sealed class WallGate : MonoBehaviour
             rightClosed = rightDoor.localPosition;
             leftRotation = leftDoor.localRotation;
             rightRotation = rightDoor.localRotation;
+            leftWallRotation = leftWallSection.transform.localRotation;
+            rightWallRotation = rightWallSection.transform.localRotation;
             capturedDoors = true;
         }
         SetPassageOpen(false);
@@ -162,6 +166,8 @@ public sealed class WallGate : MonoBehaviour
         coveredSection = section.GetComponent<MeshRenderer>();
         if (coveredSection != null) coveredSection.enabled = false;
         FollowSection(section);
+        leftWallSection.transform.localRotation = leftWallRotation * facade;
+        rightWallSection.transform.localRotation = rightWallRotation * facade;
         SetDoorPositions();
         RefreshLink();
     }

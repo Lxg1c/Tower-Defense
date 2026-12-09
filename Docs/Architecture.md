@@ -67,6 +67,8 @@ Level 1 starts with two open entrances. Gates are part of purchased walls.
 The front wall point uses a dedicated grid across the inside of the front
 perimeter. Its three-cell gate section is aligned to the road center, with
 ordinary wall sections joining the side fences.
+The front and side wall meshes face the street with their emissive panels.
+The rear run already faces outward. Gate mounts and collision use the authored orientation.
 `WallGate` moves the leaves, configures the passage colliders and chooses the navigation link.
 Automatic mode uses the Allied Gate area, locked closed removes the link, and locked open
 uses the Walkable area once the leaves clear the passage. The desktop HUD cycles the mode

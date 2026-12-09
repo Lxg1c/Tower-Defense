@@ -24,6 +24,7 @@ public sealed class WallSpan : MonoBehaviour
     private const float SectionStart = 0.49f;
     private const float OutwardTravel = 0.66f;
     private const float RevealDuration = 1.70f;
+    private static readonly Quaternion ReverseFacade = Quaternion.Euler(0f, 180f, 0f);
 
     private readonly List<Transform> extraSegments = new();
     private Coroutine buildRoutine;
@@ -34,6 +35,7 @@ public sealed class WallSpan : MonoBehaviour
     private bool capturedOriginals;
     private Vector3 originalModelPosition;
     private Vector3 originalModelScale;
+    private Quaternion originalModelRotation;
     private Vector3 originalBodySize;
     private Vector3 originalBodyCenter;
     private Vector3 originalObstacleSize;
@@ -94,6 +96,7 @@ public sealed class WallSpan : MonoBehaviour
                 entranceWidth = requestedWidth;
         }
         float sideWidth = sectionCount > 1 ? (width - entranceWidth) / (sectionCount - 1) : 0f;
+        Quaternion frontFacing = perimeterFloor != null ? ReverseFacade : Quaternion.identity;
         float beforeGate = fitFront ? (-entranceWidth * 0.5f - sectionStart) / entranceSection : sideWidth;
         float afterGate = fitFront
             ? (sectionStart + width - entranceWidth * 0.5f) / (sectionCount - entranceSection - 1)
@@ -109,7 +112,9 @@ public sealed class WallSpan : MonoBehaviour
             segment.localScale = segmentScale;
             Vector3 position = originalModelPosition;
             position.x += sectionStart + sectionWidth * 0.5f;
-            segment.localPosition = position;
+            bool mountsGate = gate != null && i == entranceSection;
+            segment.SetLocalPositionAndRotation(position,
+                mountsGate ? originalModelRotation : originalModelRotation * frontFacing);
             sectionStart += sectionWidth;
         }
 
@@ -132,7 +137,7 @@ public sealed class WallSpan : MonoBehaviour
         obstacle.center = obstacleCenter;
         lengthCells = cells;
 
-        if (gate != null) gate.Configure(GetSegment(entranceSection), body, entranceWidth);
+        if (gate != null) gate.Configure(GetSegment(entranceSection), body, entranceWidth, frontFacing);
         ConfigurePerimeter(perimeterFloor, cellSize);
     }
 
@@ -180,12 +185,12 @@ public sealed class WallSpan : MonoBehaviour
         perimeterRoot.transform.SetParent(transform, false);
         float sideMiddle = (front + rear) * 0.5f;
         float sideLength = Mathf.Abs(rear - front) - body.size.z;
-        BuildRun("Left perimeter", new Vector3(left + halfDepth, 0f, sideMiddle), 90f, sideLength, cellSize);
-        BuildRun("Right perimeter", new Vector3(right - halfDepth, 0f, sideMiddle), -90f, sideLength, cellSize);
-        BuildRun("Rear perimeter", new Vector3((left + right) * 0.5f, 0f, rear), 0f, right - left, cellSize);
+        BuildRun("Left perimeter", new Vector3(left + halfDepth, 0f, sideMiddle), 90f, sideLength, cellSize, ReverseFacade);
+        BuildRun("Right perimeter", new Vector3(right - halfDepth, 0f, sideMiddle), -90f, sideLength, cellSize, ReverseFacade);
+        BuildRun("Rear perimeter", new Vector3((left + right) * 0.5f, 0f, rear), 0f, right - left, cellSize, Quaternion.identity);
     }
 
-    private void BuildRun(string name, Vector3 center, float yaw, float length, float cellSize)
+    private void BuildRun(string name, Vector3 center, float yaw, float length, float cellSize, Quaternion facade)
     {
         var run = new GameObject(name) { hideFlags = gameObject.hideFlags, layer = gameObject.layer };
         run.transform.SetParent(perimeterRoot.transform, false);
@@ -201,7 +206,8 @@ public sealed class WallSpan : MonoBehaviour
             var segment = Instantiate(model, run.transform);
             segment.name = $"Wall section {i + 1}";
             segment.gameObject.hideFlags = gameObject.hideFlags;
-            segment.localPosition = originalModelPosition + Vector3.right * ((i + 0.5f) * width - length * 0.5f);
+            Vector3 position = originalModelPosition + Vector3.right * ((i + 0.5f) * width - length * 0.5f);
+            segment.SetLocalPositionAndRotation(position, originalModelRotation * facade);
             segment.localScale = scale;
             if (segment.TryGetComponent(out MeshRenderer renderer))
                 renderer.enabled = true;
@@ -339,6 +345,7 @@ public sealed class WallSpan : MonoBehaviour
         if (capturedOriginals) return;
         originalModelPosition = model.localPosition;
         originalModelScale = model.localScale;
+        originalModelRotation = model.localRotation;
         originalBodySize = body.size;
         originalBodyCenter = body.center;
         originalObstacleSize = obstacle.size;

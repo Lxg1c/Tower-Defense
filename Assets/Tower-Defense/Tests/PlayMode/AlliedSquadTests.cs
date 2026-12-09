@@ -262,6 +262,69 @@ namespace TowerDefense.Tests
             Assert.That(agent.hasPath, Is.False);
         }
 
+        [UnityTest]
+        public IEnumerator AutonomousAllySkipsCloserEnemyOnDisconnectedNavMesh()
+        {
+            Vector3 islandCenter = new(47f, 0f, 0f);
+            var islandSource = new NavMeshBuildSource
+            {
+                shape = NavMeshBuildSourceShape.Box,
+                size = new Vector3(7f, 1f, 7f),
+                transform = Matrix4x4.Translate(Vector3.down * 0.5f),
+                area = 0
+            };
+            NavMeshData island = NavMeshBuilder.BuildNavMeshData(
+                NavMesh.GetSettingsByID(0), new List<NavMeshBuildSource> { islandSource },
+                new Bounds(Vector3.zero, new Vector3(10f, 6f, 10f)), Vector3.zero, Quaternion.identity);
+            Assert.That(island, Is.Not.Null);
+            created.Add(island);
+            NavMeshDataInstance disconnected = NavMesh.AddNavMeshData(island, islandCenter, Quaternion.identity);
+            try
+            {
+                var soldier = Object.Instantiate(CreateSoldierTemplate(AllySoldier.CombatType.Melee, -30f, null),
+                    new Vector3(34f, 0f, 0f), Quaternion.identity);
+                var agent = soldier.GetComponent<NavMeshAgent>();
+                MobHealth closer = CreateEnemy(islandCenter);
+                MobHealth reachable = CreateEnemy(new Vector3(14f, 0f, 0f));
+                Assert.That(NavMesh.SamplePosition(closer.transform.position, out NavMeshHit hit, 1f, agent.areaMask), Is.True);
+                var path = new NavMeshPath();
+                agent.CalculatePath(hit.position, path);
+                Assert.That(path.status, Is.Not.EqualTo(NavMeshPathStatus.PathComplete));
+
+                soldier.SetAttackMode();
+                yield return new WaitForSeconds(0.35f);
+
+                Assert.That(agent.hasPath, Is.True);
+                Assert.That(agent.destination.x, Is.EqualTo(reachable.transform.position.x).Within(1f));
+            }
+            finally
+            {
+                disconnected.Remove();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator OnlyRangedAllyPursuesAnEnemyAboveMeleeReach()
+        {
+            Projectile bullet = CreateBullet();
+            var melee = Object.Instantiate(CreateSoldierTemplate(AllySoldier.CombatType.Melee, -30f, null),
+                Vector3.left * 2f, Quaternion.identity);
+            var ranged = Object.Instantiate(CreateSoldierTemplate(AllySoldier.CombatType.Ranged, -27f, bullet),
+                Vector3.forward * 2f, Quaternion.identity);
+            MobHealth flyer = CreateEnemy(new Vector3(16f, 5f, 0f));
+            flyer.gameObject.tag = "Flying";
+            melee.SetAttackMode();
+            ranged.SetAttackMode();
+
+            yield return new WaitForSeconds(0.35f);
+
+            Assert.That(melee.GetComponent<NavMeshAgent>().hasPath, Is.False);
+            var rangedAgent = ranged.GetComponent<NavMeshAgent>();
+            Assert.That(rangedAgent.hasPath, Is.True);
+            Assert.That(rangedAgent.destination.x, Is.EqualTo(flyer.transform.position.x).Within(1f));
+            Assert.That(rangedAgent.destination.y, Is.LessThan(1f));
+        }
+
         private MobHealth CreateEnemy(Vector3 position)
         {
             GameObject go = New("Enemy");
