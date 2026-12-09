@@ -622,13 +622,8 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 84ad7eafa1b13994c83e85ad0918f464, type: 3}
   m_Name: 
   m_EditorClassIdentifier: 
-  gameSceneName: Level 1
   levels:
   - {fileID: 11400000, guid: bc3ccb7702bb15f498eb1b10478fdb29, type: 2}
-  - {fileID: 11400000, guid: 08356835dcd40d449ac51205d131c9c5, type: 2}
-  - {fileID: 11400000, guid: cb5c51150a1d00246a4c47227a8a3809, type: 2}
-  gameplayLabSceneName: GameplayLab
-  gameplayLabLevel: {fileID: 11400000, guid: d2b41aed392ffad4e8adf07cb01ef912, type: 2}
 --- !u!224 &1631001651
 RectTransform:
   m_ObjectHideFlags: 0

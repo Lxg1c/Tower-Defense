@@ -22,6 +22,7 @@ public class BarracksBuilding : MonoBehaviour
     [SerializeField] private float respawnDelay = 3f;
     [SerializeField] private float spawnInterval = 0.15f;
     [SerializeField] private GameObject orderMarkerPrefab;
+    [SerializeField] private Material allyProjection;
 
     private readonly List<AllySoldier> soldiers = new();
     private readonly HashSet<int> pendingRespawns = new();
@@ -199,6 +200,13 @@ public class BarracksBuilding : MonoBehaviour
     private IEnumerator SpawnMissing(List<int> missing)
     {
         spawning = true;
+        if (allyProjection != null)
+        {
+            // The placement zone starts the barracks projection after its prefab is instantiated.
+            yield return null;
+            while (TryGetComponent(out BuildingProjection projection) && projection.isActiveAndEnabled)
+                yield return null;
+        }
 
         foreach (int slot in missing)
         {
@@ -220,6 +228,8 @@ public class BarracksBuilding : MonoBehaviour
         Quaternion rotation = spawnPoint != null ? spawnPoint.rotation : transform.rotation;
         AllySoldier soldier = Instantiate(prefab, position, rotation);
         GraphicsMaterialProfiles.Apply(soldier.gameObject);
+        if (allyProjection != null)
+            soldier.gameObject.AddComponent<BuildingProjection>().PlayAlly(allyProjection);
 
         soldier.Died += OnSoldierDied;
         soldiers[slot] = soldier;

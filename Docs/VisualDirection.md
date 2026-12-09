@@ -72,6 +72,36 @@ visual/navigation check; mobile GPU cost still needs a device measurement.
 Outside the base, a freight terminal, power yard and communications post give
 the approaches distinct silhouettes while leaving the portal routes open.
 
+The K-7 yard uses violet-tinted composite panels and paired power conduits.
+Bright violet pulses travel from the node along a central conduit and three
+branches with right-angle turns on each side. The conduits are dark until the
+node is built.
+The sidewalk immediately around the base stays open. Civilian workshop,
+apartment and corner-office models make up the surrounding district.
+Their Blender source is `ArtSource/Level1/K7CivilianKit.blend`. The
+[facade concept](Concepts/K7-Civilian-Street.png) establishes the proportions
+and material palette. Both layouts use the civilian models, terminal, substation
+and operations centre alongside three buildings from the supplied city pack.
+Buildings form rows across the street from the base, with space for sidewalks.
+
+The `Остров моделей` object in `Level` references the
+shared Editor-only `BuildingModelGallery` prefab. It sits beyond the playing
+area and groups the city buildings, defense structures and small props for
+inspection in Scene View.
+
+The city scene uses world-space texture detail
+for concrete courtyards, sidewalk slabs and weathered facades. Painted and
+metal surfaces retain their original texture maps. Preparation uses warm
+directional light and neutral fill. During a wave the directional light cools
+and the street lamps cast amber pools. The lighting profile and material
+overrides are assigned in the city scene.
+
+The city facade meshes store a centre per window so entire panes share a
+stable lit or unlit state. The glazing ranges from warm to cool interior
+light across a common palette. The violet concrete yard is lighter than the
+steel structures. Construction slots use their existing icons for available
+actions.
+
 ## UI Toolkit composition
 
 The menu keeps the original full-screen neon background, central title and

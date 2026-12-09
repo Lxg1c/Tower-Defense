@@ -42,15 +42,8 @@ public class MobCore : MonoBehaviour
     {
         Health.SetMaxHealth(maxHealth);
         DamageMultiplier = damageMultiplier;
-        var slow = GetComponent<MobSlow>();
-        if (slow != null)
-            slow.ConfigureDifficultySpeed(speedMultiplier, authoredAgentSpeed);
-        else
-        {
-            if (Agent != null) Agent.speed = authoredAgentSpeed * speedMultiplier;
-            var flying = GetComponent<FlyingNav>();
-            if (flying != null) flying.SpeedMultiplier = speedMultiplier;
-        }
+        if (Agent != null) Agent.speed = authoredAgentSpeed * speedMultiplier;
+        if (TryGetComponent(out FlyingNav flying)) flying.SpeedMultiplier = speedMultiplier;
     }
 
     public ITargetSelector     TargetSelector     { get; private set; }
@@ -153,8 +146,7 @@ public class MobCore : MonoBehaviour
         }
 
         // Per-frame combat tick (behavior handles cooldowns internally)
-        if (Health.IsAlive && CurrentTarget != null && CurrentTarget.IsAlive && CombatBehavior != null &&
-            NavigationModifier is not FlyingNav { IsApproaching: true })
+        if (Health.IsAlive && CurrentTarget != null && CurrentTarget.IsAlive && CombatBehavior != null)
         {
             Vector3 targetPoint = GetTargetPoint(CurrentTarget);
             float dist = Vector3.Distance(transform.position, targetPoint);
@@ -242,10 +234,10 @@ public class MobCore : MonoBehaviour
         Gizmos.color = new Color(1f, 0.3f, 0.3f, 0.25f);
         Gizmos.DrawWireSphere(transform.position, awarenessRadius);
 
-        if (CombatBehavior != null)
+        if (combatBehaviorRef is ICombatBehavior combat)
         {
             Gizmos.color = new Color(1f, 0f, 0f, 0.6f);
-            Gizmos.DrawWireSphere(transform.position, CombatBehavior.AttackRange);
+            Gizmos.DrawWireSphere(transform.position, combat.AttackRange);
         }
     }
 }

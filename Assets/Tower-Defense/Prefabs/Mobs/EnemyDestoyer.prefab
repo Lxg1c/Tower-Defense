@@ -9,7 +9,6 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 2201525991894345457}
-  - component: {fileID: 5220147112653238367}
   - component: {fileID: 4693654978574926318}
   - component: {fileID: 398209423469386107}
   - component: {fileID: 4094364369057517814}
@@ -17,6 +16,7 @@ GameObject:
   - component: {fileID: 5083168300223825316}
   - component: {fileID: 7272675184392489686}
   - component: {fileID: 2012751630087371236}
+  - component: {fileID: 4039332143254360115}
   m_Layer: 7
   m_Name: EnemyDestoyer
   m_TagString: Untagged
@@ -41,29 +41,6 @@ Transform:
   - {fileID: 2120042300641805697}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!136 &5220147112653238367
-CapsuleCollider:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5469245615240328859}
-  m_Material: {fileID: 0}
-  m_IncludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_ExcludeLayers:
-    serializedVersion: 2
-    m_Bits: 0
-  m_LayerOverridePriority: 0
-  m_IsTrigger: 0
-  m_ProvidesContacts: 0
-  m_Enabled: 1
-  serializedVersion: 2
-  m_Radius: 1.4
-  m_Height: 2
-  m_Direction: 1
-  m_Center: {x: 0, y: 0.1, z: 0.31}
 --- !u!114 &4693654978574926318
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -78,7 +55,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   damage: 35
   attackRate: 1
-  attackRange: 8.5
+  attackRange: 4.1
   multipliers:
   - targetComponentName: ' TowerHealth'
     multiplier: 1.3
@@ -92,7 +69,7 @@ NavMeshAgent:
   m_GameObject: {fileID: 5469245615240328859}
   m_Enabled: 1
   m_AgentTypeID: 0
-  m_Radius: 1
+  m_Radius: 1.07
   m_Speed: 3.25
   m_Acceleration: 8
   avoidancePriority: 20
@@ -101,8 +78,8 @@ NavMeshAgent:
   m_AutoTraverseOffMeshLink: 1
   m_AutoBraking: 1
   m_AutoRepath: 1
-  m_Height: 2
-  m_BaseOffset: 0.85
+  m_Height: 1.45
+  m_BaseOffset: 0.76
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
 --- !u!114 &4094364369057517814
@@ -124,7 +101,7 @@ MonoBehaviour:
   onDied:
     m_PersistentCalls:
       m_Calls: []
-  deathExplosionPrefab: {fileID: 7055069102849094303, guid: 77547fd0918d63c4fb50774a3a4f727a, type: 3}
+  deathExplosionPrefab: {fileID: 6777402882933522881, guid: a1ca17bdc6f6f6a4aa674aea13bf9166, type: 3}
   deathExplosionScale: {x: 2, y: 2, z: 2}
   deathExplosionLifetime: 2
   deathExplosionSoundCooldown: 0.08
@@ -189,6 +166,27 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   targetBase: {fileID: 0}
+--- !u!65 &4039332143254360115
+BoxCollider:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5469245615240328859}
+  m_Material: {fileID: 0}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_LayerOverridePriority: 0
+  m_IsTrigger: 0
+  m_ProvidesContacts: 0
+  m_Enabled: 1
+  serializedVersion: 3
+  m_Size: {x: 2.12, y: 1.34, z: 1.28}
+  m_Center: {x: 0.02, y: -0.1, z: 0.17}
 --- !u!1 &7614837470579061555
 GameObject:
   m_ObjectHideFlags: 0

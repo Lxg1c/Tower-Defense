@@ -8,7 +8,6 @@
   position: absolute; top: 20px; left: 27px; right: 26px;
   height: 99px; flex-direction: row; align-items: flex-start;
 }
-.effect-chip,
 .side-panel, .screen-panel, .order-instruction {
   background-color: rgba(4, 18, 31, 0.90);
   border-top-width: 1px; border-bottom-width: 1px; border-left-width: 1px; border-right-width: 1px;
@@ -108,12 +107,6 @@
   font-size: 13px; -unity-font-style: bold;
 }
 .fps-label.fps-below-core-warning { top: 175px; }
-.effect-row { position: absolute; top: 105px; left: 24px; flex-direction: row; }
-.effect-chip {
-  min-width: 110px; height: 36px; padding: 7px 12px; margin-right: 7px;
-  color: #b7f5f1; font-size: 14px; -unity-font-style: bold;
-  border-left-width: 3px; border-left-color: #b88cf0;
-}
 .spawn-preview { position: absolute; top: 0; bottom: 0; left: 0; right: 0; }
 .spawn-world-group {
   position: absolute; align-items: center;
@@ -199,6 +192,27 @@
   -unity-font-style: bold; -unity-text-align: middle-center;
 }
 .screen-button:hover, .build-action:hover { background-color: #1b596e; }
+.gate-mode-button, .gate-mode-panel { position: absolute; right: 32px; bottom: 350px; }
+.touch-controls .gate-mode-button { width: 155px; height: 60px; margin: 0; font-size: 24px; }
+.touch-controls .gate-mode-button, .touch-controls .gate-mode-option {
+  border-width: 2px; border-color: #71e2e1; border-radius: 9px;
+}
+.gate-mode-panel {
+  width: 260px; padding: 12px 10px;
+  background-color: rgba(11, 30, 45, 0.97);
+  border-width: 2px; border-color: #71e2e1; border-radius: 9px;
+}
+.gate-mode-title {
+  height: 40px; margin: 0; font-size: 25px; color: #71e2e1;
+  -unity-font-style: bold; -unity-text-align: middle-center;
+}
+.touch-controls .gate-mode-option { width: auto; height: 52px; margin: 7px 0 0; font-size: 24px; }
+.touch-controls .gate-mode-option.gate-mode-selected {
+  background-color: #3a2c17; color: #ffca6f; border-color: #ffca6f;
+}
+.gate-mode-panel.gate-mode-compact { padding-top: 5px; padding-bottom: 5px; }
+.gate-mode-compact .gate-mode-title { height: 28px; font-size: 21px; }
+.touch-controls .gate-mode-compact .gate-mode-option { height: 40px; margin-top: 5px; font-size: 21px; }
 .small-action, .ultimate-button {
   position: absolute;
   margin: 0; padding: 0; border-width: 0;
@@ -221,6 +235,7 @@
 .action-icon-art { width: 48px; height: 48px; -unity-background-scale-mode: scale-to-fit; }
 .rally-icon { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/hud-flag-penpot.png"); }
 .trap-action .rally-icon { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/hud-ground-trap.png"); }
+.recover-trap-action .rally-icon { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/hud-recover-trap.png"); }
 .home-icon { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/hud-home-penpot.png"); }
 .small-action:hover .action-icon, .small-action:active .action-icon { background-color: #286578; }
 .small-action:disabled .action-disc { opacity: 0.55; }
@@ -535,8 +550,6 @@
 .entity-health-segment { flex: 1; background-color: #304652; border-radius: 1px; overflow: hidden; }
 .entity-health-segment--spaced { margin-left: 1px; }
 .entity-health-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: var(--entity-health-color); }
-.entity-shield-track { position: absolute; left: 1px; right: 1px; top: -4px; height: 3px; background-color: #07121b; border-radius: 1px; overflow: hidden; }
-.entity-shield-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background-color: #6cc7ff; }
 
 /* Compact build choice: role first, then one unambiguous purchase action. */
 .side-panel {

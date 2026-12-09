@@ -22,7 +22,6 @@ public class AllySoldier : Damageable
 
     [Header("Targeting")]
     [SerializeField] private LayerMask enemyMask;
-    [SerializeField] private float awarenessRadius = 18f;
     [SerializeField] private int maxTargets = 24;
 
     [Header("Combat")]
@@ -66,6 +65,7 @@ public class AllySoldier : Damageable
     private Collider[] ownColliders;
     private Collider[] ignoredPlayerColliders = Array.Empty<Collider>();
     private Collider[] targetBuffer;
+    private NavMeshPath pursuitPath;
     private Transform player;
     private Vector3 formationPoint;
     private Vector3 guardPoint;
@@ -94,6 +94,7 @@ public class AllySoldier : Damageable
             hitAudioSource = GetComponent<AudioSource>();
         ownColliders = GetComponentsInChildren<Collider>();
         targetBuffer = new Collider[Mathf.Max(4, maxTargets)];
+        pursuitPath = new NavMeshPath();
         CacheAnimatorParameters();
 
         if (combatType == CombatType.Ranged && (projectilePrefab == null || firePoint == null))
@@ -199,9 +200,7 @@ public class AllySoldier : Damageable
                 RefreshFollowPlayerDestination();
                 break;
             case Mode.Attack:
-                currentTarget = FindNearestEnemy();
-                if (currentTarget != null)
-                    SetDestination(GetTargetPoint(currentTarget), attackRange * 0.9f);
+                RefreshAttackDestination();
                 break;
             case Mode.GuardPosition:
                 currentTarget = guardCombatActive ? FindNearestEnemy(guardPoint, guardRadius) : null;
@@ -260,9 +259,53 @@ public class AllySoldier : Damageable
         hitAudioSource.PlayOneShot(clip, hitAudioVolume);
     }
 
-    private Damageable FindNearestEnemy()
+    private void RefreshAttackDestination()
     {
-        return FindNearestEnemy(transform.position, awarenessRadius);
+        currentTarget = null;
+        if (!agent.enabled || !agent.isOnNavMesh)
+            return;
+
+        var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+        Vector3 position = transform.position;
+        Vector3 destination = position;
+        float nearestSqr = float.PositiveInfinity;
+        float stoppingDistance = attackRange * 0.9f;
+        foreach (MobHealth candidate in MobHealth.Active)
+        {
+            if (!candidate.IsTargetable || candidate.gameObject.scene != gameObject.scene ||
+                (enemyMask.value & (1 << candidate.gameObject.layer)) == 0)
+                continue;
+
+            float distanceSqr = (candidate.transform.position - position).sqrMagnitude;
+            if (distanceSqr >= nearestSqr)
+                continue;
+
+            Vector3 targetPoint = GetTargetPoint(candidate);
+            Vector3 samplePoint = targetPoint;
+            if (candidate.CompareTag("Flying"))
+                samplePoint.y = agent.nextPosition.y;
+            if (!NavMesh.SamplePosition(samplePoint, out NavMeshHit hit, 2f, filter) ||
+                (targetPoint - hit.position).sqrMagnitude > attackRange * attackRange ||
+                !agent.CalculatePath(hit.position, pursuitPath) || pursuitPath.status != NavMeshPathStatus.PathComplete)
+                continue;
+
+            currentTarget = candidate;
+            nearestSqr = distanceSqr;
+            destination = hit.position;
+            stoppingDistance = Mathf.Max(0f, attackRange * 0.9f - Vector3.Distance(targetPoint, destination));
+        }
+
+        if (currentTarget == null)
+        {
+            // Let the agent finish crossing a link before discarding its previous path.
+            if (!agent.isOnOffMeshLink)
+                agent.ResetPath();
+            return;
+        }
+
+        agent.stoppingDistance = stoppingDistance;
+        agent.isStopped = false;
+        agent.SetDestination(destination);
     }
 
     private Damageable FindNearestEnemy(Vector3 center, float radius)

@@ -19393,7 +19393,7 @@ AudioSource:
   m_GameObject: {fileID: 5515657585928804110}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: 3140777650907692081, guid: d9cc1c5cccba47d4fbd46fbc6cf4c01d, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 5cd691c7632755d499fbbb55bc1f0fac, type: 3}
   m_PlayOnAwake: 1
@@ -19403,7 +19403,7 @@ AudioSource:
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
-  Priority: 128
+  Priority: 150
   DopplerLevel: 1
   MinDistance: 1
   MaxDistance: 500

@@ -1,11 +1,10 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.Events;
 
 /// <summary>
-/// Tower HP. When the tower dies mid-wave it stays in the scene with its death
-/// animation playing — the model is NOT hidden. Only the health bar is removed
-/// and combat components are disabled. The wave-complete event revives it.
+/// Disables destroyed towers until wave completion and presents their restoration.
 /// </summary>
 public class TowerHealth : Damageable
 {
@@ -28,6 +27,7 @@ public class TowerHealth : Damageable
     [Tooltip("Optional root for broken tower particles. If empty, TowerHealth searches children with names like DeathParticles, DestroyedParticles, BrokenParticles, Smoke or Fire.")]
     [SerializeField] private GameObject destroyedParticlesRoot;
     [SerializeField] private bool hideDestroyedParticlesOnRevive = true;
+    [SerializeField] private bool reconstructAfterDestruction;
 
     [Header("Events")]
     /// <summary>Fired when the wave ends and the tower comes back. Use inherited onDied for the death reaction.</summary>
@@ -41,7 +41,17 @@ public class TowerHealth : Damageable
     private MonoBehaviour[]    autoCombat;   // cached when no explicit combatComponents are set
     private ParticleSystem[]   destroyedParticles;
     private Coroutine          destroyedParticlesRoutine;
+    private readonly List<Renderer> hiddenModel = new();
+    private Coroutine reconstruction;
+    private Material restorationProjection;
+    private float powerArrival;
 
+    internal void SetRestorationProjection(Material projection) => restorationProjection = projection;
+
+    internal void SetRestorationPowerArrival(float arrival)
+    {
+        if (reconstruction != null) powerArrival = arrival;
+    }
 
     protected override void Awake()
     {
@@ -61,12 +71,15 @@ public class TowerHealth : Damageable
     {
         base.OnEnable();
         SubscribeToSpawner();
+        if (reconstructAfterDestruction && IsDestroyed) HideModel();
     }
 
     protected override void OnDisable()
     {
         base.OnDisable();
         UnsubscribeFromSpawner();
+        StopReconstruction();
+        RestoreModel();
     }
 
     private void SubscribeToSpawner()
@@ -89,8 +102,18 @@ public class TowerHealth : Damageable
         DisableCombat();
         SetIsDeadParam(true);
         SpawnDeathExplosion();
-        StartDestroyedParticles();
-        // The visual model stays so the death animation can play in place.
+        if (reconstructAfterDestruction)
+        {
+            StopReconstruction();
+            if (TryGetComponent(out BuildingProjection projection))
+            {
+                projection.enabled = false;
+                Destroy(projection);
+            }
+            HideModel();
+        }
+        else
+            StartDestroyedParticles();
     }
 
     private void OnWaveCompleted(int waveIndex, int reward)
@@ -114,7 +137,47 @@ public class TowerHealth : Damageable
         if (hideDestroyedParticlesOnRevive)
             SetDestroyedParticles(false);
         StopDestroyedParticlesRoutine();
+        if (reconstructAfterDestruction && hiddenModel.Count > 0)
+        {
+            powerArrival = Time.time;
+            reconstruction = StartCoroutine(ReconstructAfterPowerArrival());
+        }
         onRespawned?.Invoke();
+    }
+
+    private void HideModel()
+    {
+        foreach (Renderer item in GetComponentsInChildren<Renderer>(true))
+        {
+            if (item.forceRenderingOff || item is not MeshRenderer && item is not SkinnedMeshRenderer) continue;
+            item.forceRenderingOff = true;
+            hiddenModel.Add(item);
+        }
+    }
+
+    private void RestoreModel()
+    {
+        foreach (Renderer item in hiddenModel)
+            if (item != null) item.forceRenderingOff = false;
+        hiddenModel.Clear();
+    }
+
+    private IEnumerator ReconstructAfterPowerArrival()
+    {
+        // The network publishes the restored branch's arrival in LateUpdate.
+        yield return null;
+        while (Time.time < powerArrival) yield return null;
+        reconstruction = null;
+        RestoreModel();
+        if (restorationProjection != null)
+            gameObject.AddComponent<BuildingProjection>().Play(restorationProjection, BuildSlotType.Defense);
+    }
+
+    private void StopReconstruction()
+    {
+        if (reconstruction == null) return;
+        StopCoroutine(reconstruction);
+        reconstruction = null;
     }
 
     private void SetIsDeadParam(bool dead)

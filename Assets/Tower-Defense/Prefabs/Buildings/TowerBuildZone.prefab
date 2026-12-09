@@ -149,6 +149,8 @@ MonoBehaviour:
   mineIcon: {fileID: 21300000, guid: a61361e028dffda4b89135aaf75ef3f0, type: 3}
   barracksIcon: {fileID: 21300000, guid: e7c81c5f9fe0aaf4caaf85cde394799f, type: 3}
   wallIcon: {fileID: 21300000, guid: 3c381b3e08350354e8d28f43fb17480c, type: 3}
+  constructionProjection: {fileID: 2100000, guid: 5b100699cfb17ef4fa369bf697709243, type: 2}
+  upgradeFeedback: {fileID: 8255592628364217331, guid: 7b451509fdecdd44381dcfea9b58e7eb, type: 3}
   onTowerBuilt:
     m_PersistentCalls:
       m_Calls: []

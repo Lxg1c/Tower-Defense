@@ -28,7 +28,7 @@ namespace TowerDefense.Tests
         [Test]
         public void LevelOnePlacementZonesOpenAsTheTownHallGrows()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level 1.unity");
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
             try
             {
                 var zones = scene.GetRootGameObjects()
@@ -38,12 +38,12 @@ namespace TowerDefense.Tests
                         Type: (BuildSlotType)data.FindProperty("allowedType").enumValueIndex,
                         Level: data.FindProperty("requiredTownHallLevel").intValue))
                     .ToArray();
-                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Mine), Is.EqualTo(2));
-                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Defense), Is.EqualTo(1));
+                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Mine), Is.EqualTo(4));
+                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Defense), Is.EqualTo(5));
                 Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Barracks), Is.Zero);
                 Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Wall), Is.Zero);
-                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Mine), Is.EqualTo(4));
-                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Defense), Is.EqualTo(4));
+                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Mine), Is.EqualTo(8));
+                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Defense), Is.EqualTo(10));
                 Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Barracks), Is.EqualTo(1));
                 Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Wall), Is.EqualTo(1));
             }
@@ -159,79 +159,14 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void EveryEnemyHasOneCentralDropSetting()
+        public void EveryEnemyHasOneLoadoutEntry()
         {
             var loadout = AssetDatabase.LoadAssetAtPath<EnemyLoadout>(
                 "Assets/Tower-Defense/Data/Loadouts/EnemyLoadout.asset");
             Assert.That(loadout, Is.Not.Null);
             Assert.DoesNotThrow(loadout.Validate);
-            Assert.That(loadout.enemies.Length, Is.EqualTo(4));
-            var spider = loadout.enemies.Single(entry => entry.enemy.name == "Spider");
-            Assert.That(spider.slowAmmoChance, Is.EqualTo(0.25f));
-            Assert.That(spider.slowAmmoDurationSeconds, Is.EqualTo(12f));
-            Assert.That(spider.shieldChance, Is.Zero);
-            Assert.That(spider.companionChance, Is.Zero);
-            Assert.That(loadout.slowAmmoPickupPrefab, Is.Not.Null);
-            var destroyer = loadout.enemies.Single(entry => entry.enemy.name == "Destoyer");
-            Assert.That(destroyer.shieldChance, Is.EqualTo(0.25f));
-            Assert.That(destroyer.shieldDurationSeconds, Is.EqualTo(12f));
-            Assert.That(loadout.shieldPickupPrefab, Is.Not.Null);
-            var shooter = loadout.enemies.Single(entry => entry.enemy.name == "Shooter");
-            Assert.That(shooter.companionChance, Is.EqualTo(0.2f));
-            Assert.That(shooter.companionDurationSeconds, Is.EqualTo(18f));
-            Assert.That(loadout.companionPickupPrefab, Is.Not.Null);
-            Assert.That(loadout.slowAmmoPickupPrefab.GetComponent<PickupHighlight>(), Is.Not.Null);
-            Assert.That(loadout.shieldPickupPrefab.GetComponent<PickupHighlight>(), Is.Not.Null);
-            Assert.That(loadout.companionPickupPrefab.GetComponent<PickupHighlight>(), Is.Not.Null);
-            var player = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tower-Defense/Prefabs/Player.prefab");
-            var companion = player.GetComponent<CompanionTurretController>();
-            Assert.That(companion, Is.Not.Null);
-            Assert.That(new SerializedObject(companion).FindProperty("turretPrefab").objectReferenceValue,
-                Is.Not.Null);
-        }
-
-        [TestCase(0.10f, EnemyLoadout.PickupKind.SlowAmmo)]
-        [TestCase(0.30f, EnemyLoadout.PickupKind.Shield)]
-        [TestCase(0.60f, EnemyLoadout.PickupKind.Companion)]
-        [TestCase(0.90f, EnemyLoadout.PickupKind.None)]
-        public void OneRollSelectsAtMostOnePickup(float roll, EnemyLoadout.PickupKind expected)
-        {
-            var entry = new EnemyLoadout.EnemyEntry
-            {
-                slowAmmoChance = 0.25f,
-                shieldChance = 0.25f,
-                companionChance = 0.25f
-            };
-            Assert.That(entry.PickDrop(roll), Is.EqualTo(expected));
-        }
-
-        [Test]
-        public void FullDropTableIncludesTheUpperRandomBoundary()
-        {
-            var entry = new EnemyLoadout.EnemyEntry
-            {
-                slowAmmoChance = 0.5f,
-                shieldChance = 0.25f,
-                companionChance = 0.25f
-            };
-            Assert.That(entry.PickDrop(1f), Is.EqualTo(EnemyLoadout.PickupKind.Companion));
-        }
-
-        [Test]
-        public void DropChancesAboveOneHundredPercentAreRejected()
-        {
-            var source = AssetDatabase.LoadAssetAtPath<EnemyLoadout>(
-                "Assets/Tower-Defense/Data/Loadouts/EnemyLoadout.asset");
-            var copy = Object.Instantiate(source);
-            try
-            {
-                var spider = copy.enemies[3];
-                spider.slowAmmoChance = 0.6f;
-                spider.shieldChance = 0.6f;
-                copy.enemies[3] = spider;
-                Assert.Throws<System.ArgumentException>(copy.Validate);
-            }
-            finally { Object.DestroyImmediate(copy); }
+            Assert.That(loadout.enemies.Select(entry => entry.enemy.name),
+                Is.EquivalentTo(new[] { "Spider", "Destoyer", "Shooter", "Bat" }));
         }
 
         [Test]
@@ -246,18 +181,16 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void LevelWiresCompanionStatusIntoToolkitHud()
+        public void LevelHudHasNoEnemyPickupStatuses()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level 1.unity");
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
             try
             {
                 var view = scene.GetRootGameObjects()
                     .SelectMany(root => root.GetComponentsInChildren<GameplayToolkitView>(true)).Single();
-                Assert.That(new SerializedObject(view).FindProperty("companionTurrets").objectReferenceValue,
-                    Is.Not.Null);
                 var document = view.GetComponent<UnityEngine.UIElements.UIDocument>();
-                Assert.That(document.visualTreeAsset.CloneTree().Q<UnityEngine.UIElements.Label>("turretEffect"),
-                    Is.Not.Null);
+                Assert.That(document.visualTreeAsset.CloneTree().Q<UnityEngine.UIElements.VisualElement>("effectRow"),
+                    Is.Null);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
@@ -289,40 +222,35 @@ namespace TowerDefense.Tests
         [TestCase(3, 9)]
         public void LevelIntroducesFlightGraduallyAndGrowsInEnemyCount(int location, int expectedWaves)
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level 1.unity");
-            try
+            var definition = AssetDatabase.LoadAssetAtPath<LevelDefinition>($"Assets/Tower-Defense/Levels/Level{location}.asset");
+            var waves = definition.CreateWaves(location);
+            Assert.That(waves.Length, Is.EqualTo(expectedWaves));
+            int previousCount = 0;
+            for (int i = 0; i < waves.Length; i++)
             {
-                var spawner = scene.GetRootGameObjects().SelectMany(g => g.GetComponentsInChildren<WaveSpawner>(true)).Single();
-                spawner.ConfigureLevel(AssetDatabase.LoadAssetAtPath<LevelDefinition>($"Assets/Tower-Defense/Levels/Level{location}.asset"));
-                Assert.That(spawner.WaveCount, Is.EqualTo(expectedWaves));
-                int previousCount = 0;
-                for (int i = 0; i < spawner.WaveCount; i++)
+                var wave = waves[i];
+                var entries = wave.spawnGroups != null && wave.spawnGroups.Length > 0
+                    ? wave.spawnGroups.SelectMany(g => g.entries).ToArray() : wave.entries;
+                Assert.That(entries, Is.Not.Empty);
+                Assert.That(entries.All(e => e.Prefab != null && e.count > 0), Is.True);
+                int count = entries.Sum(e => e.count);
+                if (i > 0)
                 {
-                    var wave = spawner.GetWave(i);
-                    var entries = wave.spawnGroups != null && wave.spawnGroups.Length > 0
-                        ? wave.spawnGroups.SelectMany(g => g.entries).ToArray() : wave.entries;
-                    Assert.That(entries, Is.Not.Empty);
-                    Assert.That(entries.All(e => e.Prefab != null && e.count > 0), Is.True);
-                    int count = entries.Sum(e => e.count);
-                    if (i > 0)
-                    {
-                        Assert.That(count, Is.GreaterThan(previousCount), $"Wave {i + 1}");
-                    }
-                    int flyers = entries.Where(e => e.Prefab.GetComponent<FlyingNav>() != null).Sum(e => e.count);
-                    if (i == 0) Assert.That(flyers, Is.Zero);
-                    if (i == 1)
-                    {
-                        Assert.That(flyers, Is.GreaterThan(0), "Introduce flight in the second wave.");
-                        Assert.That(flyers, Is.LessThanOrEqualTo(entries.Sum(e => e.count) * .25f),
-                            "The first flying group should be at most a quarter of the wave.");
-                    }
-                    if (i == spawner.WaveCount - 1)
-                        Assert.That(entries.Any(e => e.Prefab.GetComponent<MobHealth>().MaxHealth >= 300),
-                            Is.True, "The finale should include an armored threat.");
-                    previousCount = count;
+                    Assert.That(count, Is.GreaterThan(previousCount), $"Wave {i + 1}");
                 }
+                int flyers = entries.Where(e => e.Prefab.GetComponent<FlyingNav>() != null).Sum(e => e.count);
+                if (i == 0) Assert.That(flyers, Is.Zero);
+                if (i == 1)
+                {
+                    Assert.That(flyers, Is.GreaterThan(0), "Introduce flight in the second wave.");
+                    Assert.That(flyers, Is.LessThanOrEqualTo(entries.Sum(e => e.count) * .25f),
+                        "The first flying group should be at most a quarter of the wave.");
+                }
+                if (i == waves.Length - 1)
+                    Assert.That(entries.Any(e => e.Prefab.GetComponent<MobHealth>().MaxHealth >= 300),
+                        Is.True, "The finale should include an armored threat.");
+                previousCount = count;
             }
-            finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
     }
 }

@@ -7,11 +7,52 @@ public sealed class GroundTrapPlacement : MonoBehaviour
 {
     [SerializeField] private GroundTrap prefab;
     [SerializeField, Min(1)] private int cost = 2;
+    [SerializeField, Min(0.1f)] private float recoveryDistance = 1.8f;
 
     private readonly List<GroundTrap> placedTraps = new();
     private bool placing;
+    private bool previewsVisible;
 
     public int Cost => cost;
+
+    public bool CanRecover(PlayerHealth hero) => FindNearbyTrap(hero) != null;
+
+    public bool TryRecover(PlayerHealth hero, PlayerWallet wallet, WaveSpawner spawner)
+    {
+        if (placing || !spawner.IsBuildPhase || !hero.IsAlive || hero.IsGhost)
+            return false;
+
+        GroundTrap trap = FindNearbyTrap(hero);
+        if (trap == null || !trap.TryRecover()) return false;
+
+        placedTraps.Remove(trap);
+        wallet.AddCoins(cost);
+        return true;
+    }
+
+    private GroundTrap FindNearbyTrap(PlayerHealth hero)
+    {
+        GroundTrap nearest = null;
+        float distance = recoveryDistance * recoveryDistance;
+        foreach (GroundTrap trap in placedTraps)
+        {
+            if (trap == null || !trap.IsArmed) continue;
+            Vector3 offset = trap.transform.position - hero.transform.position;
+            if (offset.sqrMagnitude > distance) continue;
+            distance = offset.sqrMagnitude;
+            nearest = trap;
+        }
+        return nearest;
+    }
+
+    private void Update()
+    {
+        bool show = WaveSpawner.Instance != null && WaveSpawner.Instance.IsBuildPhase;
+        if (show == previewsVisible) return;
+        previewsVisible = show;
+        foreach (GroundTrap trap in placedTraps)
+            if (trap != null) trap.ShowRadius(show);
+    }
 
     public bool TryPlace(PlayerHealth hero, PlayerWallet wallet, WaveSpawner spawner)
     {
@@ -36,7 +77,10 @@ public sealed class GroundTrapPlacement : MonoBehaviour
             if (!wallet.TrySpend(cost))
                 return false;
 
-            placedTraps.Add(Instantiate(prefab, ground.point, Quaternion.identity, transform));
+            GroundTrap trap = Instantiate(prefab, ground.point, Quaternion.identity, transform);
+            trap.ShowRadius(true);
+            previewsVisible = true;
+            placedTraps.Add(trap);
             return true;
         }
         finally

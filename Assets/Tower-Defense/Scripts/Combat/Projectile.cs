@@ -24,23 +24,16 @@ public class Projectile : MonoBehaviour
     private float maxTravelDistance;
     private float traveledDistance;
     private bool homingEnabled;
-    private float slowMultiplier = 1f;
-    private float slowDuration;
     private Transform owner;
     private bool impacted;
 
-    public void Init(Damageable target, float damage, float slowMultiplier = 1f, float slowDuration = 0f,
-        Transform owner = null)
+    public void Init(Damageable target, float damage, Transform owner = null)
     {
         this.owner = owner;
         impacted = false;
         this.target = target;
         targetCollider = target != null ? target.GetComponentInChildren<Collider>() : null;
         this.damage = damage;
-        this.slowMultiplier = slowMultiplier;
-        this.slowDuration = slowDuration;
-        if (slowDuration > 0f && slowMultiplier < 1f)
-            TintSlowProjectile();
         lifeTimer = lifeTime;
 
         lockedTargetPoint = target != null ? TargetPoint : transform.position + transform.forward;
@@ -177,13 +170,6 @@ public class Projectile : MonoBehaviour
     {
         bool hitMob = victim is MobHealth && damage > 0f;
         victim.TakeDamage(damage);
-        if (victim is MobHealth mob && mob.IsAlive && slowDuration > 0f && slowMultiplier < 1f)
-        {
-            var slow = mob.GetComponent<MobSlow>();
-            if (slow == null) slow = mob.gameObject.AddComponent<MobSlow>();
-            slow.Apply(slowMultiplier, slowDuration);
-        }
-
         return hitMob;
     }
 
@@ -197,13 +183,6 @@ public class Projectile : MonoBehaviour
         Destroy(gameObject);
     }
 
-    private void TintSlowProjectile()
-    {
-        var block = new MaterialPropertyBlock();
-        block.SetColor("_BaseColor", new Color(0.25f, 0.9f, 1f));
-        foreach (Renderer visual in GetComponentsInChildren<Renderer>())
-            visual.SetPropertyBlock(block);
-    }
 }
 
 /// <summary>Shared swept collision against solid level geometry and buildings.</summary>

@@ -18,6 +18,7 @@ public sealed class BuildingSlot
     public TowerUpgrade BuiltTower { get; private set; }
     public BaseUpgrade BuiltBase { get; private set; }
     public TowerOption BuiltOption { get; private set; }
+    internal GameObject BuiltObject { get; private set; }
 
     public BuildingSlot(TowerLoadout loadout, BuildSlotType allowedType, int requiredTownHallLevel)
     {
@@ -95,6 +96,7 @@ public sealed class BuildingSlot
     private GameObject Place(TowerOption option, Vector3 position, Quaternion rotation)
     {
         var building = Object.Instantiate(option.prefab, position, rotation);
+        BuiltObject = building;
         BuiltTower = building.GetComponentInChildren<TowerUpgrade>();
         BuiltBase = building.GetComponentInChildren<BaseUpgrade>();
         IsBuilt = true;

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 /// <summary>
@@ -7,6 +8,8 @@ using UnityEngine;
 [DisallowMultipleComponent]
 public class MobHealth : Damageable
 {
+    private static readonly HashSet<MobHealth> active = new();
+    internal static IReadOnlyCollection<MobHealth> Active => active;
 
     [Header("Death VFX")]
     [SerializeField] private GameObject deathExplosionPrefab;
@@ -17,13 +20,27 @@ public class MobHealth : Damageable
 
     public System.Action<MobHealth> OnDeathHandled;
 
-    private static float nextAllowedDeathExplosionSoundTime;
+    private static double nextAllowedDeathExplosionSoundTime;
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetStatics()
+    {
+        active.Clear();
+        nextAllowedDeathExplosionSoundTime = 0d;
+    }
 
     protected override void OnEnable()
     {
         // Reset state first so listeners (including HealthBarManager) see full HP.
         ResetToMaxHealth();
         base.OnEnable();
+        active.Add(this);
+    }
+
+    protected override void OnDisable()
+    {
+        active.Remove(this);
+        base.OnDisable();
     }
 
     protected override void OnDeath()
@@ -51,15 +68,29 @@ public class MobHealth : Damageable
         if (!muteSkippedDeathExplosionSounds || vfx == null || deathExplosionSoundCooldown <= 0f)
             return;
 
-        if (Time.time >= nextAllowedDeathExplosionSoundTime)
+        double now = AudioSettings.dspTime;
+        AudioSource[] sources = vfx.GetComponentsInChildren<AudioSource>();
+        if (now < nextAllowedDeathExplosionSoundTime)
         {
-            nextAllowedDeathExplosionSoundTime = Time.time + deathExplosionSoundCooldown;
+            foreach (var source in sources)
+                source.mute = true;
             return;
         }
 
-        AudioSource[] sources = vfx.GetComponentsInChildren<AudioSource>();
-        for (int i = 0; i < sources.Length; i++)
-            sources[i].mute = true;
+        float playbackWindow = deathExplosionSoundCooldown;
+        foreach (var source in sources)
+        {
+            if (!source.enabled || source.mute || !source.playOnAwake || source.clip == null)
+                continue;
+
+            float pitch = Mathf.Max(0.01f, Mathf.Abs(source.pitch));
+            playbackWindow = Mathf.Max(playbackWindow, source.clip.length / pitch);
+        }
+        if (deathExplosionLifetime > 0f)
+            playbackWindow = Mathf.Max(deathExplosionSoundCooldown,
+                Mathf.Min(playbackWindow, deathExplosionLifetime));
+
+        nextAllowedDeathExplosionSoundTime = now + playbackWindow;
     }
 
     private Vector3 GetExplosionPosition()

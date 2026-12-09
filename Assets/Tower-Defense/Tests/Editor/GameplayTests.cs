@@ -134,7 +134,9 @@ namespace TowerDefense.Tests
             created.Add(loadout);
             var wall = new TowerOption
             {
-                prefab = NewObject("Wall template"), slotType = BuildSlotType.Wall, cost = 3
+                prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tower-Defense/Prefabs/Buildings/Wall.prefab"),
+                slotType = BuildSlotType.Wall,
+                cost = 3
             };
             loadout.options = new[] { wall };
             var grid = NewObject("Grid").AddComponent<LevelGrid>();

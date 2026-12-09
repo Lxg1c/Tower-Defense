@@ -118,7 +118,6 @@
             <ui:VisualElement class="test-run-row"><ui:Label text="Уровень узла" class="menu-setting-label l10n-test-town-hall" /><ui:DropdownField name="testTownHall" class="language-dropdown test-run-field" /></ui:VisualElement>
             <ui:VisualElement class="test-run-row"><ui:Label text="Первая волна" class="menu-setting-label l10n-test-wave" /><ui:DropdownField name="testWave" class="language-dropdown test-run-field" /></ui:VisualElement>
             <ui:VisualElement class="test-run-actions">
-              <ui:Button name="openLab" text="Полигон" class="test-run-secondary l10n-lab" />
               <ui:Button name="startTestRun" text="НАЧАТЬ УРОВЕНЬ" class="test-run-start l10n-start-level" />
             </ui:VisualElement>
           </ui:VisualElement>

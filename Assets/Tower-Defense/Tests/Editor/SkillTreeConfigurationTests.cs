@@ -43,7 +43,7 @@ namespace TowerDefense.Tests
             }
             finally { EditorSceneManager.ClosePreviewScene(menuScene); }
 
-            var levelScene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level 1.unity");
+            var levelScene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
             try
             {
                 var victory = levelScene.GetRootGameObjects().SelectMany(root =>

@@ -49,9 +49,15 @@ public class TowerPlacementZone : MonoBehaviour
     [SerializeField] private Sprite barracksIcon;
     [SerializeField] private Sprite wallIcon;
 
+    [SerializeField] private Material constructionProjection;
+    [SerializeField] private BuildingUpgradeFeedback upgradeFeedback;
+
     public bool IsBuilt => Slot.IsBuilt;
     public TowerUpgrade BuiltTower => Slot.BuiltTower;
     public BaseUpgrade BuiltBase => Slot.BuiltBase;
+    internal GameObject BuiltObject => slot?.BuiltObject;
+    internal Vector3 BuildingPosition => spawnPoint != null ? spawnPoint.position : transform.position;
+    internal BuildSlotType BuildingType => allowedType;
     /// <summary>True after the player has used this zone (built or upgraded) in the current build phase.</summary>
     public bool UsedThisPhase => Slot.UsedThisPhase;
     public bool IsAvailable => CanInteractNow;
@@ -78,6 +84,7 @@ public class TowerPlacementZone : MonoBehaviour
     private LineRenderer worldProgressTrack;
     private LineRenderer worldProgressFill;
     private BuildingSlot slot;
+    private BuildingUpgradeFeedback currentUpgradeFeedback;
     private LevelSetup levelSetup;
     private bool IsFirstLocation => (levelSetup ??= FindFirstObjectByType<LevelSetup>()) != null &&
         levelSetup.IsFirstLocation;
@@ -91,6 +98,7 @@ public class TowerPlacementZone : MonoBehaviour
         (requiredBuiltZone != this && requiredBuiltZone.IsBuilt);
     private bool CanInteractNow => PrerequisiteBuilt &&
         Slot.CanInteract(IsBuildPhase, GetTownHallLevel());
+    private int BuildingLevel => BuiltBase != null ? BuiltBase.TownHallLevel : (BuiltTower?.CurrentLevel ?? 0) + 1;
 
     public int GetOptionCost(TowerOption option) => Slot.GetCost(option);
 
@@ -305,10 +313,11 @@ public class TowerPlacementZone : MonoBehaviour
         var modal = TowerSelectionModal.Instance;
         if (modal == null || Slot.BuiltOption == null || !CanInteractNow) return;
         // Buildings without an upgrade component have a single inspectable level.
-        int level = BuiltBase != null ? BuiltBase.CurrentLevel : BuiltTower != null ? BuiltTower.CurrentLevel : 0;
         int? cost = BuiltBase != null ? BuiltBase.NextLevelData?.upgradeCost : BuiltTower?.NextLevelData?.upgradeCost;
+        if (!cost.HasValue && Slot.BuiltObject != null && Slot.BuiltObject.TryGetComponent<WallGate>(out _))
+            return;
         bool unlocked = BuiltBase != null || (BuiltTower != null && BuiltTower.IsNextLevelUnlocked);
-        modal.OpenUpgrade(Slot.BuiltOption, level + 1, cost, unlocked, TryUpgradeBuilding, this);
+        modal.OpenUpgrade(Slot.BuiltOption, BuildingLevel, cost, unlocked, TryUpgradeBuilding, this);
         modalOpenedByMe = modal.Owner == this;
     }
     private bool TryUpgradeBuilding()
@@ -320,7 +329,21 @@ public class TowerPlacementZone : MonoBehaviour
             return false;
         }
         bool upgraded = Slot.TryUpgrade(IsBuildPhase && PrerequisiteBuilt, GetTownHallLevel());
-        if (upgraded) { modalOpenedByMe = false; SyncWithPhase(); }
+        if (upgraded)
+        {
+            modalOpenedByMe = false;
+            SyncWithPhase();
+            if (upgradeFeedback != null && Slot.BuiltObject != null)
+            {
+                if (currentUpgradeFeedback != null)
+                {
+                    currentUpgradeFeedback.gameObject.SetActive(false);
+                    Destroy(currentUpgradeFeedback.gameObject);
+                }
+                currentUpgradeFeedback = Instantiate(upgradeFeedback);
+                currentUpgradeFeedback.Play(Slot.BuiltObject.transform, BuildingLevel);
+            }
+        }
         return upgraded;
     }
 
@@ -421,19 +444,54 @@ public class TowerPlacementZone : MonoBehaviour
         {
             RectInt cells = gridPlacement.BuildingCells;
             building.GetComponent<WallSpan>().Configure(Mathf.Max(cells.width, cells.height),
-                gridPlacement.SourceGrid.CellSize, gridPlacement.WallGateCells);
+                gridPlacement.SourceGrid.CellSize, gridPlacement.WallGateCells, gridPlacement.WallPassageWidth,
+                gridPlacement.WallPerimeterFloor);
         }
 
         GraphicsMaterialProfiles.Apply(building);
+        if (allowedType == BuildSlotType.Defense)
+            building.GetComponentInChildren<TowerHealth>()?.SetRestorationProjection(constructionProjection);
         PlayBuildingSpawnAnimation(building);
+        PlayConstructionSound(building.transform);
         SyncWithPhase();
         onTowerBuilt?.Invoke();
+    }
+
+    private void PlayConstructionSound(Transform building)
+    {
+        TowerLoadout activeLoadout = ActiveLoadout;
+        TowerLoadout soundLoadout = activeLoadout != null && activeLoadout.ConstructionSound != null
+            ? activeLoadout
+            : loadout;
+        AudioClip clip = soundLoadout != null ? soundLoadout.ConstructionSound : null;
+        if (clip == null) return;
+
+        var emitter = new GameObject("Construction sound");
+        emitter.transform.SetParent(building, false);
+        var audioSource = emitter.AddComponent<AudioSource>();
+        audioSource.playOnAwake = false;
+        audioSource.clip = clip;
+        audioSource.outputAudioMixerGroup = soundLoadout.ConstructionAudioGroup;
+        audioSource.priority = 72;
+        audioSource.spatialBlend = 0.3f;
+        audioSource.rolloffMode = AudioRolloffMode.Linear;
+        audioSource.minDistance = 14f;
+        audioSource.maxDistance = 38f;
+        audioSource.dopplerLevel = 0f;
+        audioSource.Play();
+        Destroy(emitter, clip.length);
     }
 
     private void PlayBuildingSpawnAnimation(GameObject builtObject)
     {
         if (builtObject == null)
             return;
+
+        if (constructionProjection != null)
+        {
+            builtObject.AddComponent<BuildingProjection>().Play(constructionProjection, allowedType);
+            return;
+        }
 
         if (builtObject.TryGetComponent(out WallSpan wall))
         {

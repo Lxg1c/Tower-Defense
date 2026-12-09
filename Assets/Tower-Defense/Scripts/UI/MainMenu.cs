@@ -6,11 +6,9 @@ using UnityEngine.UIElements;
 [DisallowMultipleComponent]
 public class MainMenu : MonoBehaviour
 {
-    [SerializeField] private string gameSceneName = "Level 1";
+    internal const string LevelSceneName = "Level";
+
     [SerializeField] private LevelDefinition[] levels;
-    [Header("Gameplay lab")]
-    [SerializeField] private string gameplayLabSceneName = "GameplayLab";
-    [SerializeField] private LevelDefinition gameplayLabLevel;
     private int selectedIndex;
     private int selectedDifficulty = 1;
     private bool canStartSelected;
@@ -25,10 +23,9 @@ public class MainMenu : MonoBehaviour
     {
         Time.timeScale = 1f;
         RunSelection.Clear();
-        if (levels == null || levels.Length == 0 || gameplayLabLevel == null ||
-            string.IsNullOrWhiteSpace(gameplayLabSceneName))
+        if (levels == null || levels.Length == 0)
         {
-            Debug.LogError("[MainMenu] Assign campaign levels and the gameplay lab.", this);
+            Debug.LogError("[MainMenu] Assign a playable level.", this);
             enabled = false;
             return;
         }
@@ -70,43 +67,38 @@ public class MainMenu : MonoBehaviour
     internal void StartGame(PanelSettings panel, VisualTreeAsset loadingScreen, VisualElement menuRoot, string title)
     {
         if (!enabled || !canStartSelected || LevelLoadingScreen.IsLoading) return;
-        if (!Application.CanStreamedLevelBeLoaded(gameSceneName))
+        var level = levels[selectedIndex];
+        const string scene = LevelSceneName;
+        if (!Application.CanStreamedLevelBeLoaded(scene))
         {
-            Debug.LogError($"[MainMenu] Add {gameSceneName} to the build scene list.", this);
+            Debug.LogError($"[MainMenu] Add {scene} to the build scene list.", this);
             return;
         }
 
-        RunSelection.Select(levels[selectedIndex], gameSceneName, selectedDifficulty);
+        RunSelection.Select(level, scene, selectedDifficulty);
         Time.timeScale = 1f;
-        LevelLoadingScreen.Begin(panel, loadingScreen, menuRoot, gameSceneName, title, selectedIndex, selectedDifficulty);
-    }
-
-    public void StartGameplayLab()
-    {
-        if (!enabled) return;
-        RunSelection.Select(gameplayLabLevel, gameplayLabSceneName);
-        Time.timeScale = 1f;
-        SceneManager.LoadScene(gameplayLabSceneName);
+        LevelLoadingScreen.Begin(panel, loadingScreen, menuRoot, scene, title, selectedIndex, selectedDifficulty);
     }
 
     internal void StartTestGame(int index, int difficulty, TestRunSettings settings,
         PanelSettings panel, VisualTreeAsset loadingScreen, VisualElement menuRoot, string title)
     {
         var level = GetLevel(index);
-        if (!enabled || level == null || LevelLoadingScreen.IsLoading ||
-            !Application.CanStreamedLevelBeLoaded(gameSceneName)) return;
+        if (!enabled || level == null || LevelLoadingScreen.IsLoading) return;
+        const string scene = LevelSceneName;
+        if (!Application.CanStreamedLevelBeLoaded(scene)) return;
 
-        RunSelection.SelectTest(level, gameSceneName, difficulty, settings);
+        RunSelection.SelectTest(level, scene, difficulty, settings);
         Time.timeScale = 1f;
-        LevelLoadingScreen.Begin(panel, loadingScreen, menuRoot, gameSceneName, title, index, difficulty);
+        LevelLoadingScreen.Begin(panel, loadingScreen, menuRoot, scene, title, index, difficulty);
     }
 
     public void StartPerformanceBenchmark()
     {
         if (!enabled || levels[0] == null) return;
-        RunSelection.SelectPerformanceBenchmark(levels[0], gameSceneName);
+        RunSelection.SelectPerformanceBenchmark(levels[0], LevelSceneName);
         Time.timeScale = 1f;
-        SceneManager.LoadScene(gameSceneName);
+        SceneManager.LoadScene(LevelSceneName);
     }
 
     public void ExitGame()

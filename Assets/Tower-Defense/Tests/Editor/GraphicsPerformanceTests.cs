@@ -10,9 +10,9 @@ namespace TowerDefense.Tests
     public sealed class GraphicsPerformanceTests
     {
         [Test]
-        public void FirstLevelWiresPhaseLightingAndUsesOneGroundGlowDraw()
+        public void LevelWiresPhaseLightingAndUsesASinglePoweredYardSurface()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level 1.unity");
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
             try
             {
                 var phase = scene.GetRootGameObjects()
@@ -21,12 +21,18 @@ namespace TowerDefense.Tests
                 Assert.That(settings.FindProperty("directionalLight").objectReferenceValue, Is.TypeOf<Light>());
                 Assert.That(settings.FindProperty("lightingVolume").objectReferenceValue, Is.Not.Null);
 
-                var glow = settings.FindProperty("groundGlow").objectReferenceValue as MeshRenderer;
-                Assert.That(glow, Is.Not.Null);
-                Assert.That(glow.GetComponent<MeshFilter>().sharedMesh.subMeshCount, Is.EqualTo(1));
-                Assert.That(glow.sharedMaterials, Has.Length.EqualTo(1));
-                Assert.That(glow.sharedMaterial.passCount, Is.EqualTo(1));
-                Assert.That(glow.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off));
+                var yard = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<YardPowerDisplay>(true)).Single();
+                var renderer = yard.GetComponent<MeshRenderer>();
+                Assert.That(yard.GetComponent<MeshFilter>().sharedMesh.subMeshCount, Is.EqualTo(1));
+                Assert.That(renderer.sharedMaterials, Has.Length.EqualTo(1));
+                Assert.That(renderer.sharedMaterial.HasProperty("_YardPowered"), Is.True);
+                Assert.That(renderer.sharedMaterial.HasProperty("_YardPowerProgress"), Is.True);
+                var network = (YardPowerNetwork)new SerializedObject(yard).FindProperty("network").objectReferenceValue;
+                Assert.That(network, Is.Not.Null);
+                Assert.That(new SerializedObject(network).FindProperty("grid").objectReferenceValue, Is.TypeOf<LevelGrid>());
+                Assert.That(network.GetComponent<MeshRenderer>().sharedMaterial.shader.name,
+                    Is.EqualTo("Tower Defense/Yard Power Conduit"));
             }
             finally
             {

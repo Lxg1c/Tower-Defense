@@ -77,7 +77,8 @@ public class WaveSpawner : MonoBehaviour
     [Header("Spawning")]
     [SerializeField] private Transform[] spawnPoints;
     [Tooltip("Optional waypoints that flying enemies pass before attacking their target.")]
-    [SerializeField] private Transform[] flyingApproach;
+    [SerializeField] private Transform[] groundApproach;
+    internal System.Collections.Generic.IReadOnlyList<Transform> GroundApproach => groundApproach;
     // Runtime copy supplied by LevelSetup; authored waves belong to LevelDefinition assets.
     private Wave[] waves;
     [Tooltip("Prewarm this many instances per prefab at startup. 0 = no prewarm.")]
@@ -97,6 +98,7 @@ public class WaveSpawner : MonoBehaviour
     // Runtime
     private readonly Dictionary<int, MobPool> pools = new();
     private readonly List<MobHealth> aliveMobs = new();
+    private readonly HashSet<SewerSpawnHatch> openHatches = new();
     private GameSession session;
     private Base subscribedBase;
     private int nextWaveIndex => session?.NextWaveIndex ?? 0;
@@ -163,6 +165,7 @@ public class WaveSpawner : MonoBehaviour
         if (session == null || !session.TryDefeat()) return;
         StopAllCoroutines();
         combatRoutine = null;
+        CloseSpawnHatches();
         onDefeated.Invoke();
     }
 
@@ -312,6 +315,9 @@ public class WaveSpawner : MonoBehaviour
         Wave wave = waves[waveIndex];
         onCombatPhaseStarted.Invoke(waveIndex, WaveCount, wave.coinReward);
         if (!IsCombatPhase) yield break;
+        OpenSpawnHatches(wave);
+        while (IsOpeningSpawnHatch()) yield return null;
+        if (!IsCombatPhase) yield break;
         yield return SpawnWave(wave);
         while (aliveMobs.Count > 0 && IsCombatPhase) yield return null;
         completingWave = true;
@@ -319,10 +325,37 @@ public class WaveSpawner : MonoBehaviour
         {
             if (!session.TryCompleteWave(waveIndex)) yield break;
             combatRoutine = null;
+            CloseSpawnHatches();
             onWaveCompleted.Invoke(waveIndex, wave.coinReward);
             NotifyPhase();
         }
         finally { completingWave = false; }
+    }
+
+    private void OpenSpawnHatches(Wave wave)
+    {
+        if (wave.spawnGroups == null) return;
+        foreach (var group in wave.spawnGroups)
+        {
+            if (group == null) continue;
+            Transform point = GetSpawnPoint(group.spawnPointIndex);
+            if (point != null && point.TryGetComponent(out SewerSpawnHatch hatch) && openHatches.Add(hatch))
+                hatch.Open();
+        }
+    }
+
+    private bool IsOpeningSpawnHatch()
+    {
+        foreach (var hatch in openHatches)
+            if (hatch != null && hatch.IsOpening) return true;
+        return false;
+    }
+
+    private void CloseSpawnHatches()
+    {
+        foreach (var hatch in openHatches)
+            if (hatch != null) hatch.Close();
+        openHatches.Clear();
     }
 
     private IEnumerator SpawnWave(Wave wave)
@@ -334,7 +367,7 @@ public class WaveSpawner : MonoBehaviour
             MobCore prefab = entry.Prefab;
             for (int i = 0; i < entry.count; i++)
             {
-                SpawnOne(entry.enemy, prefab, point != null ? point : GetRandomSpawnPoint());
+                SpawnOne(prefab, point != null ? point : GetRandomSpawnPoint());
                 float interval = prefab.ProvidesCover ? Mathf.Max(VanguardLeadSeconds, entry.spawnInterval) : entry.spawnInterval;
                 if (interval > 0f)
                     yield return new WaitForSeconds(interval);
@@ -369,7 +402,7 @@ public class WaveSpawner : MonoBehaviour
     private static bool MatchesRole(MobEntry entry, MobCore.FormationRole role) =>
         entry?.Prefab != null && entry.count > 0 && entry.Prefab.Role == role;
 
-    private void SpawnOne(EnemyOption option, MobCore prefab, Transform point)
+    private void SpawnOne(MobCore prefab, Transform point)
     {
         if (point == null)
         {
@@ -379,31 +412,21 @@ public class WaveSpawner : MonoBehaviour
 
         Vector3 pos = point.position;
 
-        // Snap to NavMesh only if the mob actually uses an Agent (ground mobs).
-        if (prefab.GetComponent<FlyingNav>() == null &&
-            prefab.GetComponent<NavMeshAgent>() != null &&
-            NavMesh.SamplePosition(pos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+        if (prefab.TryGetComponent(out FlyingNav flight))
+        {
+            if (point.TryGetComponent(out SewerSpawnHatch hatch))
+                pos = flight.PositionAbove(hatch.FlightExit);
+        }
+        else if (prefab.GetComponent<NavMeshAgent>() != null &&
+                 NavMesh.SamplePosition(pos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
             pos = hit.position;
 
         var pool = GetOrCreatePool(prefab);
         var mob  = pool.Get(pos, point.rotation);
-        if (mob.TryGetComponent(out FlyingNav flight))
-            flight.SetApproachRoute(flyingApproach);
+        if (mob.NavigationModifier is DefaultNav ground)
+            ground.SetApproachRoute(groundApproach);
         mob.ConfigureDifficulty(prefab.GetComponent<MobHealth>().MaxHealth * enemyHealthMultiplier,
             enemyDamageMultiplier, enemySpeedMultiplier);
-
-        if (option != null)
-        {
-            if (enemyLoadout == null || !enemyLoadout.TryGetEntry(option, out var entry))
-                Debug.LogError($"[WaveSpawner] Configure loot for {option.name} in EnemyLoadout.", this);
-            else
-            {
-                var loot = mob.GetComponent<MobLootDrop>();
-                if (loot == null) loot = mob.gameObject.AddComponent<MobLootDrop>();
-                loot.Configure(entry, enemyLoadout.slowAmmoPickupPrefab,
-                    enemyLoadout.shieldPickupPrefab, enemyLoadout.companionPickupPrefab);
-            }
-        }
 
         var member = mob.GetComponent<MobPoolMember>();
         if (member == null) member = mob.gameObject.AddComponent<MobPoolMember>();

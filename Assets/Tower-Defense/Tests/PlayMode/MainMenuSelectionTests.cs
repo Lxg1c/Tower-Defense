@@ -32,7 +32,6 @@ namespace TowerDefense.Tests
             {
                 var menu = root.AddComponent<MainMenu>();
                 Set(menu, "levels", new LevelDefinition[] { configured, null });
-                Set(menu, "gameplayLabLevel", configured);
                 root.SetActive(true);
                 yield return null;
                 Assert.That(menu.SelectedIndex, Is.Zero);

@@ -189,7 +189,7 @@ namespace TowerDefense.Tests
             Projectile bullet = CreateBullet();
             AllySoldier template = CreateSoldierTemplate(AllySoldier.CombatType.Ranged, -30f, bullet);
             AllySoldier ranged = Object.Instantiate(template, Vector3.zero, Quaternion.identity);
-            CombatTestTarget enemy = CreateEnemy(new Vector3(8f, 0f, 0f));
+            MobHealth enemy = CreateEnemy(new Vector3(8f, 0f, 0f));
             ranged.SetAttackMode();
 
             yield return new WaitForSeconds(0.4f);
@@ -239,14 +239,37 @@ namespace TowerDefense.Tests
             return ally;
         }
 
-        private CombatTestTarget CreateEnemy(Vector3 position)
+        [UnityTest]
+        public IEnumerator AutonomousAllyPursuesNearestEnemyBeyondLocalRadiusAndRetargetsAfterDeath()
+        {
+            AllySoldier template = CreateSoldierTemplate(AllySoldier.CombatType.Melee, -30f, null);
+            AllySoldier soldier = Object.Instantiate(template, Vector3.zero, Quaternion.identity);
+            NavMeshAgent agent = soldier.GetComponent<NavMeshAgent>();
+            MobHealth farther = CreateEnemy(new Vector3(-38f, 0f, 0f));
+            MobHealth nearest = CreateEnemy(new Vector3(35f, 0f, 0f));
+            soldier.SetAttackMode();
+
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(agent.destination.x, Is.GreaterThan(33f));
+            Assert.That(soldier.transform.position.x, Is.GreaterThan(0f));
+
+            nearest.TakeDamage(nearest.MaxHealth);
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(agent.destination.x, Is.LessThan(-36f));
+
+            farther.gameObject.SetActive(false);
+            yield return new WaitForSeconds(0.35f);
+            Assert.That(agent.hasPath, Is.False);
+        }
+
+        private MobHealth CreateEnemy(Vector3 position)
         {
             GameObject go = New("Enemy");
             go.transform.position = position;
             go.layer = LayerMask.NameToLayer("Enemy");
             SphereCollider collider = go.AddComponent<SphereCollider>();
             collider.center = Vector3.up;
-            return go.AddComponent<CombatTestTarget>();
+            return go.AddComponent<MobHealth>();
         }
 
         private AllySoldier[] SpawnedSoldiers() => Object.FindObjectsByType<AllySoldier>(FindObjectsSortMode.None)

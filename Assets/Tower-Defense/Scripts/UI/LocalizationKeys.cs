@@ -10,6 +10,7 @@ internal static class LocalizationKeys
     internal const string TestNoTownHall = "test-no-town-hall";
     internal const string Follow = "follow";
     internal const string PlaceTrap = "place-ground-trap";
+    internal const string RecoverTrap = "recover-ground-trap";
     internal const string ArmorSlot = "armor-slot";
     internal const string AssaultName = "assault-name";
     internal const string Available = "available";
@@ -152,13 +153,10 @@ internal static class LocalizationKeys
     internal const string Reward = "reward";
     internal const string RightWeapon = "right-weapon";
     internal const string ScoutName = "scout-name";
-    internal const string ShieldEffect = "shield-effect";
     internal const string Shown = "shown";
-    internal const string SlowEffect = "slow-effect";
     internal const string StandardName = "standard-name";
     internal const string StandardSlot = "standard-slot";
     internal const string TryOn = "try-on";
-    internal const string TurretEffect = "turret-effect";
     internal const string Unavailable = "unavailable";
     internal const string UnlockBranches = "unlock-branches";
     internal const string Upgrade = "upgrade";

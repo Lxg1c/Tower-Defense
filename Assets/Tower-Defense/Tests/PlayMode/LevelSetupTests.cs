@@ -27,7 +27,7 @@ namespace TowerDefense.Tests
             option.prefab = core;
             loadout = ScriptableObject.CreateInstance<EnemyLoadout>();
             loadout.enemies = new[] { new EnemyLoadout.EnemyEntry
-                { enemy = option, slowAmmoDurationSeconds = 12f, shieldDurationSeconds = 12f } };
+                { enemy = option } };
             level = ScriptableObject.CreateInstance<LevelDefinition>();
             level.displayName = "Test Level";
             level.progressionId = "test-level";
@@ -88,6 +88,61 @@ namespace TowerDefense.Tests
                 yield return null;
                 Assert.That(Physics.GetIgnoreLayerCollision(playerLayer, enemyLayer), Is.EqualTo(originallyIgnored));
             }
+        }
+
+        [UnityTest]
+        public IEnumerator SewerGateOpensBeforeSpawningAndClosesAfterTheWave()
+        {
+            CreateSceneObjects();
+            var core = enemy.GetComponent<MobCore>();
+            Set(core, "targetSelectorRef", enemy.AddComponent<BaseOnlySelector>());
+            Set(core, "combatBehaviorRef", enemy.AddComponent<StandardAttack>());
+            Set(core, "navigationModifierRef", enemy.AddComponent<DefaultNav>());
+            var entry = level.waves[0].spawnGroups[0].entries[0];
+            entry.count = 1;
+            entry.spawnInterval = 0f;
+
+            var baseObject = new GameObject("Defended base");
+            baseObject.transform.SetParent(root.transform);
+            baseObject.transform.localPosition = Vector3.forward * 20f;
+            baseObject.AddComponent<Base>();
+            var left = new GameObject("Left hatch panel").transform;
+            var right = new GameObject("Right hatch panel").transform;
+            left.SetParent(root.transform);
+            right.SetParent(root.transform);
+            left.localPosition = Vector3.left;
+            right.localPosition = Vector3.right;
+            var warning = new GameObject("Warning lights");
+            warning.transform.SetParent(root.transform);
+            var hatch = root.AddComponent<SewerSpawnHatch>();
+            Set(hatch, "leftPanel", left);
+            Set(hatch, "rightPanel", right);
+            Set(hatch, "warningLights", warning);
+            Set(hatch, "travel", 2f);
+            Set(hatch, "openingTime", .15f);
+            root.SetActive(true);
+            yield return null;
+
+            var spawner = root.GetComponentInChildren<WaveSpawner>();
+            spawner.StartNextWave();
+            Assert.That(hatch.IsOpening, Is.True);
+            Assert.That(warning.activeSelf, Is.True);
+            Assert.That(spawner.AliveMobCount, Is.Zero);
+
+            float deadline = Time.time + 2f;
+            while (spawner.AliveMobCount == 0 && Time.time < deadline) yield return null;
+            Assert.That(spawner.AliveMobCount, Is.EqualTo(1));
+            Assert.That(left.localPosition.x, Is.EqualTo(-3f));
+            Assert.That(right.localPosition.x, Is.EqualTo(3f));
+
+            var mob = spawner.GetComponentInChildren<MobHealth>();
+            mob.TakeDamage(mob.CurrentHealth);
+            deadline = Time.time + 2f;
+            while (warning.activeSelf && Time.time < deadline) yield return null;
+            Assert.That(spawner.CurrentPhase, Is.EqualTo(WaveSpawner.Phase.AllCompleted));
+            Assert.That(warning.activeSelf, Is.False);
+            Assert.That(left.localPosition.x, Is.EqualTo(-1f));
+            Assert.That(right.localPosition.x, Is.EqualTo(1f));
         }
 
         [UnityTest]

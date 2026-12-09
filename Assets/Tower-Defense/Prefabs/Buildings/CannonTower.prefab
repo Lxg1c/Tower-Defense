@@ -357,12 +357,13 @@ MonoBehaviour:
       m_Calls: []
   combatComponents: []
   isDeadParam: IsDead
-  deathExplosionPrefab: {fileID: 5740835249752665754, guid: d9547b9d51ee91546836af47fad2d816, type: 3}
+  deathExplosionPrefab: {fileID: 6861965381429970482, guid: 1a8422064a1f2ad419a49dd419221bf9, type: 3}
   deathExplosionScale: {x: 1, y: 1, z: 1}
   deathExplosionLifetime: 2
   destroyedParticlesDelay: 0.35
   destroyedParticlesRoot: {fileID: 6519776251252173387}
   hideDestroyedParticlesOnRevive: 1
+  reconstructAfterDestruction: 1
   onRespawned:
     m_PersistentCalls:
       m_Calls: []
@@ -544,6 +545,7 @@ MonoBehaviour:
   shooter: {fileID: 6517613221952111039}
   audioSource: {fileID: 515099629393771245}
   skipIfAlreadyPlaying: 1
+  shotVariants: []
 --- !u!82 &515099629393771245
 AudioSource:
   m_ObjectHideFlags: 0
@@ -553,7 +555,7 @@ AudioSource:
   m_GameObject: {fileID: 6094794923633026110}
   m_Enabled: 1
   serializedVersion: 4
-  OutputAudioMixerGroup: {fileID: 0}
+  OutputAudioMixerGroup: {fileID: -5000696124650132084, guid: d9cc1c5cccba47d4fbd46fbc6cf4c01d, type: 2}
   m_audioClip: {fileID: 0}
   m_Resource: {fileID: 8300000, guid: 743995412bd33c1488e77ddbd6219d7f, type: 3}
   m_PlayOnAwake: 0
@@ -563,7 +565,7 @@ AudioSource:
   Mute: 0
   Spatialize: 0
   SpatializePostEffects: 0
-  Priority: 128
+  Priority: 145
   DopplerLevel: 0
   MinDistance: 10
   MaxDistance: 38

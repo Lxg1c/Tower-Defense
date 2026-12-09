@@ -928,10 +928,6 @@ MonoBehaviour:
     standardWithoutNormals: {fileID: -3275540693499530311}
     simple: {fileID: 8328861087509712175}
     simpleWithoutNormals: {fileID: -3038197074492875778}
-  - source: {fileID: 2100000, guid: ebda63f3cebf40a4d97da5e5aaa51306, type: 2}
-    standardWithoutNormals: {fileID: 0}
-    simple: {fileID: 2512986350777947911}
-    simpleWithoutNormals: {fileID: 0}
   - source: {fileID: 2100000, guid: aba97fb7ed43dda4a92eced6f85c75d2, type: 2}
     standardWithoutNormals: {fileID: 0}
     simple: {fileID: -1581819101590813848}
@@ -940,10 +936,6 @@ MonoBehaviour:
     standardWithoutNormals: {fileID: -1723766810420487497}
     simple: {fileID: -6153391655380068201}
     simpleWithoutNormals: {fileID: 7305228743097033159}
-  - source: {fileID: 2100000, guid: 05b790af951322042b03fa80faed2845, type: 2}
-    standardWithoutNormals: {fileID: 0}
-    simple: {fileID: -3858273842007665289}
-    simpleWithoutNormals: {fileID: 0}
   - source: {fileID: 2100000, guid: 09890a9d666643c4d9a42b733296862f, type: 2}
     standardWithoutNormals: {fileID: 0}
     simple: {fileID: 7499763436969909448}

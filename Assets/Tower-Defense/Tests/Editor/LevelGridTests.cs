@@ -120,6 +120,55 @@ namespace TowerDefense.Tests
         }
 
         [Test]
+        public void SharedWallMarkerCanBeDeletedFromBaseGridAndRestored()
+        {
+            var other = new GameObject("Front Wall Grid test");
+            other.transform.SetParent(gridObject.transform);
+            other.transform.localPosition = new Vector3(100f, 0f, 0f);
+            var wallGrid = other.AddComponent<LevelGrid>();
+            foreach (LevelGrid owner in new[] { grid, wallGrid })
+            {
+                var data = new SerializedObject(owner);
+                data.FindProperty("zonesParent").objectReferenceValue = gridObject.transform;
+                data.ApplyModifiedPropertiesWithoutUndo();
+            }
+
+            var zoneObject = new GameObject("Wall marker test");
+            zoneObject.transform.SetParent(gridObject.transform);
+            var wall = new RectInt(8, 9, 4, 1);
+            var marker = new RectInt(10, 10, 1, 1);
+            var placement = zoneObject.AddComponent<LevelGridPlacedZone>();
+            placement.Configure(wallGrid, wall, marker);
+
+            var editorType = System.Type.GetType("LevelGridEditor, Assembly-CSharp-Editor", true);
+            var find = editorType.GetMethod("FindPlacedZoneAt",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            var delete = editorType.GetMethod("DeletePlacement",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance);
+            Vector3 pointer = wallGrid.GetPlacementCenter(marker);
+            Assert.That(find.Invoke(null, new object[] { grid, wallGrid.GetPlacementCenter(wall) }), Is.Null);
+            Assert.That(find.Invoke(null, new object[] { grid, pointer }), Is.SameAs(placement));
+
+            var editor = Editor.CreateEditor(grid, editorType);
+            Undo.IncrementCurrentGroup();
+            int undoGroup = Undo.GetCurrentGroup();
+            try
+            {
+                delete.Invoke(editor, new object[] { placement });
+                Assert.That(find.Invoke(null, new object[] { grid, pointer }), Is.Null);
+            }
+            finally
+            {
+                Undo.RevertAllDownToGroup(undoGroup);
+                Object.DestroyImmediate(editor);
+            }
+
+            var restored = (LevelGridPlacedZone)find.Invoke(null, new object[] { grid, pointer });
+            Assert.That(restored, Is.Not.Null);
+            Assert.That(restored.SourceGrid, Is.SameAs(wallGrid));
+        }
+
+        [Test]
         public void InteractionZoneSnapsOnlyToCellsBesideChosenBuilding()
         {
             var building = new RectInt(6, 6, 2, 2);

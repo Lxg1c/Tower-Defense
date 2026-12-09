@@ -6,6 +6,9 @@ public class ShooterAudio : MonoBehaviour
     [SerializeField] private Shooter shooter;
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private bool skipIfAlreadyPlaying = true;
+    [SerializeField] private AudioClip[] shotVariants;
+
+    private int nextVariation;
 
     private void Awake()
     {
@@ -31,12 +34,23 @@ public class ShooterAudio : MonoBehaviour
 
     private void PlayShot()
     {
-        if (audioSource == null || audioSource.clip == null)
+        if (audioSource == null)
             return;
-
         if (skipIfAlreadyPlaying && audioSource.isPlaying)
             return;
 
-        audioSource.Play();
+        if (shotVariants is { Length: > 0 })
+        {
+            AudioClip shot = shotVariants[nextVariation];
+            nextVariation = (nextVariation + 1) % shotVariants.Length;
+            if (shot != null)
+            {
+                audioSource.PlayOneShot(shot);
+                return;
+            }
+        }
+
+        if (audioSource.clip != null)
+            audioSource.Play();
     }
 }

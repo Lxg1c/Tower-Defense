@@ -27,16 +27,8 @@ public class FlyingNav : MonoBehaviour, INavigationModifier
     private MobCore mob;
     private NavMeshAgent agent;
     private Collider[] separationBuffer;
-    private Transform[] approach;
-    private int nextApproachPoint;
 
-    internal bool IsApproaching => approach != null && nextApproachPoint < approach.Length;
-
-    internal void SetApproachRoute(Transform[] waypoints)
-    {
-        approach = waypoints;
-        nextApproachPoint = 0;
-    }
+    internal Vector3 PositionAbove(Vector3 exit) => exit + Vector3.up * hoverHeight;
 
     private void Awake()
     {
@@ -60,27 +52,10 @@ public class FlyingNav : MonoBehaviour, INavigationModifier
     {
         if (mob == null || mob.Health != null && !mob.Health.IsAlive) return;
 
-        if (IsApproaching)
-        {
-            Transform waypoint = approach[nextApproachPoint];
-            if (waypoint == null)
-            {
-                nextApproachPoint++;
-                return;
-            }
-
-            Vector3 position = waypoint.position + Vector3.up * hoverHeight;
-            Face(position - transform.position);
-            transform.position = Vector3.MoveTowards(transform.position, position,
-                speed * SpeedMultiplier * Time.deltaTime);
-            if (transform.position == position) nextApproachPoint++;
-            return;
-        }
-
         if (mob.CurrentTarget == null) return;
 
         Vector3 attackPoint = mob.GetTargetPoint(mob.CurrentTarget);
-        Vector3 hoverPoint = attackPoint + Vector3.up * hoverHeight;
+        Vector3 hoverPoint = PositionAbove(attackPoint);
         Vector3 toHoverPoint = hoverPoint - transform.position;
         Vector3 toAttackPoint = attackPoint - transform.position;
         float   stop        = mob.CombatBehavior != null ? mob.CombatBehavior.AttackRange * 0.9f : 1f;

@@ -12,8 +12,6 @@ visual source files: current and still-referenced legacy building models,
 character models, environment assets, materials, shaders, animations and UI
 images. `Settings` contains this game's render and build profiles. Imported
 vendor packages stay in their original folders under `Assets` or `Packages`.
-`Resources/PlayerShieldSphere.prefab` stays in `Resources` because
-`PlayerShieldVisual` loads it by name at runtime.
 
 ## Start reading here
 
@@ -41,10 +39,14 @@ The four `Map bounds` colliders stop the player inside the playable terrain.
 `Outer terrain` extends the paving beyond the playable area at the edges of the
 camera's view. Cinemachine follows the player all the way to those colliders.
 `MapCameraBounds` fits the temporary squad-order view while Cinemachine is disabled.
-The `Outer District` child uses five building models from `CityPack`, fitted to
-the existing site dimensions. The district's box colliders and stationary
-NavMesh carving remain on the site objects. The facade lights share the
-phase-controlled lighting array on `DesktopLevelArt`.
+The `Outer District` child combines the K-7 kit with three original city-pack
+buildings that retain their authored facade materials. The campaign city uses
+the same mix. Existing district colliders and stationary NavMesh carving live
+on the original parcels. New street blocks have their own box colliders and
+carving obstacles outside the construction grid and streets.
+The `Base courtyard` mesh uses `K7 Anti-slip Steel` for the campaign floor.
+`YardPowerDisplay` aligns the floor material to the seams of the active
+`LevelGrid` and drives the separate conduit mesh after the node is purchased.
 The floor dressing is a single clipped copy of the ground surface alongside the
 gate route. Its desktop URP Lit material blends a wear map over the authored tile
 texture, with a second map for highlights around the beacon and node lights.
@@ -65,9 +67,17 @@ Level 1 starts with two open entrances. Gates are part of purchased walls.
 The front wall point uses a dedicated grid across the inside of the front
 perimeter. Its three-cell gate section is aligned to the road center, with
 ordinary wall sections joining the side fences.
-`WallGate` moves the leaves and drives the friendly navigation link, while `WallCollision`
-removes the physical barrier and obstacle on death and restores them on wave completion.
+`WallGate` moves the leaves, configures the passage colliders and chooses the navigation link.
+Automatic mode uses the Allied Gate area, locked closed removes the link, and locked open
+uses the Walkable area once the leaves clear the passage. The desktop HUD cycles the mode
+with G near the built gate. The mobile HUD offers three direct choices when the hero is
+within reach. The leaves indicate the mode with their existing emissive strips.
+`WallCollision` removes the physical barrier and obstacle on
+death and restores them on wave completion, retaining the gate's selected mode.
 The falling leaves remain decorative so debris cannot obstruct a valid breach.
+Each leaf has three authored damage meshes. The first appears when the wall takes
+damage, with additional stages at half and quarter health. Restoring health to
+full clears all damage marks.
 
 `RunSelection` carries `TestRunSettings` through loading and restart. `LevelSetup` seeds
 credits and places the requested core through its real construction slot. `WaveSpawner`
@@ -167,8 +177,10 @@ The panel roots have no active full-screen backdrop or pointer blocker, and no
 Close buttons. The joystick remains available while a panel is open.
 
 `LevelGrid` and its custom Inspector are editor-only level-authoring helpers:
-the selected scene grid draws cell and building-footprint previews. Placement
-first fixes the future building footprint, then restricts the interaction marker
+the selected scene grid draws cell and building-footprint previews even with
+Scene view Gizmos turned off. **Place building zones** at the top of the Inspector
+focuses the Scene view and starts placing zones. Placement first fixes the
+future building footprint, then restricts the interaction marker
 to adjacent free cells. The connected `TowerBuildZone` prefab keeps its spawn
 point at the building center and its marker at the selected side. Existing
 building footprints and markers block occupied cells. Runtime purchase
@@ -194,16 +206,22 @@ horizontal or vertical span. Only interaction cells along the long sides are
 offered, so `LevelGrid.GetBuildingRotation` keeps the wall model aligned with
 its occupied cells. `LevelGridPlacedZone.BuildingCells` retains each wall's
 individual length; the selected zone can be resized without changing the grid's
-other buildings. `WallSpan` repeats the model once per reserved cell at the
-cell pitch, reveals sections from left to right, and sizes one shared collider and carved NavMesh
-obstacle to the full span. `BuildingSlot` multiplies the Wall option's
-cost by its reserved cell count, and `TowerSelectionModal` shows that same amount
-before purchase. Wall locations remain authored through the
-grid rather than being created automatically on every available cell.
-`LevelGridTileSurface` is an optional visual floor for the same grid: it builds
-one mesh with a separate 0–1 UV island per cell and can use one shared collider.
-The existing Level 1 terrain stays in place unless the surface is explicitly
-enabled and given a material.
+other buildings. `WallSpan` repeats sections at the cell pitch and sizes one
+shared collider and carved NavMesh obstacle to the full span.
+`BuildingSlot` charges the Wall option's fixed price for the whole span.
+Wall locations are authored through the grid.
+
+`TowerPlacementZone` starts `BuildingProjection` after a successful purchase.
+The effect uses the existing meshes and their textures. The projection fills
+from the ground up on buildings and from the gate outward on walls, then
+restores the original materials.
+`TowerPlacementZone` starts `BuildingUpgradeFeedback` after the slot commits
+an upgrade. The temporary world-space badge uses the same level number as the
+upgrade card, and the pulse restores the building's renderer properties when it ends.
+`LevelGridTileSurface` can generate a separate preview floor with per-cell or
+continuous UVs and an optional collider. The campaign uses the authored
+`Base courtyard` surface, so its grid preview floor is disabled. Select
+`LevelGrid` in the scene to place or move zones on the courtyard.
 
 `TowerSelectionModal` owns both construction and upgrades as data for the
 UI Toolkit build panel. Zones supply their validated purchase
@@ -218,7 +236,9 @@ and next-level health, damage and mine income for an upgrade.
 `MortarTower` uses `DetectionZone` to choose a target position, while
 `MortarShell` owns the arc and one-hit-per-enemy splash at that position.
 `GroundTrapPlacement` validates the ground below the hero and spends credits
-only during preparation. The HUD uses the same action slot and F shortcut for mine placement in preparation and shows the squad rally command in combat while the scene has a working barracks. `GroundTrap` uses a kinematic trigger to detect a
+only during preparation. The same HUD slot and F shortcut recover the nearest
+armed mine within reach and refund its cost. Each placed mine displays its
+damage radius in preparation. Combat uses this HUD slot for squad rally. `GroundTrap` uses a kinematic trigger to detect a
 ground enemy. Each blast damages enemies once, with solid cover blocking damage.
 `WallCollision` keeps the wall's collider and carved NavMesh obstacle active only
 while its `TowerHealth` is alive. The Level 1 perimeter scenery leaves the front
@@ -248,6 +268,9 @@ When an ally dies, its slot respawns with the same selected type. Both types
 obey the existing formation, attack and follow commands. A ranged `AllySoldier`
 requires an assigned `Projectile` prefab and fire point; its shot deals damage
 only on projectile impact. The `Ally Ranged` prefab is a variant of `Ally Soldier`.
+In autonomous combat, each soldier scans the active `MobHealth` set in its scene
+on its destination refresh interval and selects the nearest enemy with a complete
+NavMesh path to a position within attack reach.
 `SquadOrderController` handles touch/mouse orders directly in both gameplay
 scenes: tap the turquoise order badge above a built barracks, then tap the assigned terrain
 collider in the temporary map view during preparation or combat. The map view
@@ -262,50 +285,15 @@ Rally button temporarily switches all squads to following the hero and restores
 their own guard/default modes when switched off. A lightweight world ring shows
 the selected barracks and each assigned guard point.
 
-## Enemy buff drops
+## Player health and enemy roster
 
-`WaveSpawner` configures `MobLootDrop` from the enemy loadout each time a mob
-spawns. On death the component rolls for one pickup using the configured
-chances. The pickup applies its effect through `OnTriggerEnter` when the player
-collects it.
-
-`SlowAmmoInventory` owns the player's remaining bonus time (capped at 24 seconds).
-While it is active, every normal projectile from the player's `Shooter`
-can apply `MobSlow` only
-after hitting a surviving mob. `MobSlow` changes NavMeshAgent speed or the
-`FlyingNav` speed multiplier, restores speed when time expires, and clears on
-pool disable. `GameplayToolkitView` shows a snowflake and remaining seconds
-on the left side of the HUD while the bonus is active.
-
-The Spider entry has a 25% chance to drop 12 seconds of slowing ammo.
-Destroyer currently has a 25% chance to drop a 12-second shield pickup. The
-pickup grants 50 shield points, refills them on a second collection, and adds
-remaining time up to 24 seconds. The Level 1 scene contains the effect icons in an
-`effectRow` in `Gameplay.uxml`. `GameplayToolkitView` updates timers and hides
-inactive chips, so the layout has no gaps.
-
-The Shooter entry currently has a 20% chance to drop an 18-second companion
-capsule. `CompanionTurretController` on the Player prefab owns two slots. A pickup
-fills an empty slot or refreshes the turret with less time remaining. Each
-`CompanionTurret` follows its slot beside the player and reuses `DetectionZone`,
-`Shooter` and `Projectile` for autonomous fire. Turrets expire independently and
-are removed on player death. `PickupHighlight` animates lightweight glimmers on
-the slow-ammo, shield and companion pickups so they remain visible against the
-arena. `GameplayToolkitView` reads the companion controller and shows its active
-count and longest remaining duration beside the slow-ammo and shield statuses.
+`EnemyLoadout` lists the enemy options that a wave may spawn. Enemy defeat
+advances wave and combat statistics.
 
 `LevelSetup` ignores physical collisions between Player and Enemy layers while
 the level is loaded, so the player cannot stand on mobs. `PlayerHealth` restores
-only collisions it temporarily changed during ghost state.
-
-`PlayerHealth` starts without a shield. A pickup calls `GrantShield`, after which
-damage consumes shield before reaching HP. The shield disappears when depleted,
-on expiry, or on death; respawn does not restore it. `PlayerShieldVisual` toggles
-a non-colliding, transparent URP sphere while shield remains.
-The player placed directly in `Level` creates this visual from
-`Resources/PlayerShieldSphere` at runtime; `Player.prefab` has it assigned.
-`HealthBarManager` projects HP and player shield bars into UI Toolkit and updates
-their position from scene anchors. It owns binding lifetimes and creates no Canvas.
+only collisions it temporarily changed during ghost state. `HealthBarManager`
+projects HP into UI Toolkit from scene anchors and owns binding lifetimes.
 
 `FirstLevelTutorial` stores which first-level hints have appeared. `GameplayToolkitView`
 supplies the current build offer, phase and combat context. The settings screen queues
@@ -440,26 +428,51 @@ constant to switch the fallback language across all views.
 
 Main Menu and Play Mode subsystem initialization clear the static selection.
 
-`GameplayLab.unity` is a separate Editor playtest scene copied from the shared
-Level 1 setup. It retains the player, HUD, 21 authored build zones and four
-spawn references, while its environment is one neutral plane with a separate
-baked NavMesh. `GameplayLab.asset` supplies four authored waves through the
-same `LevelSetup` and `WaveSpawner` path as the campaign. Its distinct
-progression ID and zero victory money keep lab outcomes separate from campaign
-levels. The Main Menu's Home screen has a separate TEST LEVEL action wired to
-`MainMenu.StartGameplayLab`, which selects the lab definition and loads the lab
-scene. GameplayLab is the third enabled build scene so game UI navigation and
-Restart work in Player builds; it is not included in campaign level selection.
-The neutral floor spans 120×120 m, with `Traversal Probe` markers 90 m apart
-for movement checks. Build zones and enemy spawns stay in the central combat
-area. The lab's existing NavMesh asset was rebaked without changing its GUID;
-the campaign scene and its navigation asset are separate.
-
-`Level 1 Blockout.unity` is an Editor-only layout preview. It owns a separate
-NavMesh and a level definition with the first campaign level's five waves and
-zero permanent rewards. All waves spawn in one service tunnel. Ground enemies
-use the baked approach and the optional `WaveSpawner` flight waypoints guide
-`FlyingNav` through the same entrance before it starts targeting buildings.
+`MainMenu.unity` and `Level.unity` are the two build scenes. Campaign play,
+test runs and performance benchmarks load the same city scene. Menu test
+runs use the requested initial settings and skip permanent rewards. Direct
+scene entry uses the campaign definition and the city's baked NavMesh.
+All waves spawn at one stormwater collector. Ground enemies use the baked
+approach from below street level. Flying raiders spawn above the opening and
+fly straight toward their selected target at hover height.
+After the combat phase starts, the spawner waits for any assigned
+`SewerSpawnHatch` on the wave's spawn points to open its two sliding panels.
+The floor mesh descends below street level, and the ramp is included in the
+NavMesh bake. The hatch closes after the wave or on defeat. Spawn points
+without a hatch need no delay. The collector's street guard blocks the player
+at the mouth of the ramp while allowing the enemy route.
+The player can leave the courtyard to explore the surrounding streets and
+inner courtyards. Low fences close roads where they meet the playable
+perimeter, and invisible colliders complete the perimeter along building
+frontages. `Playable ground` ends at that perimeter and retains the collector
+ramp. The streets and continuous visual ground extend beyond the colliders to
+cover the follow camera. They are clipped to a 384 × 216 m rectangle in
+`City street grid.asset`. Background building instances stop at the separately
+planned housing boundary. The courtyard driveway is where the player builds
+the gate and wall. The streets encircling the courtyard are 8.5 m wide, with
+14 m between each inner curb and the courtyard deck. City houses in that
+strip use 8 × 8 m plots on the 2 m city layout grid. The angled model
+imports retain their original scene scale when the street-facing façades are
+rotated into place. Their physical footprint follows the final renderer bounds
+inside the playable perimeter. The collector route and the baked NavMesh use
+the relocated north street and the same central driveway. Complete crosswalks
+are painted inside the playable perimeter.
+`YardPowerDisplay` enables the network once the node is built and turns it off
+when the node is destroyed. `YardPowerNetwork` listens for construction and tower
+health state changes. It routes through the saved `LevelGrid` seams, keeps one
+copy of each shared conduit segment, and draws the animated network in one mesh.
+The trunk continues from the final grid seam to the yard's paving edge.
+When a building breaks, only its unshared segments retract. For gun, pulse,
+and mortar turrets, `TowerHealth` plays the destruction prefab, hides the model,
+then shows the existing construction projection when the restored branch
+reaches the turret after the wave.
+Moving a placement in the editor supplies the branch's new destination on the
+next run.
+Ground enemies follow the authored right-angle street waypoints to the base
+entrance. Player aggro and defenders in attack range can interrupt the approach.
+During preparation, `EnemyRoutePreview` validates those same straight legs on
+the NavMesh and projects them as separate strips in a single mesh. Arrows fade
+near the turns.
 
 The seeded-wave prototype and inline scene waves have been removed. WaveSpawner
 holds only a runtime copy of the selected level's waves. Missing level setup
@@ -497,7 +510,7 @@ Screens display outcomes; they no longer determine them.
 `Damageable` has no health-bar references or registration calls. `HealthBarBinding`
 owns the health target, optional position anchor and death visibility.
 Active bindings register in a UI-only registry. `HealthBarManager` accepts only
-bindings from its scene and projects their HP and shield into a non-interactive
+bindings from its scene and projects their HP into a non-interactive
 UI Toolkit layer supplied by `GameplayToolkitView`. Both creation orders work;
 disabling either side releases its entries. Bars at full health or on dead
 entities hide according to binding and manager settings. Scene unloading removes
@@ -507,7 +520,7 @@ separate.
 
 `MenuToolkitView` and `GameplayToolkitView` own the presentation layer. Their
 UXML, USS and shared PanelSettings live under `Assets/Tower-Defense/UI/Toolkit`;
-the C# views live in `Scripts/UI`. MainMenu, Level 1 and GameplayLab contain no
+the C# views live in `Scripts/UI`. MainMenu and Level contain no
 Canvas. The views read state from menu, wave, wallet, progression, audio, pause,
 build selection and squad order components, then send actions back through them.
 The mobile joystick writes a normalized vector into `PlayerMovement`; desktop
@@ -562,6 +575,12 @@ Effects use AudioListener.volume with master and effects gain, including spawned
 and pooled effects. UI changes are persisted on leaving settings and disabling
 the menu. BackgroundMusic uses a single looping source that persists between
 scenes. Music uses master and music gain.
+
+The `K7 Mix` Audio Mixer sets the mix levels for music and effects. The effects
+bus contains separate groups for player weapons, defenses, explosions,
+construction, and alerts. The shared TowerLoadout assigns the group for
+construction sounds spawned by build zones. The saved volume controls continue
+to scale all of these sources.
 
 PauseMenu keeps gameplay paused while its UI Toolkit audio panel is open.
 `GameplayToolkitView` binds the same GameAudioSettings preferences as the home menu.

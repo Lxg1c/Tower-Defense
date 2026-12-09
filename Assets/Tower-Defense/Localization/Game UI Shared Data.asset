@@ -491,18 +491,6 @@ MonoBehaviour:
     m_Key: enemy-count
     m_Metadata:
       m_Items: []
-  - m_Id: 1584390266
-    m_Key: slow-effect
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1584390267
-    m_Key: shield-effect
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1584390268
-    m_Key: turret-effect
-    m_Metadata:
-      m_Items: []
   - m_Id: 1584390269
     m_Key: reward
     m_Metadata:
@@ -1073,6 +1061,30 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7287111219666949
     m_Key: test-no-town-hall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8609294238822400
+    m_Key: recover-ground-trap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690892779520
+    m_Key: gate-controls
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276992
+    m_Key: gate-mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276993
+    m_Key: gate-mode-auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276994
+    m_Key: gate-mode-closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276995
+    m_Key: gate-mode-open
     m_Metadata:
       m_Items: []
   m_Metadata:

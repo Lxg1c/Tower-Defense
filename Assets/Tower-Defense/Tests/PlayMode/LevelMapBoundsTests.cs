@@ -15,34 +15,36 @@ namespace TowerDefense.Tests
         public IEnumerator LoadLevel()
         {
             RunSelection.Clear();
-            yield return SceneManager.LoadSceneAsync("Level 1", LoadSceneMode.Additive);
-            level = SceneManager.GetSceneByName("Level 1");
+            yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
+            level = SceneManager.GetSceneByName("Level");
         }
 
         [UnityTest]
         public IEnumerator FollowCameraKeepsThePlayerInFrameAtEverySolidMapWall()
         {
-            Transform walls = level.GetRootGameObjects().Single(root => root.name == "Map bounds").transform;
+            Transform perimeter = Surface().Find("City perimeter · blockers");
+            var roadClosures = perimeter.Find("Road closures · low fences").GetComponentsInChildren<BoxCollider>();
+            Assert.That(roadClosures, Has.Length.EqualTo(12));
+            var hiddenLimit = perimeter.Find("Invisible limits beside buildings").GetComponentsInChildren<BoxCollider>()
+                .Single(collider => collider.bounds.min.x < -28f && collider.bounds.max.x > -28f
+                    && Mathf.Abs(collider.bounds.center.z - 56f) < 0.01f);
+            Assert.That(hiddenLimit.GetComponentsInChildren<Renderer>(), Is.Empty);
             var player = GetLevelComponent<PlayerMovement>();
             var body = player.GetComponent<Rigidbody>();
             var playerCollider = player.GetComponent<Collider>();
             var camera = GetLevelComponent<MapCameraBounds>().GetComponent<Camera>();
-            Bounds renderedTerrain = level.GetRootGameObjects().Single(root => root.name == "Outer terrain")
-                .GetComponent<MeshRenderer>().bounds;
+            Bounds renderedTerrain = RenderedTerrain();
             var terrainPlane = new Plane(Vector3.up, -renderedTerrain.center.y);
-            var approaches = new[]
+            Vector3 start = body.position;
+            foreach (BoxCollider wall in roadClosures.Append(hiddenLimit))
             {
-                ("West", Vector3.left, -15f), ("East", Vector3.right, 10f),
-                ("Rear", Vector3.back, -2f), ("Front", Vector3.forward, -2f)
-            };
-
-            foreach (var (name, direction, lane) in approaches)
-            {
-                var wall = walls.Find(name).GetComponent<BoxCollider>();
+                string name = wall.name;
                 Assert.That(wall.enabled && !wall.isTrigger, Is.True, name);
+                Vector3 normal = wall.size.x > wall.size.z ? Vector3.forward : Vector3.right;
+                Vector3 direction = normal * Mathf.Sign(Vector3.Dot(wall.bounds.center - start, normal));
                 float halfThickness = Mathf.Abs(Vector3.Dot(wall.bounds.extents, direction));
                 Vector3 inside = wall.bounds.center - direction * (halfThickness + 2f);
-                body.position = direction.x != 0f ? new Vector3(inside.x, 1.3f, lane) : new Vector3(lane, 1.3f, inside.z);
+                body.position = new Vector3(inside.x, 1.3f, inside.z);
                 body.linearVelocity = Vector3.zero;
                 Vector3 right = Vector3.ProjectOnPlane(camera.transform.right, Vector3.up).normalized;
                 Vector3 forward = Vector3.ProjectOnPlane(camera.transform.forward, Vector3.up).normalized;
@@ -54,7 +56,7 @@ namespace TowerDefense.Tests
                 Assert.That(gap, Is.InRange(0.4f, playerCollider.bounds.extents.x + 0.1f), name);
                 Assert.That(body.position.y, Is.GreaterThan(0f), name);
                 player.ClearToolkitMoveInput();
-                yield return new WaitForSeconds(0.75f);
+                yield return new WaitForSeconds(1.25f);
 
                 foreach (float aspect in new[] { 4f / 3f, 16f / 9f, 21f / 9f, 32f / 9f })
                 {
@@ -82,8 +84,8 @@ namespace TowerDefense.Tests
         {
             var camera = GetLevelComponent<MapCameraBounds>().GetComponent<Camera>();
             var brain = (Behaviour)camera.GetComponent("CinemachineBrain");
-            var ground = level.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<MeshCollider>())
-                .Single(collider => collider.name == "level_terrain");
+            Bounds ground = RenderedTerrain();
+            var terrainPlane = new Plane(Vector3.up, -ground.center.y);
             brain.enabled = false;
 
             foreach (float aspect in new[] { 4f / 3f, 16f / 9f, 21f / 9f, 32f / 9f })
@@ -98,8 +100,11 @@ namespace TowerDefense.Tests
                 for (int corner = 0; corner < 4; corner++)
                 {
                     Ray ray = camera.ViewportPointToRay(new Vector3(corner % 2, corner / 2));
-                    Assert.That(ground.Raycast(ray, out _, 300f), Is.True,
-                        $"Corner {corner}, aspect {aspect:F2}, requested height {height}, pitch {pitch}.");
+                    string view = $"Corner {corner}, aspect {aspect:F2}, requested height {height}, pitch {pitch}.";
+                    Assert.That(terrainPlane.Raycast(ray, out float distance), Is.True, view);
+                    Vector3 point = ray.GetPoint(distance);
+                    Assert.That(point.x, Is.InRange(ground.min.x, ground.max.x), view);
+                    Assert.That(point.z, Is.InRange(ground.min.z, ground.max.z), view);
                 }
             }
         }
@@ -114,5 +119,11 @@ namespace TowerDefense.Tests
 
         private T GetLevelComponent<T>() where T : Component => level.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<T>()).Single();
+
+        private Transform Surface() => level.GetRootGameObjects().Single(root => root.name == "Surface").transform;
+
+        private Bounds RenderedTerrain() => Surface()
+            .Find("City district - streets and blocks/Street grid · surfaces and markings/Continuous city surface")
+            .GetComponent<MeshRenderer>().bounds;
     }
 }

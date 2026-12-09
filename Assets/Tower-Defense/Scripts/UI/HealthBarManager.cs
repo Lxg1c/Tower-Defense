@@ -18,8 +18,6 @@ public sealed class HealthBarManager : MonoBehaviour
         public VisualElement Root;
         public readonly VisualElement[] HealthSegments = new VisualElement[HealthSegmentCount];
         public float DisplayedHealth = -1f;
-        public VisualElement ShieldTrack;
-        public VisualElement Shield;
     }
 
     private readonly Dictionary<HealthBarBinding, Entry> active = new();
@@ -35,8 +33,6 @@ public sealed class HealthBarManager : MonoBehaviour
             entry.Root = null;
             System.Array.Clear(entry.HealthSegments, 0, entry.HealthSegments.Length);
             entry.DisplayedHealth = -1f;
-            entry.ShieldTrack = null;
-            entry.Shield = null;
         }
         if (root == null) return;
         layer = new VisualElement { pickingMode = PickingMode.Ignore };
@@ -107,16 +103,6 @@ public sealed class HealthBarManager : MonoBehaviour
             entry.HealthSegments[i] = fill;
         }
 
-        if (target is PlayerHealth)
-        {
-            entry.ShieldTrack = new VisualElement { pickingMode = PickingMode.Ignore };
-            entry.ShieldTrack.AddToClassList("entity-shield-track");
-            entry.ShieldTrack.AddToClassList("is-hidden");
-            entry.Shield = new VisualElement { pickingMode = PickingMode.Ignore };
-            entry.Shield.AddToClassList("entity-shield-fill");
-            entry.ShieldTrack.Add(entry.Shield);
-            entry.Root.Add(entry.ShieldTrack);
-        }
         layer.Add(entry.Root);
     }
 
@@ -133,16 +119,13 @@ public sealed class HealthBarManager : MonoBehaviour
             if (binding == null || entry.Root == null || binding.Target == null) continue;
             float health = binding.Target.MaxHealth > 0f
                 ? Mathf.Clamp01(binding.Target.CurrentHealth / binding.Target.MaxHealth) : 0f;
-            PlayerHealth player = binding.Target as PlayerHealth;
-            float shield = player != null && player.MaxShield > 0f
-                ? Mathf.Clamp01(player.CurrentShield / player.MaxShield) : 0f;
             Vector3 position = binding.Anchor != null ? binding.Anchor.position : binding.transform.position + barOffset;
             Vector3 screen = worldCamera.WorldToScreenPoint(position);
             float x = screen.x * width / Screen.width;
             float y = screen.y * height / Screen.height;
             bool show = binding.isActiveAndEnabled && screen.z > 0f && x >= 30f && x <= width - 30f &&
                 y >= 12f && y <= height - 12f && !(binding.HideOnDeath && health <= 0f) &&
-                !(hideWhenFull && health >= 0.999f && shield <= 0f);
+                !(hideWhenFull && health >= 0.999f);
             entry.Root.EnableInClassList("is-hidden", !show);
             if (!show) continue;
             entry.Root.style.left = x;
@@ -153,11 +136,6 @@ public sealed class HealthBarManager : MonoBehaviour
                 float filledSegments = health * HealthSegmentCount;
                 for (int i = 0; i < HealthSegmentCount; i++)
                     entry.HealthSegments[i].style.width = Length.Percent(Mathf.Clamp01(filledSegments - i) * 100f);
-            }
-            if (entry.ShieldTrack != null)
-            {
-                entry.ShieldTrack.EnableInClassList("is-hidden", shield <= 0f);
-                if (shield > 0f) entry.Shield.style.width = Length.Percent(shield * 100f);
             }
         }
     }

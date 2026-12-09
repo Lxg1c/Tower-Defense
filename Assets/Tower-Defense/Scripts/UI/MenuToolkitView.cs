@@ -297,7 +297,6 @@ public sealed class MenuToolkitView : MonoBehaviour
         root.Q<Button>("settingsButton").clicked += ShowSettings;
         root.Q<Button>("labButton").clicked += ShowTestRun;
         root.Q<Button>("testBack").clicked += ShowHome;
-        root.Q<Button>("openLab").clicked += menu.StartGameplayLab;
         root.Q<Button>("startTestRun").clicked += StartTestRun;
         testLevel.RegisterValueChangedCallback(_ => RefreshTestWaves());
         testDifficulty.RegisterValueChangedCallback(_ => RefreshTestWaves());

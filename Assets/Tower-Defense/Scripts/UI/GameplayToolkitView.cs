@@ -24,9 +24,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
     [SerializeField] private LevelSetup levelSetup;
     [SerializeField] private TowerSelectionModal buildModal;
     [SerializeField] private SquadOrderController orders;
-    [SerializeField] private SlowAmmoInventory slowAmmo;
     [SerializeField] private PlayerHealth playerHealth;
-    [SerializeField] private CompanionTurretController companionTurrets;
     [SerializeField] private GroundTrapPlacement trapPlacement;
 #if UNITY_EDITOR
     private VisualElement editorPreviewRoot;
@@ -73,9 +71,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private Shooter tutorialShooter;
     private bool tutorialHasDefense;
     private Label coreHealthLabel;
-    private Label slowEffect;
-    private Label shieldEffect;
-    private Label turretEffect;
     private Label mobileUltimateCharge;
     private Label desktopUltimateCharge;
     private Label fpsLabel;
@@ -106,6 +101,12 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private Button desktopHome;
     private Button rallyButton;
     private Button desktopRally;
+    private Button gateModeButton;
+    private VisualElement gateModePanel;
+    private Button gateAuto;
+    private Button gateClosed;
+    private Button gateOpen;
+    private WallGate selectedGate;
     private Label rallyLabel;
     private Label desktopRallyLabel;
     private Button ultimateButton;
@@ -154,7 +155,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
             timer == null || movement == null || ultimate == null || teleport == null ||
             pauseMenu == null || victory == null || defeat == null || levelSetup == null ||
             buildModal == null || orders == null ||
-            slowAmmo == null || playerHealth == null || companionTurrets == null)
+            playerHealth == null)
         {
             Debug.LogError("[GameplayToolkitView] Assign all scene controllers and UI Toolkit assets.", this);
             enabled = false;
@@ -197,9 +198,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
         tutorialPanel = root.Q("tutorialPanel");
         tutorialTitle = root.Q<Label>("tutorialTitle");
         tutorialText = root.Q<Label>("tutorialText");
-        slowEffect = root.Q<Label>("slowEffect");
-        shieldEffect = root.Q<Label>("shieldEffect");
-        turretEffect = root.Q<Label>("turretEffect");
         mobileUltimateCharge = root.Q<Label>("ultimateCharge");
         desktopUltimateCharge = root.Q<Label>("desktopUltimateCharge");
         fpsLabel = root.Q<Label>("fpsLabel");
@@ -217,6 +215,11 @@ public sealed class GameplayToolkitView : MonoBehaviour
         desktopHome = root.Q<Button>("desktopHome");
         rallyButton = root.Q<Button>("rallyButton");
         desktopRally = root.Q<Button>("desktopRally");
+        gateModeButton = root.Q<Button>("gateModeButton");
+        gateModePanel = root.Q("gateModePanel");
+        gateAuto = root.Q<Button>("gateAuto");
+        gateClosed = root.Q<Button>("gateClosed");
+        gateOpen = root.Q<Button>("gateOpen");
         rallyLabel = root.Q<Label>("rallyLabel");
         desktopRallyLabel = root.Q<Label>("desktopRallyLabel");
         ultimateButton = root.Q<Button>("ultimateButton");
@@ -235,14 +238,14 @@ public sealed class GameplayToolkitView : MonoBehaviour
             enemiesLabel == null || coinsLabel == null || incomeLabel == null ||
             tutorialPanel == null || tutorialTitle == null || tutorialText == null ||
             coreAlert == null || coreHealthLabel == null ||
-            slowEffect == null || shieldEffect == null ||
-            turretEffect == null || mobileUltimateCharge == null || desktopUltimateCharge == null ||
+            mobileUltimateCharge == null || desktopUltimateCharge == null ||
             fpsLabel == null || fpsToggle == null ||
             benchmarkHud == null || benchmarkProgress == null || benchmarkExit == null ||
             performancePanel == null || performanceBack == null ||
             benchmarkStages == null || benchmarkProfiles == null ||
             startWaveButton == null || homeButton == null || desktopHome == null ||
             rallyButton == null || desktopRally == null || rallyLabel == null || desktopRallyLabel == null ||
+            gateModeButton == null || gateModePanel == null || gateAuto == null || gateClosed == null || gateOpen == null ||
             ultimateButton == null || desktopUltimate == null || masterSlider == null ||
             musicSlider == null || effectsSlider == null)
         {
@@ -280,6 +283,10 @@ public sealed class GameplayToolkitView : MonoBehaviour
         desktopHome.clicked += teleport.TeleportToHome;
         rallyButton.clicked += UseRallyAction;
         desktopRally.clicked += UseRallyAction;
+        gateModeButton.clicked += OpenGateControls;
+        gateAuto.clicked += SelectAutomaticGate;
+        gateClosed.clicked += SelectClosedGate;
+        gateOpen.clicked += SelectOpenGate;
         masterSlider.RegisterValueChangedCallback(evt => GameAudioSettings.SetMaster(evt.newValue));
         musicSlider.RegisterValueChangedCallback(evt => GameAudioSettings.SetMusic(evt.newValue));
         effectsSlider.RegisterValueChangedCallback(evt => GameAudioSettings.SetEffects(evt.newValue));
@@ -348,6 +355,11 @@ public sealed class GameplayToolkitView : MonoBehaviour
         if (!bound) return;
         rallyButton.clicked -= UseRallyAction;
         desktopRally.clicked -= UseRallyAction;
+        gateModeButton.clicked -= OpenGateControls;
+        gateAuto.clicked -= SelectAutomaticGate;
+        gateClosed.clicked -= SelectClosedGate;
+        gateOpen.clicked -= SelectOpenGate;
+        selectedGate = null;
         buildModal.onOpened.RemoveListener(RefreshBuildCards);
         buildModal.onClosed.RemoveListener(ClearBuildCards);
         root.Q<Button>("buildClose").clicked -= buildModal.Close;
@@ -448,10 +460,10 @@ public sealed class GameplayToolkitView : MonoBehaviour
         movement.KeyboardInputBlocked = desktop && (order || paused || won || lost);
         root.Q("gameRoot").EnableInClassList("desktop-hud", desktop);
         root.Q("topBar").EnableInClassList("is-hidden", order || won || lost);
-        root.Q("effectRow").EnableInClassList("is-hidden", order || won || lost);
         bool hideTouchControls = desktop || order || paused || won || lost;
         if (hideTouchControls && movePointer >= 0) ResetMove();
         touchControls.EnableInClassList("is-hidden", hideTouchControls);
+        UpdateGateControls(!hideTouchControls && !modal && !performanceReportOpen && !LevelLoadingScreen.IsLoading);
         root.Q("actionStack").EnableInClassList("is-hidden", modal);
         desktopActions.EnableInClassList("is-hidden", !desktop || order || paused || won || lost || modal);
         UpdateRallyAction();
@@ -494,13 +506,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
         startWaveButton.EnableInClassList("is-hidden", !spawner.IsBuildPhase || Base.Instance == null ||
             modal || order || paused || won || lost);
 
-        SetEffect(slowEffect, slowAmmo.RemainingSeconds > 0f,
-            GameLocalization.Format(LocalizationKeys.SlowEffect, Mathf.CeilToInt(slowAmmo.RemainingSeconds)));
-        SetEffect(shieldEffect, playerHealth.CurrentShield > 0f && playerHealth.RemainingShieldSeconds > 0f,
-            GameLocalization.Format(LocalizationKeys.ShieldEffect, Mathf.CeilToInt(playerHealth.RemainingShieldSeconds)));
-        SetEffect(turretEffect, companionTurrets.ActiveCount > 0 && companionTurrets.RemainingSeconds > 0f,
-            GameLocalization.Format(LocalizationKeys.TurretEffect,
-                companionTurrets.ActiveCount, Mathf.CeilToInt(companionTurrets.RemainingSeconds)));
         bool homeAvailable = teleport.gameObject.activeInHierarchy && spawner.IsBuildPhase && !playerHealth.IsGhost;
         homeButton.SetEnabled(homeAvailable);
         desktopHome.SetEnabled(homeAvailable);
@@ -590,10 +595,44 @@ public sealed class GameplayToolkitView : MonoBehaviour
         if (orders.IsOrderModeActive) return;
         if (keyboard.fKey.wasPressedThisFrame)
             UseRallyAction();
+        if (keyboard.gKey.wasPressedThisFrame)
+            WallGate.FindNearby(playerHealth)?.TryCycleMode(playerHealth);
         if (keyboard.eKey.wasPressedThisFrame && spawner.IsBuildPhase && Base.Instance != null)
             spawner.StartNextWave();
         if (keyboard.tKey.wasPressedThisFrame && teleport.gameObject.activeInHierarchy && spawner.IsBuildPhase)
             teleport.TeleportToHome();
+    }
+
+    private void UpdateGateControls(bool visible)
+    {
+        WallGate nearby = visible ? WallGate.FindNearby(playerHealth) : null;
+        if (selectedGate != nearby) selectedGate = null;
+        bool open = selectedGate != null;
+        gateModeButton.EnableInClassList("is-hidden", nearby == null || open);
+        gateModePanel.EnableInClassList("is-hidden", !open);
+        if (!open) return;
+
+        gateModePanel.EnableInClassList("gate-mode-compact", root.resolvedStyle.height < 685f);
+        gateAuto.EnableInClassList("gate-mode-selected", selectedGate.Mode == WallGate.GateMode.Automatic);
+        gateClosed.EnableInClassList("gate-mode-selected", selectedGate.Mode == WallGate.GateMode.LockedClosed);
+        gateOpen.EnableInClassList("gate-mode-selected", selectedGate.Mode == WallGate.GateMode.LockedOpen);
+    }
+
+    private void OpenGateControls()
+    {
+        selectedGate = WallGate.FindNearby(playerHealth);
+        UpdateGateControls(true);
+    }
+
+    private void SelectAutomaticGate() => SelectGateMode(WallGate.GateMode.Automatic);
+    private void SelectClosedGate() => SelectGateMode(WallGate.GateMode.LockedClosed);
+    private void SelectOpenGate() => SelectGateMode(WallGate.GateMode.LockedOpen);
+
+    private void SelectGateMode(WallGate.GateMode mode)
+    {
+        selectedGate?.TrySetMode(playerHealth, mode);
+        selectedGate = null;
+        UpdateGateControls(true);
     }
 
     private bool IsTrapAction => spawner.IsBuildPhase && trapPlacement != null;
@@ -602,22 +641,24 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private void UpdateRallyAction()
     {
         bool trap = IsTrapAction;
+        bool recover = trap && trapPlacement.CanRecover(playerHealth);
         bool visible = trap || CanRally;
         bool enabled = !playerHealth.IsGhost && playerHealth.IsAlive &&
-            (!trap || wallet.Coins >= trapPlacement.Cost);
-        string caption = trap
+            (!trap || recover || wallet.Coins >= trapPlacement.Cost);
+        string caption = recover ? GameLocalization.Text(LocalizationKeys.RecoverTrap) : trap
             ? GameLocalization.Format(LocalizationKeys.PlaceTrap, trapPlacement.Cost)
             : GameLocalization.Text(LocalizationKeys.Follow);
         SetText(rallyLabel, caption);
         SetText(desktopRallyLabel, caption);
-        UpdateRallyButton(rallyButton, visible, enabled, trap);
-        UpdateRallyButton(desktopRally, visible, enabled, trap);
+        UpdateRallyButton(rallyButton, visible, enabled, trap, recover);
+        UpdateRallyButton(desktopRally, visible, enabled, trap, recover);
     }
 
-    private static void UpdateRallyButton(Button button, bool visible, bool enabled, bool trap)
+    private static void UpdateRallyButton(Button button, bool visible, bool enabled, bool trap, bool recover)
     {
         button.EnableInClassList("is-hidden", !visible);
-        button.EnableInClassList("trap-action", trap);
+        button.EnableInClassList("trap-action", trap && !recover);
+        button.EnableInClassList("recover-trap-action", recover);
         button.SetEnabled(enabled);
     }
 
@@ -628,7 +669,12 @@ public sealed class GameplayToolkitView : MonoBehaviour
             return;
 
         if (IsTrapAction)
-            trapPlacement.TryPlace(playerHealth, wallet, spawner);
+        {
+            if (trapPlacement.CanRecover(playerHealth))
+                trapPlacement.TryRecover(playerHealth, wallet, spawner);
+            else
+                trapPlacement.TryPlace(playerHealth, wallet, spawner);
+        }
         else if (CanRally)
             AllyCommand.ToggleFollowPlayer();
     }
@@ -1240,12 +1286,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
     {
         if (element.text != text) element.text = text;
     }
-    private static void SetEffect(Label label, bool visible, string text)
-    {
-        label.EnableInClassList("is-hidden", !visible);
-        if (visible) SetText(label, text);
-    }
-
     private void ConfirmExit()
     {
         if (LevelLoadingScreen.IsLoading) return;

@@ -30,8 +30,7 @@ namespace TowerDefense.Tests
         private static readonly string[] ScenePaths =
         {
             "Assets/Tower-Defense/Scenes/MainMenu.unity",
-            "Assets/Tower-Defense/Scenes/Level 1.unity",
-            "Assets/Tower-Defense/Scenes/GameplayLab.unity"
+            "Assets/Tower-Defense/Scenes/Level.unity"
         };
 
         [Test]
@@ -48,7 +47,8 @@ namespace TowerDefense.Tests
                 {
                     Assert.That(dependencies, Has.Some.EndsWith("/WaveStartSiren.wav"), path);
                     Assert.That(dependencies, Has.Some.EndsWith("/blasterShoot.wav"), path);
-                    Assert.That(dependencies, Has.Some.EndsWith("/etfx_explosion_nuke.wav"), path);
+                    Assert.That(dependencies, Has.Some.EndsWith("/EnergyExplosion.wav"), path);
+                    Assert.That(dependencies, Has.Some.EndsWith("/GroundTrapExplosion.wav"), path);
                 }
             }
 
@@ -125,8 +125,7 @@ namespace TowerDefense.Tests
                     var data = new SerializedObject(view);
                     foreach (string field in new[] { "responsiveHud", "spawner", "wallet", "timer",
                                  "movement", "ultimate", "teleport", "pauseMenu", "victory", "defeat",
-                                 "levelSetup", "buildModal", "orders", "slowAmmo", "playerHealth",
-                                 "companionTurrets" })
+                                 "levelSetup", "buildModal", "orders", "playerHealth" })
                         Assert.That(data.FindProperty(field).objectReferenceValue, Is.Not.Null, path + ": " + field);
                     Assert.That(roots.SelectMany(r => r.GetComponentsInChildren<HealthBarManager>(true)).Count(), Is.EqualTo(1), path);
                     Assert.That(roots.SelectMany(r => r.GetComponentsInChildren<UnityEngine.UI.Button>(true)),
@@ -231,7 +230,7 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void MenuKeepsLevelAndSandboxEntryData()
+        public void MenuOffersOneLevelAndItsTestRun()
         {
             var scene = EditorSceneManager.OpenPreviewScene(ScenePaths[0]);
             try
@@ -239,16 +238,15 @@ namespace TowerDefense.Tests
                 var menu = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<MainMenu>(true)).Single();
                 var data = new SerializedObject(menu);
                 var levels = data.FindProperty("levels");
-                Assert.That(levels.arraySize, Is.EqualTo(3));
-                for (int i = 0; i < levels.arraySize; i++)
-                    Assert.That(levels.GetArrayElementAtIndex(i).objectReferenceValue, Is.Not.Null);
-                var lab = data.FindProperty("gameplayLabLevel").objectReferenceValue as LevelDefinition;
-                Assert.That(lab, Is.Not.Null);
-                Assert.That(lab.progressionId, Is.EqualTo("gameplay-lab"));
-                Assert.That(EditorBuildSettings.scenes.Any(s => s.enabled && s.path == ScenePaths[2]), Is.True);
+                Assert.That(levels.arraySize, Is.EqualTo(1));
+                var level = levels.GetArrayElementAtIndex(0).objectReferenceValue as LevelDefinition;
+                Assert.That(level, Is.Not.Null);
+                Assert.That(level.progressionId, Is.EqualTo("level-1"));
+                Assert.That(EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path), Is.EqualTo(ScenePaths));
                 var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
                     "Assets/Tower-Defense/UI/Toolkit/Menu.uxml");
                 Assert.That(tree.CloneTree().Q<Button>("labButton"), Is.Not.Null);
+                Assert.That(tree.CloneTree().Q<Button>("openLab"), Is.Null);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }

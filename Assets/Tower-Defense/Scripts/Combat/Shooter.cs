@@ -29,7 +29,6 @@ public class Shooter : MonoBehaviour
     public float FireRate { get => fireRate; set => fireRate = Mathf.Max(0.0001f, value); }
 
     private DetectionZone detectionZone;
-    private SlowAmmoInventory slowAmmo;
     private Projectile projectileTemplate;
     private Transform shotOwner;
     private System.Predicate<Damageable> canTarget;
@@ -42,7 +41,6 @@ public class Shooter : MonoBehaviour
     private void Awake()
     {
         detectionZone = GetComponent<DetectionZone>();
-        slowAmmo = GetComponent<SlowAmmoInventory>();
         if (!ValidateConfiguration(out string error))
         {
             Debug.LogError($"[Shooter] {error}", this);
@@ -176,10 +174,7 @@ public class Shooter : MonoBehaviour
 
         AimFirePoint(point, aimPoint);
         Projectile shot = Instantiate(projectileTemplate, origin, point.rotation);
-        if (slowAmmo != null && slowAmmo.IsActive)
-            shot.Init(target, damage, slowAmmo.SlowMultiplier, slowAmmo.SlowDuration, shotOwner);
-        else
-            shot.Init(target, damage, owner: shotOwner);
+        shot.Init(target, damage, owner: shotOwner);
 
         if (!volleyHasFired)
         {

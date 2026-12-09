@@ -10,6 +10,7 @@ public sealed class WallCollision : MonoBehaviour
     private BoxCollider body;
     private NavMeshObstacle obstacle;
     private WallGate gate;
+    private WallSpan span;
 
     private void Awake()
     {
@@ -17,6 +18,7 @@ public sealed class WallCollision : MonoBehaviour
         body = GetComponent<BoxCollider>();
         obstacle = GetComponent<NavMeshObstacle>();
         gate = GetComponent<WallGate>();
+        span = GetComponent<WallSpan>();
     }
 
     private void OnEnable()
@@ -40,5 +42,6 @@ public sealed class WallCollision : MonoBehaviour
         body.enabled = standing;
         obstacle.enabled = standing;
         if (gate != null) gate.SetStanding(standing);
+        if (span != null) span.SetPerimeterStanding(standing);
     }
 }

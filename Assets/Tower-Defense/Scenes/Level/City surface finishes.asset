@@ -1,0 +1,785 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &-8283334987776900251
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "EdgeSteel \xB7 worn metal"
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: c0b33d9db8fd2c64093a39f27a1f6a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.74
+    - _GrainSize: 1.55
+    - _Metallic: 0.33
+    - _PanelJoints: 0.12
+    - _ReliefStrength: 0.32
+    - _Smoothness: 0.31
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 0.3924, g: 0.4324, b: 0.50600004, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-8182020850500505066
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Industrial glazing
+  m_Shader: {fileID: 4800000, guid: e075675ff8d297b44bffdac773a23934, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _LitFraction: 0.52
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-7409237921918478288
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "District palette \xB7 weathered"
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 82f5102f1fdb851469cb98d81e7b69c0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: f987b866bdcdf474292a27dce6caf2cd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.94
+    - _GrainSize: 2.7
+    - _Metallic: 0
+    - _PanelJoints: 0.32
+    - _ReliefStrength: 0.48
+    - _Smoothness: 0.18
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 0.40249997, g: 0.4236, b: 0.47619995, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-6368462428343464112
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "Retaining wall \xB7 weathered"
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: f987b866bdcdf474292a27dce6caf2cd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.94
+    - _GrainSize: 2.7
+    - _Metallic: 0
+    - _PanelJoints: 0.32
+    - _ReliefStrength: 0.48
+    - _Smoothness: 0.18
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 0.3752, g: 0.43694118, b: 0.4838588, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-6259735539060670649
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Weathered courtyard concrete
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: b1b627e439630f348b79f68f2e003434, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: c0b33d9db8fd2c64093a39f27a1f6a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: c40ad7c94fa75a041951af0bd7d03ec5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.76
+    - _GrainSize: 4.35
+    - _Metallic: 0
+    - _PanelJoints: 0
+    - _ReliefStrength: 0.48
+    - _Smoothness: 0.16
+    - _WorldBase: 0
+    m_Colors:
+    - _BaseColor: {r: 0.93, g: 0.94, b: 0.95, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-5835344665494874866
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Pale courtyard concrete
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: b1b627e439630f348b79f68f2e003434, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: c0b33d9db8fd2c64093a39f27a1f6a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: c40ad7c94fa75a041951af0bd7d03ec5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.76
+    - _GrainSize: 3.8
+    - _Metallic: 0
+    - _PanelJoints: 0
+    - _ReliefStrength: 0.48
+    - _Smoothness: 0.16
+    - _WorldBase: 1
+    - _YardGrid: 1
+    m_Colors:
+    - _BaseColor: {r: 0.73, g: 0.68, b: 0.84, a: 1}
+    - _YardBounds: {r: -38, g: -37, b: 36, a: 1.1500015}
+    - _YardCore: {r: -0.6000004, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.4, g: 0.6, b: 2.6, a: 1}
+    - _YardRailColor: {r: 0.38, g: 0.17, b: 0.73, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &-2687774674598162837
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Scratched facade metal
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 198216b81aac1be4ab2531ab8581a9e6, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: c0b33d9db8fd2c64093a39f27a1f6a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.74
+    - _GrainSize: 2.05
+    - _Metallic: 0.44
+    - _PanelJoints: 0.14
+    - _ReliefStrength: 0.28
+    - _Smoothness: 0.37
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 1.16, g: 1.17, b: 1.2, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: City surface finishes
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: b1b627e439630f348b79f68f2e003434, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: c40ad7c94fa75a041951af0bd7d03ec5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.95
+    - _GrainSize: 3.9
+    - _Metallic: 0
+    - _PanelJoints: 0
+    - _ReliefStrength: 0.6
+    - _Smoothness: 0.14
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 0.36, g: 0.4, b: 0.43, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &1825517450491715044
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "District Trim (K-7) \xB7 worn metal"
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: c0b33d9db8fd2c64093a39f27a1f6a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.74
+    - _GrainSize: 1.55
+    - _Metallic: 0.33
+    - _PanelJoints: 0.12
+    - _ReliefStrength: 0.32
+    - _Smoothness: 0.31
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 0.32439998, g: 0.35079998, b: 0.4244, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &3067383318313473019
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Active office glazing
+  m_Shader: {fileID: 4800000, guid: e075675ff8d297b44bffdac773a23934, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: e43e1209208a1ee46aa5a28f005f27b0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _LitFraction: 0.52
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &3329300786418100158
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Shaded residence glazing
+  m_Shader: {fileID: 4800000, guid: e075675ff8d297b44bffdac773a23934, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 9862c75372e4a004b84d5ac4bc00867c, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _LitFraction: 0.26
+    m_Colors: []
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &3489778352467978265
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Basalt sidewalk pavers
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: dc9fc5ee560878044b902ae49a23a97d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: f987b866bdcdf474292a27dce6caf2cd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 4a20a23d965f6a841bf138358c27e495, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.65
+    - _GrainSize: 4.8
+    - _Metallic: 0
+    - _PanelJoints: 0
+    - _ReliefStrength: 0.52
+    - _Smoothness: 0.16
+    - _WorldBase: 1
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 1.02, g: 1.02, b: 1.04, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &3494786338512596137
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "Gunmetal \xB7 worn metal"
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: c0b33d9db8fd2c64093a39f27a1f6a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.74
+    - _GrainSize: 1.55
+    - _Metallic: 0.33
+    - _PanelJoints: 0.12
+    - _ReliefStrength: 0.32
+    - _Smoothness: 0.31
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 0.31759998, g: 0.35759997, b: 0.4244, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &4082442980768899059
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Dark painted cladding
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 76ce56b93a70f254c8c740fc3c09837d, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: c0b33d9db8fd2c64093a39f27a1f6a13, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.68
+    - _GrainSize: 2.1
+    - _Metallic: 0.1
+    - _PanelJoints: 0.18
+    - _ReliefStrength: 0.32
+    - _Smoothness: 0.26
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 1.28, g: 1.33, b: 1.37, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &5748089155044725317
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: "District Cladding (K-7) \xB7 weathered"
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: 82f5102f1fdb851469cb98d81e7b69c0, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: f987b866bdcdf474292a27dce6caf2cd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.94
+    - _GrainSize: 2.7
+    - _Metallic: 0
+    - _PanelJoints: 0.32
+    - _ReliefStrength: 0.48
+    - _Smoothness: 0.18
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 0.34579998, g: 0.37319997, b: 0.4258, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1
+--- !u!21 &5882365351856134745
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: Weathered precast facade
+  m_Shader: {fileID: 4800000, guid: 1389859a8e58e84499b13d4b09fb4f4a, type: 3}
+  m_Parent: {fileID: 0}
+  m_ModifiedSerializedProperties: 0
+  m_ValidKeywords: []
+  m_InvalidKeywords: []
+  m_LightmapFlags: 4
+  m_EnableInstancingVariants: 0
+  m_DoubleSidedGI: 0
+  m_CustomRenderQueue: -1
+  stringTagMap: {}
+  disabledShaderPasses: []
+  m_LockedProperties: 
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs:
+    - _BaseMap:
+        m_Texture: {fileID: 2800000, guid: f6cb9d32e2e887b449e48c9f3460c8a5, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _GrainMap:
+        m_Texture: {fileID: 2800000, guid: f987b866bdcdf474292a27dce6caf2cd, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _ReliefMap:
+        m_Texture: {fileID: 2800000, guid: 6e1692e30a55e8b469dc9ebda0a54d7f, type: 3}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    m_Ints: []
+    m_Floats:
+    - _GrainAmount: 0.95
+    - _GrainSize: 2.45
+    - _Metallic: 0
+    - _PanelJoints: 0.27
+    - _ReliefStrength: 0.53
+    - _Smoothness: 0.17
+    - _WorldBase: 0
+    - _YardGrid: 0
+    m_Colors:
+    - _BaseColor: {r: 1.13, g: 1.15, b: 1.18, a: 1}
+    - _YardBounds: {r: -36, g: -36, b: 34, a: 1}
+    - _YardCore: {r: -0.6, g: -28.68, b: 0, a: 0}
+    - _YardPulseColor: {r: 1.45, g: 0.65, b: 2.45, a: 1}
+    - _YardRailColor: {r: 0.32, g: 0.13, b: 0.66, a: 1}
+  m_BuildTextureStacks: []
+  m_AllowLocking: 1

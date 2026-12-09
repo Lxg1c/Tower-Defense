@@ -367,7 +367,7 @@ Transform:
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
   m_LocalPosition: {x: 3.6, y: 1.06, z: 6.03}
-  m_LocalScale: {x: 2.3334522, y: 2.3334522, z: 2.3334522}
+  m_LocalScale: {x: 2.92, y: 2.92, z: 2.92}
   m_ConstrainProportionsScale: 1
   m_Children:
   - {fileID: 3009669381333340406}
@@ -422,6 +422,7 @@ MonoBehaviour:
   respawnDelay: 3
   spawnInterval: 0.15
   orderMarkerPrefab: {fileID: 7682425960517319793, guid: 6bf1007adb7281e4db45f9ff42cc0a9e, type: 3}
+  allyProjection: {fileID: 2100000, guid: 5b100699cfb17ef4fa369bf697709243, type: 2}
 --- !u!114 &644430562202995675
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -449,6 +450,7 @@ MonoBehaviour:
   destroyedParticlesDelay: 0.35
   destroyedParticlesRoot: {fileID: 3718035675751433653}
   hideDestroyedParticlesOnRevive: 1
+  reconstructAfterDestruction: 0
   onRespawned:
     m_PersistentCalls:
       m_Calls: []

@@ -98,6 +98,7 @@ MonoBehaviour:
   impactPrefab: {fileID: 1928747617337377542, guid: 731ccb9ee70e6e9428fe70b00b937f7a, type: 3}
   damage: 85
   blastRadius: 2.5
+  radiusMaterial: {fileID: 2100000, guid: 0fe2786caf0d89947b6c429e9c1e7774, type: 2}
 --- !u!1001 &9006215615439287652
 PrefabInstance:
   m_ObjectHideFlags: 0

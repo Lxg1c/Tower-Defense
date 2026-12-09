@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Audio;
 
 /// <summary>
 /// Player-owned set of towers available to build.
@@ -9,4 +10,9 @@ using UnityEngine;
 public class TowerLoadout : ScriptableObject
 {
     public TowerOption[] options;
+    [SerializeField] private AudioClip constructionSound;
+    [SerializeField] private AudioMixerGroup constructionAudioGroup;
+
+    internal AudioClip ConstructionSound => constructionSound;
+    internal AudioMixerGroup ConstructionAudioGroup => constructionAudioGroup;
 }

@@ -2,11 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using UnityEditor;
-using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.Rendering;
 
-/// <summary>Bakes the authored Level 1 service equipment and floor inlays into shared meshes.</summary>
+/// <summary>Bakes the authored service equipment and floor inlays into a reusable prefab.</summary>
 public static class HighTechEnvironmentSetup
 {
     private const string Source = "Assets/Tower-Defense/Art/Environment/HighTech/KenneySpaceKit/";
@@ -14,13 +13,10 @@ public static class HighTechEnvironmentSetup
     private const string PrefabPath = "Assets/Tower-Defense/Prefabs/LevelDesign/HighTechServices.prefab";
     private static readonly string[] Palette = { "Hull", "Frame", "Recess", "Cyan", "Amber", "Marking" };
 
-    [MenuItem("Tools/Tower Defense/Rebuild Level 1 High Tech Services")]
+    [MenuItem("Tools/Tower Defense/Rebuild High Tech Services Prefab")]
     public static void Rebuild()
     {
         if (Application.isPlaying) throw new InvalidOperationException("Stop Play Mode before authoring scenery.");
-        var scene = UnityEngine.SceneManagement.SceneManager.GetActiveScene();
-        if (scene.path != "Assets/Tower-Defense/Scenes/Level 1.unity")
-            throw new InvalidOperationException("Open Level 1 before rebuilding its service scenery.");
         var parts = Palette.ToDictionary(k => k, _ => new List<CombineInstance>());
         var transientMeshes = new List<Mesh>();
         var solidBounds = new List<Bounds>();
@@ -174,15 +170,6 @@ public static class HighTechEnvironmentSetup
         {
             UnityEngine.Object.DestroyImmediate(root);
             foreach(var mesh in transientMeshes) UnityEngine.Object.DestroyImmediate(mesh);
-        }
-        if (!scene.GetRootGameObjects().Any(g =>
-                PrefabUtility.GetPrefabAssetPathOfNearestInstanceRoot(g) == PrefabPath))
-        {
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(PrefabPath);
-            var instance = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
-            instance.name = "High Tech Services";
-            Undo.RegisterCreatedObjectUndo(instance, "Add high tech services");
-            EditorSceneManager.MarkSceneDirty(scene);
         }
         AssetDatabase.SaveAssets();
     }

@@ -13,6 +13,10 @@ PrefabInstance:
       value: 1
       objectReference: {fileID: 0}
     - target: {fileID: 1371632460333365890, guid: 324c18ea5987e794cb1d408cbe50b59b, type: 3}
+      propertyPath: Priority
+      value: 90
+      objectReference: {fileID: 0}
+    - target: {fileID: 1371632460333365890, guid: 324c18ea5987e794cb1d408cbe50b59b, type: 3}
       propertyPath: m_Volume
       value: 0.85
       objectReference: {fileID: 0}
@@ -20,6 +24,10 @@ PrefabInstance:
       propertyPath: m_Resource
       value: 
       objectReference: {fileID: 8300000, guid: 3af98b52a846a394ca21b67addc8b6c2, type: 3}
+    - target: {fileID: 1371632460333365890, guid: 324c18ea5987e794cb1d408cbe50b59b, type: 3}
+      propertyPath: OutputAudioMixerGroup
+      value: 
+      objectReference: {fileID: 3140777650907692081, guid: d9cc1c5cccba47d4fbd46fbc6cf4c01d, type: 2}
     - target: {fileID: 5515657585928804110, guid: 324c18ea5987e794cb1d408cbe50b59b, type: 3}
       propertyPath: m_Name
       value: GroundTrapExplosion

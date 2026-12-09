@@ -105,17 +105,15 @@ namespace TowerDefense.Tests
             }
         }
 
-        [TestCase(1)]
-        [TestCase(2)]
-        [TestCase(3)]
-        public void AuthoredLevelsUseValidSceneSpawnPoints(int number)
+        [Test]
+        public void DirectPlayUsesTheCampaignDefinitionAndSceneSpawnPoints()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level 1.unity");
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
             try
             {
                 var spawner = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<WaveSpawner>(true)).Single();
                 var points = new SerializedObject(spawner).FindProperty("spawnPoints");
-                var level = Level(number);
+                var level = Level(1);
                 Assert.That(level, Is.Not.Null);
                 Assert.DoesNotThrow(() => level.ValidateAll(points.arraySize));
                 for (int i = 0; i < points.arraySize; i++)
@@ -130,17 +128,40 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void VictoryAdvancesThroughLevelsAndStopsAtTheLast()
+        public void FirstCampaignLevelLoadsCityWithOneCollectorSpawn()
+        {
+            const string cityPath = "Assets/Tower-Defense/Scenes/Level.unity";
+            var level = Level(1);
+            Assert.That(MainMenu.LevelSceneName, Is.EqualTo("Level"));
+            Assert.That(EditorBuildSettings.scenes.Any(scene => scene.path == cityPath && scene.enabled), Is.True);
+
+            var city = EditorSceneManager.OpenPreviewScene(cityPath);
+            try
+            {
+                var roots = city.GetRootGameObjects();
+                var spawner = roots.SelectMany(root => root.GetComponentsInChildren<WaveSpawner>(true)).Single();
+                var points = new SerializedObject(spawner).FindProperty("spawnPoints");
+                Assert.That(points.arraySize, Is.EqualTo(1));
+                Assert.That(points.GetArrayElementAtIndex(0).objectReferenceValue, Is.Not.Null);
+                Assert.That(roots.SelectMany(root => root.GetComponentsInChildren<SewerSpawnHatch>(true)), Is.Not.Empty);
+                var wall = roots.SelectMany(root => root.GetComponentsInChildren<TowerPlacementZone>(true))
+                    .Single(zone => zone.name == "Front Wall Zone");
+                var wallSettings = new SerializedObject(wall);
+                Assert.That(wallSettings.FindProperty("unavailableOnFirstLocation").boolValue, Is.False);
+                Assert.That(wallSettings.FindProperty("requiredTownHallLevel").intValue, Is.EqualTo(2));
+                Assert.DoesNotThrow(() => level.ValidateAll(points.arraySize));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(city); }
+        }
+
+        [Test]
+        public void VictoryStopsAfterThePlayableLevel()
         {
             RunSelection.Select(Level(1), "Level", 2);
             Assert.That(RunSelection.Difficulty, Is.EqualTo(2));
-            Assert.That(RunSelection.TrySelectNext(Level(1), "Level"), Is.True);
-            Assert.That(RunSelection.Resolve("Level", null), Is.EqualTo(Level(2)));
-            Assert.That(RunSelection.Difficulty, Is.EqualTo(1));
-            Assert.That(RunSelection.TrySelectNext(Level(2), "Level"), Is.True);
-            Assert.That(RunSelection.Resolve("Level", null), Is.EqualTo(Level(3)));
-            Assert.That(RunSelection.TrySelectNext(Level(3), "Level"), Is.False);
-            Assert.That(RunSelection.Resolve("Level", null), Is.EqualTo(Level(3)));
+            Assert.That(RunSelection.TrySelectNext(Level(1), "Level"), Is.False);
+            Assert.That(RunSelection.Resolve("Level", null), Is.EqualTo(Level(1)));
+            Assert.That(RunSelection.Difficulty, Is.EqualTo(2));
         }
 
         [Test]
@@ -255,23 +276,21 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void FirstLocationPointsDoNotRestrictLaterLocations()
+        public void CityHasReachableUpgradeTiersAndAFreeConstructionArea()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level 1.unity");
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
             try
             {
                 var zones = scene.GetRootGameObjects()
                     .SelectMany(root => root.GetComponentsInChildren<TowerPlacementZone>(true))
                     .Select(zone => new SerializedObject(zone))
                     .ToArray();
-                Assert.That(zones.Count(zone => zone.FindProperty("unavailableOnFirstLocation").boolValue),
-                    Is.EqualTo(14));
-                Assert.That(zones.Count(zone => zone.FindProperty("firstLocationLoadout").objectReferenceValue != null),
-                    Is.EqualTo(4));
-                Assert.That(zones.Any(zone => zone.FindProperty("requiredTownHallLevel").intValue >= 4),
-                    Is.False);
-                Assert.That(zones.Count(zone => zone.FindProperty("requiredBuiltZone").objectReferenceValue != null),
-                    Is.EqualTo(4));
+                Assert.That(zones.Count(zone => zone.FindProperty("allowedType").enumValueIndex == (int)BuildSlotType.TownHall),
+                    Is.EqualTo(1));
+                Assert.That(zones.All(zone => zone.FindProperty("requiredTownHallLevel").intValue <= TestRunSettings.MaximumTownHallLevel),
+                    Is.True);
+                Assert.That(scene.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<WallGate>(true)),
+                    Is.Empty);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }

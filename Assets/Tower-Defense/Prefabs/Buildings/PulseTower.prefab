@@ -297,12 +297,13 @@ MonoBehaviour:
       m_Calls: []
   combatComponents: []
   isDeadParam: IsDead
-  deathExplosionPrefab: {fileID: 5740835249752665754, guid: d9547b9d51ee91546836af47fad2d816, type: 3}
+  deathExplosionPrefab: {fileID: 6861965381429970482, guid: 1a8422064a1f2ad419a49dd419221bf9, type: 3}
   deathExplosionScale: {x: 1, y: 1, z: 1}
   deathExplosionLifetime: 2
   destroyedParticlesDelay: 0.35
   destroyedParticlesRoot: {fileID: 3750015291412891218}
   hideDestroyedParticlesOnRevive: 1
+  reconstructAfterDestruction: 1
   onRespawned:
     m_PersistentCalls:
       m_Calls: []

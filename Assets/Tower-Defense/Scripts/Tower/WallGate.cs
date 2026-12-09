@@ -1,12 +1,31 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>Controls the doors of a built wall and lets friendly units through.</summary>
+/// <summary>Controls passage and visual damage for the doors of a built wall.</summary>
 [DisallowMultipleComponent]
 public sealed class WallGate : MonoBehaviour
 {
     internal const string NavigationArea = "Allied Gate";
+    private const float InteractionDistance = 4f;
+    internal static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
+    private static readonly HashSet<WallGate> activeGates = new();
+
+    internal enum GateMode { Automatic, LockedClosed, LockedOpen }
+
+    [System.Serializable]
+    private struct DamageStage
+    {
+        public GameObject left;
+        public GameObject right;
+
+        public void SetVisible(bool visible)
+        {
+            if (left != null) left.SetActive(visible);
+            if (right != null) right.SetActive(visible);
+        }
+    }
 
     [SerializeField] private Transform visual;
     [SerializeField] private Transform mount;
@@ -20,9 +39,11 @@ public sealed class WallGate : MonoBehaviour
     [SerializeField, Range(0.1f, 1f)] private float openingWidthRatio = 0.86f;
     [SerializeField, Min(0.1f)] private float fallDuration = 0.68f;
     [SerializeField] private GameObject impactSparks;
+    [SerializeField] private DamageStage[] damageStages = System.Array.Empty<DamageStage>();
 
     private int friendlyMask;
-    private NavMeshLinkInstance friendlyLink;
+    private int unitMask;
+    private NavMeshLinkInstance passageLink;
     private BoxCollider body;
     private BoxCollider leftSide;
     private BoxCollider rightSide;
@@ -39,10 +60,17 @@ public sealed class WallGate : MonoBehaviour
     private bool capturedDoors;
     private bool standing = true;
     private bool passageOpen;
+    private int passageMask;
     private float lastHealth;
     private float nextSparks;
+    private Renderer leftLight;
+    private Renderer rightLight;
+    private MaterialPropertyBlock lightProperties;
+    private Color automaticLight;
 
     internal TowerHealth Health { get; private set; }
+    internal GateMode Mode { get; private set; }
+    internal float OpeningWidthRatio => openingWidthRatio;
     internal bool HasWallSections => mount != null && mount.parent == transform &&
         visual != null && visual.parent == mount && leftDoor != null && rightDoor != null &&
         leftDoor != rightDoor && leftDoor.IsChildOf(visual) && rightDoor.IsChildOf(visual) &&
@@ -54,24 +82,37 @@ public sealed class WallGate : MonoBehaviour
     private void Awake()
     {
         Health = GetComponent<TowerHealth>();
+        leftLight = leftDoor != null ? leftDoor.GetComponent<Renderer>() : null;
+        rightLight = rightDoor != null ? rightDoor.GetComponent<Renderer>() : null;
+        if (leftLight != null && leftLight.sharedMaterial != null && leftLight.sharedMaterial.HasProperty(EmissionColor))
+            automaticLight = leftLight.sharedMaterial.GetColor(EmissionColor);
     }
+
+    [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+    private static void ResetActiveGates() => activeGates.Clear();
 
     private void OnEnable()
     {
+        activeGates.Add(this);
         lastHealth = Health.CurrentHealth;
         Health.onHealthChanged.AddListener(ShowHit);
+        UpdateDamageMarks(lastHealth);
+        UpdateModeLights();
         RefreshLink();
     }
 
     private void RefreshLink()
     {
-        if (friendlyLink.valid) friendlyLink.Remove();
-        if (!Application.isPlaying || body == null || !standing || !isActiveAndEnabled) return;
+        if (passageLink.valid) passageLink.Remove();
+        if (!Application.isPlaying || body == null || !standing || !isActiveAndEnabled ||
+            Mode == GateMode.LockedClosed || (Mode == GateMode.LockedOpen && !passageOpen))
+            return;
 
-        int area = NavMesh.GetAreaFromName(NavigationArea);
+        string areaName = Mode == GateMode.LockedOpen ? "Walkable" : NavigationArea;
+        int area = NavMesh.GetAreaFromName(areaName);
         if (area < 0)
         {
-            Debug.LogError($"[WallGate] Missing navigation area '{NavigationArea}'.", this);
+            Debug.LogError($"[WallGate] Missing navigation area '{areaName}'.", this);
             return;
         }
 
@@ -86,7 +127,7 @@ public sealed class WallGate : MonoBehaviour
             area = area,
             costModifier = -1
         };
-        friendlyLink = NavMesh.AddLink(link);
+        passageLink = NavMesh.AddLink(link);
     }
 
     internal void DetachVisual()
@@ -94,11 +135,12 @@ public sealed class WallGate : MonoBehaviour
         if (coveredSection != null) coveredSection.enabled = true;
     }
 
-    internal void Configure(Transform section, BoxCollider wallBody, float cellSize)
+    internal void Configure(Transform section, BoxCollider wallBody, float sectionWidth)
     {
         if (!capturedDoors)
         {
             friendlyMask = LayerMask.GetMask("Player", "Ally");
+            unitMask = friendlyMask | LayerMask.GetMask("Enemy");
             leftClosed = leftDoor.localPosition;
             rightClosed = rightDoor.localPosition;
             leftRotation = leftDoor.localRotation;
@@ -110,7 +152,7 @@ public sealed class WallGate : MonoBehaviour
         closedExclusions = body.excludeLayers;
         progress = standing ? 0f : 1f;
         passageCenter = section.localPosition.x;
-        passageWidth = cellSize * openingWidthRatio;
+        passageWidth = sectionWidth * OpeningWidthRatio;
         float wallMin = body.center.x - body.size.x * 0.5f;
         float wallMax = body.center.x + body.size.x * 0.5f;
         ConfigureSide(ref leftSide, wallMin, passageCenter - passageWidth * 0.5f);
@@ -152,41 +194,132 @@ public sealed class WallGate : MonoBehaviour
         }
     }
 
+    internal bool TryCycleMode(PlayerHealth player)
+    {
+        GateMode next = Mode switch
+        {
+            GateMode.Automatic => GateMode.LockedClosed,
+            GateMode.LockedClosed => GateMode.LockedOpen,
+            _ => GateMode.Automatic
+        };
+        return TrySetMode(player, next);
+    }
+
+    internal bool TrySetMode(PlayerHealth player, GateMode mode)
+    {
+        if (!CanInteract(player) || DistanceToPlayerSquared(player) > InteractionDistance * InteractionDistance)
+            return false;
+        if (Mode == mode) return true;
+
+        Mode = mode;
+        // Moving from manual open to automatic re-enables enemy collisions immediately.
+        SetPassageOpen(passageOpen && Mode != GateMode.LockedClosed);
+        RefreshLink();
+        UpdateModeLights();
+        return true;
+    }
+
+    internal static WallGate FindNearby(PlayerHealth player)
+    {
+        WallGate nearby = null;
+        float nearestSqr = InteractionDistance * InteractionDistance;
+        foreach (WallGate gate in activeGates)
+        {
+            if (!gate.CanInteract(player)) continue;
+            float distanceSqr = gate.DistanceToPlayerSquared(player);
+            if (distanceSqr > nearestSqr) continue;
+            nearby = gate;
+            nearestSqr = distanceSqr;
+        }
+        return nearby;
+    }
+
+    private bool CanInteract(PlayerHealth player) =>
+        isActiveAndEnabled && standing && body != null && Health.IsAlive &&
+        player != null && player.IsAlive && !player.IsGhost && player.gameObject.scene == gameObject.scene;
+
+    private float DistanceToPlayerSquared(PlayerHealth player)
+    {
+        Vector3 center = body.center;
+        center.x = passageCenter;
+        return (player.transform.position - transform.TransformPoint(center)).sqrMagnitude;
+    }
+
+    private void UpdateModeLights()
+    {
+        Color color = Mode switch
+        {
+            GateMode.LockedClosed => new Color(2.4f, .036f, .024f),
+            GateMode.LockedOpen => new Color(.07f, 1.45f, .21f),
+            _ => automaticLight
+        };
+        lightProperties ??= new MaterialPropertyBlock();
+        ApplyLight(leftLight, color);
+        ApplyLight(rightLight, color);
+    }
+
+    private void ApplyLight(Renderer light, Color color)
+    {
+        if (light == null) return;
+        light.GetPropertyBlock(lightProperties);
+        lightProperties.SetColor(EmissionColor, color);
+        light.SetPropertyBlock(lightProperties);
+    }
+
     private void FixedUpdate()
     {
         if (!standing || body == null) return;
 
-        Vector3 center = body.center;
-        center.x = passageCenter;
-        Vector3 halfSize = new(passageWidth * 0.5f, body.size.y * 0.5f, approachDistance);
-        bool near = Physics.CheckBox(transform.TransformPoint(center),
-            Vector3.Scale(halfSize, transform.lossyScale), transform.rotation,
-            friendlyMask, QueryTriggerInteraction.Ignore);
+        bool open = Mode == GateMode.LockedOpen;
+        if (Mode == GateMode.Automatic)
+        {
+            Vector3 center = body.center;
+            center.x = passageCenter;
+            Vector3 halfSize = new(passageWidth * 0.5f, body.size.y * 0.5f, approachDistance);
+            open = Physics.CheckBox(transform.TransformPoint(center),
+                Vector3.Scale(halfSize, transform.lossyScale), transform.rotation,
+                friendlyMask, QueryTriggerInteraction.Ignore);
+        }
 
-        float next = Mathf.MoveTowards(progress, near ? 1f : 0f, Time.fixedDeltaTime / openingTime);
+        float next = Mathf.MoveTowards(progress, open ? 1f : 0f, Time.fixedDeltaTime / openingTime);
         if (next != progress)
         {
             progress = next;
             SetDoorPositions();
         }
-        SetPassageOpen(progress >= 0.85f);
+        bool previousPassageOpen = passageOpen;
+        SetPassageOpen(Mode != GateMode.LockedClosed && progress >= 0.85f);
+        if (Mode == GateMode.LockedOpen && previousPassageOpen != passageOpen)
+            RefreshLink();
     }
 
     private void OnDisable()
     {
+        activeGates.Remove(this);
         if (Health != null) Health.onHealthChanged.RemoveListener(ShowHit);
-        if (friendlyLink.valid) friendlyLink.Remove();
+        if (passageLink.valid) passageLink.Remove();
         SetPassageOpen(false);
     }
 
     private void ShowHit(float hp)
     {
+        UpdateDamageMarks(hp);
         if (hp > 0f && hp < lastHealth && body != null && Time.time >= nextSparks)
         {
             SpawnSparks(1.25f);
             nextSparks = Time.time + 0.2f;
         }
         lastHealth = hp;
+    }
+
+    private void UpdateDamageMarks(float hp)
+    {
+        float remaining = hp / Health.MaxHealth;
+        int visibleStages = remaining < 1f ? 1 : 0;
+        if (remaining <= 0.5f) visibleStages++;
+        if (remaining <= 0.25f) visibleStages++;
+        for (int i = 0; i < damageStages.Length; i++)
+            damageStages[i].SetVisible(i < visibleStages);
     }
 
     private void SpawnSparks(float scale)
@@ -226,17 +359,21 @@ public sealed class WallGate : MonoBehaviour
 
     private void SetPassageOpen(bool value)
     {
-        if (passageOpen == value || body == null) return;
+        int mask = !value ? 0 : Mode == GateMode.LockedOpen ? unitMask : friendlyMask;
+        if ((passageOpen == value && passageMask == mask) || body == null) return;
 
         passageOpen = value;
-        body.excludeLayers = value ? closedExclusions.value | friendlyMask : closedExclusions.value;
+        passageMask = mask;
+        body.excludeLayers = closedExclusions.value | mask;
         SetSideEnabled(leftSide, value);
         SetSideEnabled(rightSide, value);
     }
 
-    private static void SetSideEnabled(BoxCollider side, bool open)
+    private void SetSideEnabled(BoxCollider side, bool open)
     {
-        if (side != null) side.enabled = open && side.size.x > 0.001f;
+        if (side == null) return;
+        side.excludeLayers = ~passageMask | closedExclusions.value;
+        side.enabled = open && side.size.x > 0.001f;
     }
 
     private void ConfigureSide(ref BoxCollider side, float min, float max)
@@ -245,7 +382,6 @@ public sealed class WallGate : MonoBehaviour
         {
             if (max - min <= 0.001f) return;
             side = gameObject.AddComponent<BoxCollider>();
-            side.excludeLayers = ~friendlyMask;
             side.layerOverridePriority = body.layerOverridePriority + 1;
         }
         side.enabled = false;

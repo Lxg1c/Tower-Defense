@@ -494,18 +494,6 @@ MonoBehaviour:
     m_Localized: 'ENEMIES: {0}'
     m_Metadata:
       m_Items: []
-  - m_Id: 1584390266
-    m_Localized: "\u2744  SLOW  {0}s"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1584390267
-    m_Localized: "\u25C7  SHIELD  {0}s"
-    m_Metadata:
-      m_Items: []
-  - m_Id: 1584390268
-    m_Localized: "\u2726  TURRET \xD7{0}  {1}s"
-    m_Metadata:
-      m_Items: []
   - m_Id: 1584390269
     m_Localized: +{0} CREDITS EARNED
     m_Metadata:
@@ -1090,6 +1078,30 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 7287111219666949
     m_Localized: No core
+    m_Metadata:
+      m_Items: []
+  - m_Id: 8609294238822400
+    m_Localized: Recover mine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690892779520
+    m_Localized: Gate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276992
+    m_Localized: Gate mode
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276993
+    m_Localized: Auto
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276994
+    m_Localized: Lock closed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 9691690968276995
+    m_Localized: Hold open
     m_Metadata:
       m_Items: []
   references:

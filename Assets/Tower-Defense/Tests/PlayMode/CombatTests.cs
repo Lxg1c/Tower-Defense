@@ -14,6 +14,49 @@ namespace TowerDefense.Tests
         private readonly List<GameObject> created = new();
 
         [UnityTest]
+        public IEnumerator ConsecutiveRobotDeathsWaitForThePreviousSound()
+        {
+            var template = NewObject("Robot death audio test effect");
+            var source = template.AddComponent<AudioSource>();
+            var clip = AudioClip.Create("Robot death audio timing clip", 48000, 1, 48000, false);
+            source.clip = clip;
+            source.playOnAwake = true;
+            var gate = typeof(MobHealth).GetField("nextAllowedDeathExplosionSoundTime",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            var previousGate = gate.GetValue(null);
+            gate.SetValue(null, 0d);
+
+            AudioSource KillRobotAt(float x)
+            {
+                var robot = NewObject("Robot audio test enemy");
+                robot.transform.position = new Vector3(x, 20f, 0f);
+                var health = robot.AddComponent<MobHealth>();
+                Set(health, "deathExplosionPrefab", template);
+                health.TakeDamage(health.MaxHealth);
+                var spawned = Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
+                    .Single(item => item.gameObject.name == template.name + "(Clone)" &&
+                        item.transform.position == robot.transform.position);
+                created.Add(spawned.gameObject);
+                return spawned;
+            }
+
+            try
+            {
+                Assert.That(KillRobotAt(1f).mute, Is.False);
+                yield return new WaitForSecondsRealtime(0.18f);
+                Assert.That(KillRobotAt(2f).mute, Is.True,
+                    "The second visual effect spawned while the first clip was still playing.");
+                yield return new WaitForSecondsRealtime(1.05f);
+                Assert.That(KillRobotAt(3f).mute, Is.False);
+            }
+            finally
+            {
+                gate.SetValue(null, previousGate);
+                Object.Destroy(clip);
+            }
+        }
+
+        [UnityTest]
         public IEnumerator GroundTrapIgnoresNonEnemiesAndHitsEachMobOnce()
         {
             Vector3 origin = Vector3.one * 100f;
@@ -49,6 +92,18 @@ namespace TowerDefense.Tests
             yield return null;
 
             Assert.That(health.CurrentHealth, Is.EqualTo(health.MaxHealth - 85f));
+            Assert.That(mine == null, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator GroundTrapCanBeRecoveredOnlyOnce()
+        {
+            var mine = NewObject("Recoverable mine").AddComponent<GroundTrap>();
+            var trigger = mine.GetComponent<SphereCollider>();
+            Assert.That(mine.TryRecover(), Is.True);
+            Assert.That(trigger.enabled, Is.False);
+            Assert.That(mine.TryRecover(), Is.False);
+            yield return null;
             Assert.That(mine == null, Is.True);
         }
 
@@ -186,7 +241,7 @@ namespace TowerDefense.Tests
         }
 
         [UnityTest]
-        public IEnumerator DifficultySpeedSurvivesSlowAndPooledReconfiguration()
+        public IEnumerator DifficultySpeedUsesAuthoredSpeedOnReconfiguration()
         {
             GameObject enemy = NewObject("Speed-scaled enemy", false);
             var agent = enemy.AddComponent<NavMeshAgent>();
@@ -204,18 +259,7 @@ namespace TowerDefense.Tests
             mob.ConfigureDifficulty(45f, 1f, 1.5f);
             Assert.That(agent.speed, Is.EqualTo(6f).Within(.001f));
 
-            var slow = enemy.AddComponent<MobSlow>();
-            slow.Apply(.5f, 10f);
-            Assert.That(agent.speed, Is.EqualTo(3f).Within(.001f));
-            slow.enabled = false;
-            Assert.That(agent.speed, Is.EqualTo(6f).Within(.001f));
-
             mob.ConfigureDifficulty(30f, 1f, 1.1f);
-            Assert.That(agent.speed, Is.EqualTo(4.4f).Within(.001f));
-            slow.enabled = true;
-            slow.Apply(.5f, 10f);
-            Assert.That(agent.speed, Is.EqualTo(2.2f).Within(.001f));
-            slow.enabled = false;
             Assert.That(agent.speed, Is.EqualTo(4.4f).Within(.001f));
             yield return null;
         }
@@ -270,6 +314,101 @@ namespace TowerDefense.Tests
             mine.TakeDamage(mine.MaxHealth);
             Assert.That(selector.GetTarget(mob), Is.SameAs(baseObject));
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator GroundMobsAdvanceWhenBothAreBesideTheSameWaypoint()
+        {
+            Vector3 origin = new(1000f, 0f, 1000f);
+            var floor = new NavMeshBuildSource
+            {
+                shape = NavMeshBuildSourceShape.Box,
+                size = new Vector3(12f, 1f, 24f),
+                transform = Matrix4x4.Translate(Vector3.down * 0.5f),
+                area = 0
+            };
+            NavMeshData data = NavMeshBuilder.BuildNavMeshData(
+                NavMesh.GetSettingsByID(0), new List<NavMeshBuildSource> { floor },
+                new Bounds(Vector3.zero, new Vector3(14f, 6f, 28f)),
+                Vector3.zero, Quaternion.identity);
+            Assert.That(data, Is.Not.Null);
+            NavMeshDataInstance instance = NavMesh.AddNavMeshData(data, origin, Quaternion.identity);
+            try
+            {
+                var first = NewObject("Collector exit").transform;
+                first.position = origin;
+                var next = NewObject("Street corner").transform;
+                next.position = origin + Vector3.forward * 6f;
+                var goal = NewObject("Base").AddComponent<Base>();
+                goal.transform.position = origin + Vector3.forward * 9f;
+                var distantDefense = Target(origin + new Vector3(3.5f, 0f, 1f));
+
+                foreach (float side in new[] { -1f, 1f })
+                {
+                    var enemy = NewObject("Ground enemy", false);
+                    enemy.transform.position = origin + Vector3.right * (side * 0.78f) + Vector3.up * 0.52f;
+                    var agent = enemy.AddComponent<NavMeshAgent>();
+                    agent.radius = 0.98f;
+                    agent.baseOffset = 0.52f;
+                    var selector = enemy.AddComponent<NearestThreatSelector>();
+                    var attack = enemy.AddComponent<StandardAttack>();
+                    var navigation = enemy.AddComponent<DefaultNav>();
+                    var mob = enemy.AddComponent<MobCore>();
+                    Set(mob, "targetSelectorRef", selector);
+                    Set(mob, "combatBehaviorRef", attack);
+                    Set(mob, "navigationModifierRef", navigation);
+                    enemy.SetActive(true);
+                    mob.enabled = false;
+                    Assert.That(agent.isOnNavMesh, Is.True);
+
+                    navigation.SetApproachRoute(new[] { first, next });
+                    navigation.UpdateDestination(mob, goal);
+                    Assert.That(agent.destination.z, Is.EqualTo(next.position.z).Within(0.1f));
+
+                    navigation.UpdateDestination(mob, distantDefense);
+                    Assert.That(agent.destination.z, Is.EqualTo(next.position.z).Within(0.1f),
+                        "A distant turret should not make a marching enemy skip the painted route.");
+                }
+                yield return null;
+            }
+            finally
+            {
+                instance.Remove();
+                Object.Destroy(data);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator DestroyedTurretWaitsForPowerBeforeRevealingItsRestoredModel()
+        {
+            var turret = NewObject("Turret", false);
+            var health = turret.AddComponent<TowerHealth>();
+            var visible = turret.AddComponent<MeshRenderer>();
+            var hiddenObject = NewObject("Hidden mesh");
+            hiddenObject.transform.SetParent(turret.transform, false);
+            var alreadyHidden = hiddenObject.AddComponent<MeshRenderer>();
+            alreadyHidden.forceRenderingOff = true;
+            Set(health, "reconstructAfterDestruction", true);
+            turret.SetActive(true);
+
+            health.TakeDamage(health.MaxHealth);
+            Assert.That(health.IsDestroyed, Is.True);
+            Assert.That(visible.forceRenderingOff, Is.True);
+
+            typeof(TowerHealth).GetMethod("OnWaveCompleted", BindingFlags.Instance | BindingFlags.NonPublic)
+                .Invoke(health, new object[] { 0, 0 });
+            float arrival = Time.time + 0.3f;
+            health.SetRestorationPowerArrival(arrival);
+            Assert.That(health.CurrentHealth, Is.EqualTo(health.MaxHealth));
+            Assert.That(visible.forceRenderingOff, Is.True);
+            while (Time.time < arrival)
+            {
+                Assert.That(visible.forceRenderingOff, Is.True);
+                yield return null;
+            }
+            yield return null;
+            Assert.That(visible.forceRenderingOff, Is.False);
+            Assert.That(alreadyHidden.forceRenderingOff, Is.True);
         }
 
         [UnityTest]
