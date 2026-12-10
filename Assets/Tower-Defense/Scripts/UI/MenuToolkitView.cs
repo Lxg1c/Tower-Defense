@@ -330,7 +330,13 @@ public sealed class MenuToolkitView : MonoBehaviour
             int difficulty = i + 1;
             difficultyButtons[i].clicked += () =>
             {
-                if (levelSlide != null) return;
+                CompleteLevelSlide();
+                var level = menu.GetLevel(menu.SelectedIndex);
+                if (level != null && !Progress.IsDifficultyUnlocked(level.progressionId, difficulty))
+                {
+                    levelAvailability.text = GameLocalization.Text(LocalizationKeys.DifficultyLocked);
+                    return;
+                }
                 menu.SelectDifficulty(difficulty);
                 RefreshLevel();
             };
@@ -488,7 +494,8 @@ public sealed class MenuToolkitView : MonoBehaviour
         {
             bool unlocked = level != null &&
                 Progress.IsDifficultyUnlocked(level.progressionId, i + 1);
-            difficultyButtons[i].SetEnabled(unlocked);
+            difficultyButtons[i].SetEnabled(level != null);
+            difficultyButtons[i].EnableInClassList("is-locked", !unlocked);
             difficultyButtons[i].EnableInClassList("is-selected", menu.SelectedDifficulty == i + 1);
             difficultyButtons[i].tooltip = unlocked ? "" : GameLocalization.Text(LocalizationKeys.DifficultyLocked);
         }

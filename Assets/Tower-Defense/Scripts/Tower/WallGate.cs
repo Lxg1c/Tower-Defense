@@ -72,6 +72,7 @@ public sealed class WallGate : MonoBehaviour
 
     internal TowerHealth Health { get; private set; }
     internal GateMode Mode { get; private set; }
+    internal bool IsOpenPassageBarrier(Collider collider) => passageOpen && collider == body;
     internal float OpeningWidthRatio => openingWidthRatio;
     internal bool HasWallSections => mount != null && mount.parent == transform &&
         visual != null && visual.parent == mount && leftDoor != null && rightDoor != null &&

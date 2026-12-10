@@ -27,13 +27,21 @@ public sealed class LevelSetup : MonoBehaviour
 
     private void OnEnable()
     {
-        if (spawner != null) spawner.onDefeated.AddListener(AwardDefeat);
+        if (spawner != null)
+        {
+            spawner.onAllWavesCompleted.AddListener(AwardVictory);
+            spawner.onDefeated.AddListener(AwardDefeat);
+        }
         Damageable.DamageApplied += RecordDamage;
     }
 
     private void OnDisable()
     {
-        if (spawner != null) spawner.onDefeated.RemoveListener(AwardDefeat);
+        if (spawner != null)
+        {
+            spawner.onAllWavesCompleted.RemoveListener(AwardVictory);
+            spawner.onDefeated.RemoveListener(AwardDefeat);
+        }
         Damageable.DamageApplied -= RecordDamage;
     }
 
@@ -129,6 +137,8 @@ public sealed class LevelSetup : MonoBehaviour
             DefeatMoneyReward = reward;
         });
     }
+
+    private void AwardVictory() => TryAwardVictory();
 
     private void AwardDefeat() => TryAwardDefeat();
 

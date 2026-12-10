@@ -12,6 +12,36 @@ namespace TowerDefense.Tests
     {
         private Scene level;
 
+        private static bool ShotIsBlocked(Vector3 origin, out Collider blocker) =>
+            ProjectileObstacles.Cast(origin, 0.05f, Vector3.forward, 4f, null, null, null,
+                out _, out blocker, false);
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator CampaignReloadRestoresAuthoredCreditsAfterAZeroCreditTestRun()
+        {
+            var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelDefinition>(
+                "Assets/Tower-Defense/Levels/Level1.asset");
+            RunSelection.SelectTest(definition, "Level", 1, new TestRunSettings(0, 0, 0));
+            yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
+            level = SceneManager.GetSceneByName("Level");
+            Assert.That(PlayerWallet.Instance.Coins, Is.Zero);
+            yield return SceneManager.UnloadSceneAsync(level);
+
+            RunSelection.Select(definition, "Level");
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
+                level = SceneManager.GetSceneByName("Level");
+                var wallet = PlayerWallet.Instance;
+                Assert.That(wallet.Coins, Is.EqualTo(8));
+                Assert.That(wallet.TrySpend(8), Is.True);
+                Assert.That(wallet.Coins, Is.Zero);
+                yield return SceneManager.UnloadSceneAsync(level);
+            }
+        }
+#endif
+
         [UnityTest]
         public IEnumerator TheLevelStartsWithOneCollectorRouteAndNoGates()
         {
@@ -91,6 +121,8 @@ namespace TowerDefense.Tests
             yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
             level = SceneManager.GetSceneByName("Level");
             yield return null;
+            // The test-run core spawns in the active scene, which is the test runner here.
+            SceneManager.MoveGameObjectToScene(Base.Instance.transform.root.gameObject, level);
 
             var surface = level.GetRootGameObjects().Single(root => root.name == "Surface").transform;
             var loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<TowerLoadout>(
@@ -148,6 +180,28 @@ namespace TowerDefense.Tests
             Assert.That(sides, Has.Length.EqualTo(2));
             Assert.That(sides[0].bounds.max.x, Is.EqualTo(driveway.min.x).Within(0.02f));
             Assert.That(sides[1].bounds.min.x, Is.EqualTo(driveway.max.x).Within(0.02f));
+            Vector3 opening = new(gateMount.position.x, barrier.bounds.center.y, barrier.bounds.center.z);
+            Vector3 shotOrigin = opening - Vector3.forward * 2f;
+            Assert.That(ShotIsBlocked(shotOrigin, out _), Is.False);
+            Assert.That(ShotIsBlocked(shotOrigin + Vector3.right * (sides[1].bounds.center.x - opening.x),
+                out var occupiedSide), Is.True);
+            Assert.That(occupiedSide, Is.SameAs(sides[1]));
+
+            var targetObject = new GameObject("Gate attack target");
+            SceneManager.MoveGameObjectToScene(targetObject, level);
+            targetObject.transform.position = opening + Vector3.forward * 1.8f;
+            targetObject.layer = LayerMask.NameToLayer("Enemy");
+            targetObject.AddComponent<SphereCollider>();
+            var health = targetObject.AddComponent<MobHealth>();
+            float initialHealth = health.CurrentHealth;
+            Physics.SyncTransforms();
+            float shotDeadline = Time.time + 1.5f;
+            while (health.CurrentHealth == initialHealth && Time.time < shotDeadline)
+                yield return null;
+            Assert.That(health.CurrentHealth, Is.LessThan(initialHealth),
+                "The player should hit the enemy through the open gate with normal auto-fire.");
+            player.GetComponentInChildren<Shooter>().SuppressFire = true;
+
             int enemyLayer = LayerMask.GetMask("Enemy");
             int enemyAreas = NavMesh.AllAreas & ~(1 << NavMesh.GetAreaFromName(WallGate.NavigationArea));
             Vector3 gateFloor = new(gateMount.position.x, 0f, gateMount.position.z);
@@ -161,8 +215,23 @@ namespace TowerDefense.Tests
             yield return new WaitForSeconds(0.3f);
             Assert.That(barrier.excludeLayers.value & friendlyLayers, Is.Zero);
             Assert.That(sides.All(side => !side.enabled), Is.True);
+            Assert.That(ShotIsBlocked(shotOrigin, out var closedBarrier), Is.True);
+            Assert.That(closedBarrier, Is.SameAs(barrier));
             NavMesh.CalculatePath(outside.position, inside.position, NavMesh.AllAreas, navigation);
             Assert.That(navigation.status, Is.Not.EqualTo(NavMeshPathStatus.PathComplete));
+
+            health.ResetToMaxHealth();
+            var cannonPrefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Tower-Defense/Prefabs/Buildings/CannonTower.prefab");
+            var cannon = Object.Instantiate(cannonPrefab, shotOrigin - Vector3.forward + Vector3.down * shotOrigin.y,
+                Quaternion.identity);
+            SceneManager.MoveGameObjectToScene(cannon, level);
+            var cannonShooter = cannon.GetComponent<Shooter>();
+            int cannonShots = 0;
+            cannonShooter.onFired.AddListener(() => cannonShots++);
+            yield return new WaitForSeconds(0.5f);
+            Assert.That(cannonShots, Is.Zero, "A cannon should hold fire while the gate is closed.");
+            Assert.That(health.CurrentHealth, Is.EqualTo(initialHealth));
 
             Assert.That(gate.TrySetMode(player, WallGate.GateMode.LockedOpen), Is.True);
             Assert.That(gate.Mode, Is.EqualTo(WallGate.GateMode.LockedOpen));
@@ -173,6 +242,14 @@ namespace TowerDefense.Tests
             Assert.That(barrier.excludeLayers.value & (friendlyLayers | enemyLayer),
                 Is.EqualTo(friendlyLayers | enemyLayer));
             Assert.That(sides.All(side => side.enabled && (side.excludeLayers.value & enemyLayer) == 0), Is.True);
+            shotDeadline = Time.time + 1.5f;
+            while (health.CurrentHealth == initialHealth && Time.time < shotDeadline)
+                yield return null;
+            Assert.That(cannonShots, Is.Positive);
+            Assert.That(health.CurrentHealth, Is.LessThan(initialHealth),
+                "Opening the gate should let the cannon resume fire and hit the enemy.");
+            Object.Destroy(cannon);
+            Object.Destroy(targetObject);
             Assert.That(gate.TryCycleMode(player), Is.False);
             Assert.That(WallGate.FindNearby(player), Is.Null);
             NavMesh.CalculatePath(outside.position, inside.position, enemyAreas, navigation);

@@ -45,11 +45,6 @@ public class VictoryScreen : MenuScreenBase
 
     public override void Show()
     {
-        if (spawner != null && spawner.CurrentPhase == WaveSpawner.Phase.AllCompleted &&
-            levelSetup != null && levelSetup.CurrentLevel != null)
-        {
-            levelSetup.TryAwardVictory();
-        }
         base.Show();
         if (pauseGameOnShow) Time.timeScale = 0f;
     }

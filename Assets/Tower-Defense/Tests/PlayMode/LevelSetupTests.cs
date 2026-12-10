@@ -2,6 +2,7 @@ using System.Collections;
 using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
 namespace TowerDefense.Tests
@@ -64,7 +65,15 @@ namespace TowerDefense.Tests
         [UnityTest]
         public IEnumerator SelectedLevelInitializesCoinsAndFreshWavesOnRestart()
         {
-            RunSelection.Select(level, UnityEngine.SceneManagement.SceneManager.GetActiveScene().name);
+            string sceneName = SceneManager.GetActiveScene().name;
+            RunSelection.SelectTest(level, sceneName, 1, new TestRunSettings(0, 0, 0));
+            CreateSceneObjects();
+            root.SetActive(true);
+            Assert.That(root.GetComponentInChildren<PlayerWallet>().Coins, Is.Zero);
+            Object.Destroy(root);
+            yield return null;
+
+            RunSelection.Select(level, sceneName);
             int playerLayer = LayerMask.NameToLayer("Player");
             int enemyLayer = LayerMask.NameToLayer("Enemy");
             bool originallyIgnored = Physics.GetIgnoreLayerCollision(playerLayer, enemyLayer);
@@ -93,6 +102,7 @@ namespace TowerDefense.Tests
         [UnityTest]
         public IEnumerator SewerGateOpensBeforeSpawningAndClosesAfterTheWave()
         {
+            RunSelection.SelectTest(level, SceneManager.GetActiveScene().name, 1, new TestRunSettings(17, 0, 0));
             CreateSceneObjects();
             var core = enemy.GetComponent<MobCore>();
             Set(core, "targetSelectorRef", enemy.AddComponent<BaseOnlySelector>());
@@ -143,6 +153,50 @@ namespace TowerDefense.Tests
             Assert.That(warning.activeSelf, Is.False);
             Assert.That(left.localPosition.x, Is.EqualTo(-1f));
             Assert.That(right.localPosition.x, Is.EqualTo(1f));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignVictoryAwardsMoneyAndUnlocksNextDifficultyWithoutAnOutcomeScreen()
+        {
+            const string saveKey = "TowerDefense.Progression.v2";
+            string originalSave = PlayerPrefs.HasKey(saveKey) ? PlayerPrefs.GetString(saveKey) : null;
+            var stateField = typeof(PlayerProgression).GetField("state", BindingFlags.Static | BindingFlags.NonPublic);
+            var originalState = stateField.GetValue(null);
+            var progress = new SkillTreeState();
+            stateField.SetValue(null, progress);
+
+            try
+            {
+                level.moneyReward = 100;
+                CreateSceneObjects();
+                root.SetActive(true);
+                yield return null;
+
+                var wallet = root.GetComponentInChildren<PlayerWallet>();
+                var spawner = root.GetComponentInChildren<WaveSpawner>();
+                var setup = root.GetComponent<LevelSetup>();
+                var session = new GameSession(new[] { 6 }, wallet.AddCoins);
+                Set(spawner, "session", session);
+                Assert.That(session.TryStartWave(true, false), Is.True);
+                Assert.That(session.TryCompleteWave(0), Is.True);
+                Assert.That(wallet.Coins, Is.EqualTo(23));
+
+                spawner.onAllWavesCompleted.Invoke();
+                spawner.onAllWavesCompleted.Invoke();
+                Assert.That(setup.VictoryMoneyReward, Is.EqualTo(100));
+                Assert.That(progress.Money, Is.EqualTo(100));
+                Assert.That(progress.IsDifficultyUnlocked(level.progressionId, 2), Is.True);
+                var saved = JsonUtility.FromJson<SkillTreeState>(PlayerPrefs.GetString(saveKey));
+                Assert.That(saved.Money, Is.EqualTo(100));
+                Assert.That(saved.IsDifficultyUnlocked(level.progressionId, 2), Is.True);
+            }
+            finally
+            {
+                stateField.SetValue(null, originalState);
+                if (originalSave == null) PlayerPrefs.DeleteKey(saveKey);
+                else PlayerPrefs.SetString(saveKey, originalSave);
+                PlayerPrefs.Save();
+            }
         }
 
         [UnityTest]

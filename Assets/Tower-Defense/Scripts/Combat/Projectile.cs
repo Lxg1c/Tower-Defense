@@ -244,5 +244,11 @@ internal static class ProjectileObstacles
     private static bool Ignored(Collider collider, Transform owner, Transform target, Transform projectile) =>
         collider == null || owner != null && collider.transform.IsChildOf(owner) ||
         target != null && collider.transform.IsChildOf(target) ||
-        projectile != null && collider.transform.IsChildOf(projectile);
+        projectile != null && collider.transform.IsChildOf(projectile) ||
+        IsOpenGateBarrier(collider);
+
+    // The full collider still controls unit passage. The two side colliders stop shots outside the opening.
+    private static bool IsOpenGateBarrier(Collider collider) =>
+        collider is BoxCollider && collider.TryGetComponent(out WallGate gate) &&
+        gate.IsOpenPassageBarrier(collider);
 }

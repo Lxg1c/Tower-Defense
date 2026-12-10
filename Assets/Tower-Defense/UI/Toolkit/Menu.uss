@@ -159,7 +159,7 @@
 .campaign-difficulty:hover, .campaign-difficulty.is-selected {
   color: #f5ffff; background-color: #1b5360; border-color: #8df5e6;
 }
-.campaign-difficulty:disabled, .campaign-start:disabled { opacity: 0.48; }
+.campaign-difficulty.is-locked, .campaign-difficulty:disabled, .campaign-start:disabled { opacity: 0.48; }
 .campaign-start {
   position: absolute; left: 50%; bottom: 4.1%; width: 372px; height: 77px;
   margin: 0 0 0 -186px; padding: 0; border-width: 0; background-color: rgba(0, 0, 0, 0);

@@ -100,7 +100,7 @@ module, prerequisites, and the highest cleared difficulty of each level.
 `PlayerProgression` saves that state to PlayerPrefs and migrates old skill
 points at 100 money per point; it never spends `PlayerWallet` coins. `LevelSetup`
 resolves the selected difficulty and configures its waves. It grants the
-permanent victory reward when `VictoryScreen` observes `AllCompleted`, or a
+permanent victory reward when `WaveSpawner` enters `AllCompleted`, or a
 defeat reward when `WaveSpawner` enters `Defeated`: full reward multiplied by
 completed waves divided by total waves, rounded down. A shared reward gate
 allows only one outcome award per run; replaying a level can pay again.
