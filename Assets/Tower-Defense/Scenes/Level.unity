@@ -6746,10 +6746,6 @@ MonoBehaviour:
   enemyLoadout: {fileID: 11400000, guid: 75733244ee46f2346b5a4e42527619ed, type: 2}
   spawnPoints:
   - {fileID: 608968287}
-  flyingApproach:
-  - {fileID: 1252191755}
-  - {fileID: 1551951628}
-  - {fileID: 1226611507}
   groundApproach:
   - {fileID: 1737089406}
   - {fileID: 859643529}
@@ -8493,6 +8489,7 @@ MonoBehaviour:
   spawner: {fileID: 376337481}
   spawnPoint: {fileID: 608968287}
   streetExit: {fileID: 1737089406}
+  entranceThreshold: {fileID: 937689996}
   streetSurface: {fileID: 576493892}
   routeWidth: 0.54
 --- !u!23 &421954456
@@ -28899,7 +28896,7 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6605454148083719915, guid: bd768a140d82bcf4c9cdf966b32ca8ff, type: 3}
       propertyPath: walkSpeed
-      value: 5
+      value: 5.75
       objectReference: {fileID: 0}
     - target: {fileID: 8238938828016473868, guid: bd768a140d82bcf4c9cdf966b32ca8ff, type: 3}
       propertyPath: m_Name
@@ -30403,8 +30400,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 1.8007324, z: 0.5553296}
+  m_Center: {x: 0.17545477, y: 0.46988988, z: -1.2142856}
 --- !u!33 &1446561373
 MeshFilter:
   m_ObjectHideFlags: 0
@@ -33966,8 +33963,8 @@ BoxCollider:
   m_ProvidesContacts: 0
   m_Enabled: 1
   serializedVersion: 3
-  m_Size: {x: 1, y: 1, z: 1}
-  m_Center: {x: 0, y: 0, z: 0}
+  m_Size: {x: 1, y: 1.8007324, z: 0.5553296}
+  m_Center: {x: -0.2563636, y: 0.45465186, z: -1.1749998}
 --- !u!33 &1606641695
 MeshFilter:
   m_ObjectHideFlags: 0

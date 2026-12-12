@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -26,7 +27,7 @@ namespace TowerDefense.Tests
         public void TearDown() => Object.DestroyImmediate(root);
 
         [Test]
-        public void TwoBuildingsShareTheTrunkAndConnectToTheirOwnPositions()
+        public void TwoBuildingsStartAtTheCentralJunctionAndConnectToTheirOwnPositions()
         {
             var left = new RectInt(2, 4, 1, 1);
             var right = new RectInt(6, 4, 1, 1);
@@ -36,8 +37,11 @@ namespace TowerDefense.Tests
             var second = new List<Vector3>();
             Assert.That(routes.TryConnect(grid.GetPlacementCenter(left), left, first, out _), Is.True);
             Assert.That(routes.TryConnect(grid.GetPlacementCenter(right), right, second, out _), Is.True);
-            Assert.That(first[1], Is.EqualTo(second[1]));
-            Assert.That(first[2], Is.EqualTo(second[2]));
+            Assert.That(routes.Junction, Is.EqualTo(grid.GetCorner(4, 4)));
+            Assert.That(first[0], Is.EqualTo(routes.Junction));
+            Assert.That(second[0], Is.EqualTo(routes.Junction));
+            Assert.That(first.Contains(routes.Trunk[0]), Is.False);
+            Assert.That(second.Contains(routes.Trunk[0]), Is.False);
             Assert.That(first[^1], Is.EqualTo(grid.GetPlacementCenter(left)));
             Assert.That(second[^1], Is.EqualTo(grid.GetPlacementCenter(right)));
         }
@@ -74,20 +78,39 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void TrunkStopsOnTheYardSideOfAnAlignedGate()
+        public void SlightlyOffsetGateIsFedAlongTheCentralAxis()
         {
             var destination = new RectInt(2, 4, 1, 1);
             var routes = new YardPowerRoutes(grid, grid.GetPlacementCenter(source), source,
                 new[] { source, destination }, 0f);
             Vector3 edge = grid.GetCorner(4, grid.Rows);
             Vector3 gate = edge + new Vector3(0.15f, 0f, -0.65f);
-
-            Assert.That(routes.TryEndTrunkAtGate(gate, 0.24f), Is.True);
-            Assert.That(routes.Trunk[^1].z, Is.EqualTo(gate.z - 0.24f).Within(0.001f));
-            Assert.That(routes.Trunk[^1].x, Is.EqualTo(edge.x));
             var path = new List<Vector3>();
-            Assert.That(routes.TryConnect(grid.GetPlacementCenter(destination), destination, path, out _), Is.True);
-            Assert.That(path[^1], Is.EqualTo(grid.GetPlacementCenter(destination)));
+            Assert.That(routes.TryConnect(gate, null, path, out Vector3 terminal), Is.True);
+            Assert.That(path[0], Is.EqualTo(routes.Junction));
+            Assert.That(path.All(point => Mathf.Abs(point.x - routes.Junction.x) < 0.001f), Is.True);
+            Assert.That(path[^1].z, Is.EqualTo(gate.z).Within(0.001f));
+            Assert.That(terminal.z, Is.LessThan(gate.z));
+            Assert.That(routes.Trunk[^1].z, Is.LessThan(terminal.z));
+        }
+
+        [Test]
+        public void TheTrunkAlsoStraightensSmallSourceOffsets()
+        {
+            var position = grid.GetPlacementCenter(source) + Vector3.right * 0.15f;
+            var routes = new YardPowerRoutes(grid, position, source, new[] { source }, 0f);
+            Assert.That(routes.Trunk.All(point => Mathf.Abs(point.x - routes.Junction.x) < 0.001f), Is.True);
+            Assert.That(routes.Trunk[0].z, Is.EqualTo(position.z).Within(0.001f));
+        }
+
+        [Test]
+        public void TheBranchStillReachesAnOffsetGate()
+        {
+            var routes = new YardPowerRoutes(grid, grid.GetPlacementCenter(source), source, new[] { source }, 0f);
+            var path = new List<Vector3>();
+            Vector3 gate = grid.GetCorner(4, grid.Rows) + new Vector3(0.6f, 0f, 1f);
+            Assert.That(routes.TryConnect(gate, null, path, out _), Is.True);
+            Assert.That(path[^1], Is.EqualTo(gate));
         }
     }
 }

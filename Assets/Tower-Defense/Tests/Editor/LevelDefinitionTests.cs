@@ -219,10 +219,13 @@ namespace TowerDefense.Tests
                 Assert.That(waves, Has.Length.EqualTo(5));
                 Assert.That(waves[0].spawnGroups.SelectMany(g => g.entries)
                     .All(e => e.enemy.displayName == "Spider"), Is.True);
-                Assert.That(waves[1].spawnGroups.SelectMany(g => g.entries)
-                    .Any(e => e.enemy.displayName == "Bat"), Is.True);
-                Assert.That(waves[4].spawnGroups.SelectMany(g => g.entries)
-                    .Any(e => e.enemy.displayName == "Destroyer"), Is.True);
+                int CountRole(int wave, string name) => waves[wave - 1].spawnGroups
+                    .SelectMany(group => group.entries).Where(entry => entry.enemy.displayName == name)
+                    .Sum(entry => entry.count);
+                Assert.That(CountRole(2, "Bat"), Is.EqualTo(3));
+                Assert.That(CountRole(3, "Shooter"), Is.EqualTo(5));
+                Assert.That(CountRole(4, "Destroyer"), Is.EqualTo(1));
+                Assert.That(CountRole(5, "Destroyer"), Is.EqualTo(2));
                 Assert.That(Level(1).GetStartingCoins(difficulty), Is.EqualTo(8));
                 Assert.That(Level(1).GetEnemyHealthMultiplier(difficulty),
                     Is.EqualTo(difficulty == 1 ? 1f : difficulty == 2 ? 1.5f : 2f).Within(0.0001f));
@@ -342,7 +345,7 @@ namespace TowerDefense.Tests
                 var finalWave = waves[^1].spawnGroups.SelectMany(group => group.entries);
                 Assert.That(finalWave.Select(entry => entry.enemy).Distinct().Count(), Is.EqualTo(4));
                 Assert.That(finalWave.Where(entry => entry.enemy.displayName == "Destroyer")
-                    .Sum(entry => entry.count), Is.EqualTo(2 * location - 1));
+                    .Sum(entry => entry.count), Is.EqualTo(location == 1 ? 2 : 2 * location - 1));
             }
         }
 

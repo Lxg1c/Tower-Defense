@@ -19,7 +19,7 @@ public class WaveSpawner : MonoBehaviour
     public static WaveSpawner Instance { get; private set; }
 
     public enum Phase { Build, Combat, AllCompleted, Defeated }
-    private const float VanguardLeadSeconds = 1.6f;
+    private const float VanguardLeadSeconds = 0.7f;
     private static readonly MobCore.FormationRole[] SpawnOrder =
     {
         MobCore.FormationRole.Vanguard,
@@ -76,7 +76,7 @@ public class WaveSpawner : MonoBehaviour
 
     [Header("Spawning")]
     [SerializeField] private Transform[] spawnPoints;
-    [Tooltip("Optional waypoints that flying enemies pass before attacking their target.")]
+    [Tooltip("Optional centerline of the street route for ground enemies.")]
     [SerializeField] private Transform[] groundApproach;
     internal System.Collections.Generic.IReadOnlyList<Transform> GroundApproach => groundApproach;
     // Runtime copy supplied by LevelSetup; authored waves belong to LevelDefinition assets.
@@ -99,6 +99,7 @@ public class WaveSpawner : MonoBehaviour
     private readonly Dictionary<int, MobPool> pools = new();
     private readonly List<MobHealth> aliveMobs = new();
     private readonly HashSet<SewerSpawnHatch> openHatches = new();
+    private int groundSpawnOrdinal;
     private GameSession session;
     private Base subscribedBase;
     private int nextWaveIndex => session?.NextWaveIndex ?? 0;
@@ -361,21 +362,48 @@ public class WaveSpawner : MonoBehaviour
     private IEnumerator SpawnWave(Wave wave)
     {
         if (wave == null) yield break;
+        groundSpawnOrdinal = 0;
 
-        foreach (var (entry, point) in OrderedEntries(wave))
+        foreach (var (entry, point) in SpawnSequence(wave))
         {
             MobCore prefab = entry.Prefab;
-            for (int i = 0; i < entry.count; i++)
-            {
-                SpawnOne(prefab, point != null ? point : GetRandomSpawnPoint());
-                float interval = prefab.ProvidesCover ? Mathf.Max(VanguardLeadSeconds, entry.spawnInterval) : entry.spawnInterval;
-                if (interval > 0f)
-                    yield return new WaitForSeconds(interval);
-            }
+            SpawnOne(prefab, point != null ? point : GetRandomSpawnPoint());
+            float interval = prefab.ProvidesCover ? Mathf.Max(VanguardLeadSeconds, entry.spawnInterval) : entry.spawnInterval;
+            if (interval > 0f)
+                yield return new WaitForSeconds(interval);
         }
     }
 
-    internal IEnumerable<(MobEntry entry, Transform point)> OrderedEntries(Wave wave)
+    internal IEnumerable<(MobEntry entry, Transform point)> SpawnSequence(Wave wave)
+    {
+        var front = new List<(MobEntry entry, Transform point)>();
+        var rear = new List<(MobEntry entry, Transform point)>();
+        int vanguardCount = 0;
+        foreach (var item in OrderedEntries(wave))
+        {
+            var role = item.entry.Prefab.Role;
+            var group = role == MobCore.FormationRole.Rearguard ? rear : front;
+            for (int i = 0; i < item.entry.count; i++)
+                group.Add(item);
+            if (role == MobCore.FormationRole.Vanguard)
+                vanguardCount += item.entry.count;
+        }
+
+        // Keep the vanguard and the first half of the column ahead of the ranged enemies.
+        int lead = vanguardCount + (front.Count - vanguardCount + 1) / 2;
+        int frontIndex = 0;
+        for (int i = 0; i < rear.Count; i++)
+        {
+            int beforeShooter = lead + (front.Count - lead) * (i + 1) / rear.Count;
+            while (frontIndex < beforeShooter)
+                yield return front[frontIndex++];
+            yield return rear[i];
+        }
+        while (frontIndex < front.Count)
+            yield return front[frontIndex++];
+    }
+
+    private IEnumerable<(MobEntry entry, Transform point)> OrderedEntries(Wave wave)
     {
         // Stable within each role, including entries from different spawn points.
         foreach (var role in SpawnOrder)
@@ -411,20 +439,35 @@ public class WaveSpawner : MonoBehaviour
         }
 
         Vector3 pos = point.position;
+        int ordinal = 0;
 
         if (prefab.TryGetComponent(out FlyingNav flight))
         {
             if (point.TryGetComponent(out SewerSpawnHatch hatch))
                 pos = flight.PositionAbove(hatch.FlightExit);
         }
-        else if (prefab.GetComponent<NavMeshAgent>() != null &&
-                 NavMesh.SamplePosition(pos, out NavMeshHit hit, 2f, NavMesh.AllAreas))
-            pos = hit.position;
+        else if (prefab.TryGetComponent(out NavMeshAgent template))
+        {
+            ordinal = groundSpawnOrdinal++;
+            var filter = new NavMeshQueryFilter { agentTypeID = template.agentTypeID, areaMask = template.areaMask };
+            if (NavMesh.SamplePosition(pos, out NavMeshHit hit, 2f, filter))
+            {
+                Vector3 forward = groundApproach != null && groundApproach.Length > 1 &&
+                    groundApproach[0] != null && groundApproach[1] != null
+                    ? groundApproach[1].position - groundApproach[0].position : point.forward;
+                forward.y = 0f;
+                Vector3 side = Vector3.Cross(Vector3.up, forward.normalized);
+                pos = DefaultNav.SampleLane(hit.position, side * (0.65f * DefaultNav.LaneOffset(ordinal)), filter);
+            }
+        }
 
         var pool = GetOrCreatePool(prefab);
         var mob  = pool.Get(pos, point.rotation);
-        if (mob.NavigationModifier is DefaultNav ground)
-            ground.SetApproachRoute(groundApproach);
+        if (mob.NavigationModifier is DefaultNav ground && mob.Agent != null)
+        {
+            ground.SetApproachRoute(groundApproach, ordinal);
+            mob.Agent.avoidancePriority = (mob.ProvidesCover ? 44 : 48) + ordinal % 11;
+        }
         mob.ConfigureDifficulty(prefab.GetComponent<MobHealth>().MaxHealth * enemyHealthMultiplier,
             enemyDamageMultiplier, enemySpeedMultiplier);
 

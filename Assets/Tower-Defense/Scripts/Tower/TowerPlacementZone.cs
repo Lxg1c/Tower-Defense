@@ -10,7 +10,7 @@ using UnityEngine.Events;
 ///   - Fills → opens the scene-wide TowerSelectionModal with this zone's options.
 ///   - Player leaves zone → modal closes, progress resets.
 ///   - Player picks a tower in the modal → cost deducted, tower built, zone hides.
-///   - During Combat phase the zone disappears entirely (visualRoot off, collider gated).
+///   - A built wall's marker opens gate controls in preparation and combat.
 /// </summary>
 [DisallowMultipleComponent]
 public class TowerPlacementZone : MonoBehaviour
@@ -85,6 +85,9 @@ public class TowerPlacementZone : MonoBehaviour
     private LineRenderer worldProgressFill;
     private BuildingSlot slot;
     private BuildingUpgradeFeedback currentUpgradeFeedback;
+    private WallGate builtGate;
+    private bool gateControlsDismissed;
+    private PlayerHealth gateUpgradePlayer;
     private LevelSetup levelSetup;
     private bool IsFirstLocation => (levelSetup ??= FindFirstObjectByType<LevelSetup>()) != null &&
         levelSetup.IsFirstLocation;
@@ -98,6 +101,9 @@ public class TowerPlacementZone : MonoBehaviour
         (requiredBuiltZone != this && requiredBuiltZone.IsBuilt);
     private bool CanInteractNow => PrerequisiteBuilt &&
         Slot.CanInteract(IsBuildPhase, GetTownHallLevel());
+    private bool MarkerAvailable => builtGate == null ? CanInteractNow :
+        builtGate.Health.IsAlive && (WaveSpawner.Instance == null ||
+            WaveSpawner.Instance.CurrentPhase is WaveSpawner.Phase.Build or WaveSpawner.Phase.Combat);
     private int BuildingLevel => BuiltBase != null ? BuiltBase.TownHallLevel : (BuiltTower?.CurrentLevel ?? 0) + 1;
 
     public int GetOptionCost(TowerOption option) => Slot.GetCost(option);
@@ -158,6 +164,7 @@ public class TowerPlacementZone : MonoBehaviour
         CancelProgress();
         if (worldIcon != null) worldIcon.enabled = false;
         wasPlayerInZone = false;
+        gateControlsDismissed = false;
     }
 
     private void OnEnable()
@@ -172,8 +179,7 @@ public class TowerPlacementZone : MonoBehaviour
     }
     private void OnCombatPhase(int idx, int total, int reward)
     {
-        CloseModal();
-        SetVisualActive(false);
+        SyncWithPhase();
     }
 
     private void OnTownHallChanged()
@@ -183,9 +189,11 @@ public class TowerPlacementZone : MonoBehaviour
 
     private void SyncWithPhase()
     {
-        bool available = CanInteractNow;
-        if (!available) CloseModal();
-        SetVisualActive(available);
+        var modal = TowerSelectionModal.Instance;
+        if (MarkerAvailable && builtGate != null && modal != null && modal.Owner == this && modal.IsGateControls)
+            OpenGateControls();
+        else if (!CanInteractNow) CloseModal();
+        SetVisualActive(MarkerAvailable);
     }
 
     public bool IsUnlocked()
@@ -205,11 +213,12 @@ public class TowerPlacementZone : MonoBehaviour
 
     private void Update()
     {
-        if (!CanInteractNow)
+        if (!MarkerAvailable)
         {
             CloseModal();
             SetVisualActive(false);
             wasPlayerInZone = false;
+            gateControlsDismissed = false;
             return;
         }
 
@@ -218,6 +227,11 @@ public class TowerPlacementZone : MonoBehaviour
             SetVisualActive(true);
 
         DetectPlayer();
+        if (builtGate != null && modalOpenedByMe && TowerSelectionModal.Instance?.Owner != this)
+        {
+            CloseModal();
+            CancelProgress();
+        }
 
         if (!playerInZone)
         {
@@ -226,6 +240,7 @@ public class TowerPlacementZone : MonoBehaviour
                 CancelProgress();
 
             wasPlayerInZone = false;
+            gateControlsDismissed = false;
             currentColor = idleColor;
             return;
         }
@@ -240,15 +255,18 @@ public class TowerPlacementZone : MonoBehaviour
             return;
         }
 
+        if (builtGate != null && gateControlsDismissed) return;
+
         currentColor = highlightColor;
-        enterTimer  += Time.deltaTime;
+        enterTimer = Mathf.Min(enterDelay, enterTimer + Time.deltaTime);
         UpdateWorldProgress();
 
         if (enterTimer >= enterDelay)
         {
             // A shared menu belongs to one zone until its interaction ends.
             if (TowerSelectionModal.Instance != null && TowerSelectionModal.Instance.IsOpen) return;
-            if (IsBuilt) OpenBuiltObjectModal();
+            if (builtGate != null) OpenGateControls();
+            else if (IsBuilt) OpenBuiltObjectModal();
             else         OpenModal();
         }
     }
@@ -260,9 +278,11 @@ public class TowerPlacementZone : MonoBehaviour
         foreach (Collider c in hits)
         {
             var w = c.GetComponentInParent<PlayerWallet>();
-            if (w != null && w.GetComponentInParent<PlayerHealth>() is { IsGhost: true })
-                continue;
-            if (w != null) { foundWallet = w; break; }
+            if (w == null) continue;
+            var player = w.GetComponentInParent<PlayerHealth>();
+            if (player is { IsGhost: true } || (builtGate != null && !builtGate.IsInInteractionRange(player))) continue;
+            foundWallet = w;
+            break;
         }
 
         wallet = foundWallet;
@@ -306,6 +326,41 @@ public class TowerPlacementZone : MonoBehaviour
                 TowerSelectionModal.Instance.Close();
         }
         modalOpenedByMe = false;
+        gateUpgradePlayer = null;
+    }
+
+    private void OpenGateControls()
+    {
+        DetectPlayer();
+        var modal = TowerSelectionModal.Instance;
+        if (!playerInZone || !MarkerAvailable || modal == null)
+        {
+            CloseModal();
+            return;
+        }
+        modal.OpenGateControls(this, builtGate, wallet.GetComponentInParent<PlayerHealth>());
+        modalOpenedByMe = true;
+        gateControlsDismissed = true;
+    }
+
+    internal bool TrySetGateMode(WallGate gate, PlayerHealth player, WallGate.GateMode mode)
+    {
+        DetectPlayer();
+        return isActiveAndEnabled && playerInZone && gate == builtGate && gate.TrySetMode(player, mode);
+    }
+
+    internal bool CanUpgradeGate(WallGate gate, PlayerHealth player) =>
+        isActiveAndEnabled && CanInteractNow && gate.gameObject == Slot.BuiltObject &&
+        gate.IsInInteractionRange(player) && BuiltTower != null &&
+        BuiltTower.NextLevelData != null && BuiltTower.IsNextLevelUnlocked;
+
+    internal void OpenGateUpgrade(WallGate gate, PlayerHealth player)
+    {
+        DetectPlayer();
+        if (!playerInZone || !CanUpgradeGate(gate, player)) return;
+        gateUpgradePlayer = player;
+        OpenBuiltObjectModal();
+        if (!modalOpenedByMe) gateUpgradePlayer = null;
     }
 
     private void OpenBuiltObjectModal()
@@ -322,8 +377,12 @@ public class TowerPlacementZone : MonoBehaviour
     }
     private bool TryUpgradeBuilding()
     {
-        DetectPlayer();
-        if (!isActiveAndEnabled || !playerInZone)
+        if (gateUpgradePlayer == null) DetectPlayer();
+        bool inRange = gateUpgradePlayer != null
+            ? Slot.BuiltObject != null && Slot.BuiltObject.TryGetComponent(out WallGate gate) &&
+                CanUpgradeGate(gate, gateUpgradePlayer)
+            : playerInZone;
+        if (!isActiveAndEnabled || !inRange)
         {
             CloseModal();
             return false;
@@ -332,6 +391,7 @@ public class TowerPlacementZone : MonoBehaviour
         if (upgraded)
         {
             modalOpenedByMe = false;
+            gateUpgradePlayer = null;
             SyncWithPhase();
             if (upgradeFeedback != null && Slot.BuiltObject != null)
             {
@@ -451,6 +511,13 @@ public class TowerPlacementZone : MonoBehaviour
         GraphicsMaterialProfiles.Apply(building);
         if (allowedType == BuildSlotType.Defense)
             building.GetComponentInChildren<TowerHealth>()?.SetRestorationProjection(constructionProjection);
+        if (allowedType == BuildSlotType.Wall && building.TryGetComponent(out WallGate gate))
+        {
+            builtGate = gate;
+            gate.SetRestorationProjection(constructionProjection);
+            gateControlsDismissed = true;
+            CancelProgress();
+        }
         PlayBuildingSpawnAnimation(building);
         PlayConstructionSound(building.transform);
         SyncWithPhase();

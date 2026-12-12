@@ -272,6 +272,47 @@ MonoBehaviour:
   menu: {fileID: 1631001647}
   screens: {fileID: 1631001652}
   guideLoadout: {fileID: 11400000, guid: bb90f16cf9711994e82a9f0eb2fc4685, type: 2}
+  guideUnits:
+  - title: guide-enemy-spider
+    description: guide-enemy-spider-text
+    category: guide-enemies
+    role: guide-role-melee
+    preview: {fileID: 21300000, guid: cda0ff194c608dd4091459ceb1cc59db, type: 3}
+  - title: guide-enemy-destroyer
+    description: guide-enemy-destroyer-text
+    category: guide-enemies
+    role: guide-role-vanguard
+    preview: {fileID: 21300000, guid: 6a270f06e32f6c94388e08db5c2135eb, type: 3}
+  - title: guide-enemy-shooter
+    description: guide-enemy-shooter-text
+    category: guide-enemies
+    role: guide-role-ranged
+    preview: {fileID: 21300000, guid: 0d9d1ac3a31ba22449806ed21e8cad6b, type: 3}
+  - title: guide-enemy-bat
+    description: guide-enemy-bat-text
+    category: guide-enemies
+    role: guide-role-flying
+    preview: {fileID: 21300000, guid: 7f072425c8f905d4281b7b389154cea0, type: 3}
+  - title: guide-ally-melee
+    description: guide-ally-melee-text
+    category: guide-allies
+    role: guide-role-melee
+    preview: {fileID: 21300000, guid: 6c563ced6fddc56468739c2ee57c0186, type: 3}
+  - title: guide-ally-ranged
+    description: guide-ally-ranged-text
+    category: guide-allies
+    role: guide-role-ranged
+    preview: {fileID: 21300000, guid: 6c563ced6fddc56468739c2ee57c0186, type: 3}
+  - title: guide-player
+    description: guide-player-text
+    category: guide-equipment
+    role: guide-role-player
+    preview: {fileID: 21300000, guid: 252472d444c439140b7139e7836a85ac, type: 3}
+  - title: guide-trap
+    description: guide-trap-text
+    category: guide-equipment
+    role: guide-role-trap
+    preview: {fileID: 21300000, guid: f804962d15fce2d418041074edffe2ca, type: 3}
   loadingScreen: {fileID: 9197481963319205126, guid: ef26845d9502918478df957928c3e07c, type: 3}
   editorPreview: 0
 --- !u!114 &728504445

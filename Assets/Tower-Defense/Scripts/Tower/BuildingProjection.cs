@@ -35,11 +35,16 @@ public sealed class BuildingProjection : MonoBehaviour
 
     internal void PlayAlly(Material template) => StartProjection(template, 0.62f, false);
 
-    private void StartProjection(Material template, float seconds, bool expandFromGate)
+    internal void PlayGate(Material template, Renderer left, Renderer right) =>
+        StartProjection(template, 1.25f, false, new[] { left, right });
+
+    private void StartProjection(Material template, float seconds, bool expandFromGate, Renderer[] scope = null)
     {
+        RestoreModel();
+        elapsed = 0f;
         duration = seconds;
         outwardReveal = expandFromGate;
-        Bounds volume = FindProjectionVolume(template);
+        Bounds volume = FindProjectionVolume(template, scope ?? GetComponentsInChildren<Renderer>());
         if (models.Count == 0)
         {
             Destroy(this);
@@ -61,11 +66,11 @@ public sealed class BuildingProjection : MonoBehaviour
         SetProgress(0f);
     }
 
-    private Bounds FindProjectionVolume(Material template)
+    private Bounds FindProjectionVolume(Material template, Renderer[] renderers)
     {
         Bounds volume = default;
         bool hasGeometry = false;
-        foreach (Renderer renderer in GetComponentsInChildren<Renderer>())
+        foreach (Renderer renderer in renderers)
         {
             if (!renderer.enabled || renderer.forceRenderingOff ||
                 renderer is not MeshRenderer && renderer is not SkinnedMeshRenderer)

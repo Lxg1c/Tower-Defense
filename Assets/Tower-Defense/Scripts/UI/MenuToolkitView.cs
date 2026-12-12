@@ -15,6 +15,7 @@ public sealed class MenuToolkitView : MonoBehaviour
     [SerializeField] private MainMenuScreens screens;
 
     [SerializeField] private TowerLoadout guideLoadout;
+    [SerializeField] private BuildingGuide.Unit[] guideUnits = Array.Empty<BuildingGuide.Unit>();
     [SerializeField] private VisualTreeAsset loadingScreen;
 
     private enum PreviewPage { Campaign, Equipment, Settings, Talents, BuildingGuide, TestRun }
@@ -27,7 +28,7 @@ public sealed class MenuToolkitView : MonoBehaviour
     private Button[] rightWeaponPreviews;
     private Button upgradeSkill;
     private VisualElement guidePage;
-    private string selectedGuideBuilding = "Ratusha";
+    private string selectedGuideEntry = "Ratusha";
     private int selectedSkill;
     private int previewArmor;
     private int previewLeftWeapon;
@@ -948,53 +949,85 @@ public sealed class MenuToolkitView : MonoBehaviour
         root.Q("guideNewBadge").EnableInClassList("is-hidden", !pulseNew);
 
         var entries = root.Q<ScrollView>("guideEntries");
+        Vector2 scroll = entries.scrollOffset;
         entries.Clear();
-        if (guideLoadout == null || guideLoadout.options == null) return;
         bool pulseAvailable = preview || BuildingGuide.PulseDiscovered;
-        foreach (string name in new[] { "Ratusha", "Mine", "Cannon Turret", "Pulse" })
+        if (guideLoadout?.options != null)
         {
-            if (name == "Pulse" && !pulseAvailable) continue;
-            var option = Array.Find(guideLoadout.options, item => item != null && item.displayName == name);
-            if (option == null) continue;
+            AddSection(LocalizationKeys.GuideBuildings);
+            foreach (var option in guideLoadout.options.Where(option => option?.prefab != null).OrderBy(option => option.slotType))
+            {
+                string name = option.displayName;
+                if (name == "Pulse" && !pulseAvailable) continue;
+                string description = name switch
+                {
+                    "Ratusha" => GameLocalization.Text(LocalizationKeys.GuideCoreText),
+                    "Mine" => GameLocalization.Text(LocalizationKeys.GuideMineText),
+                    "Cannon Turret" => GameLocalization.Text(LocalizationKeys.GuideCannonText),
+                    _ => GameplayToolkitView.GetBuildingDescription(option)
+                };
+                AddEntry(name, GameplayToolkitView.GetBuildingName(option), GuideRole(name), description,
+                    option.buildPreview != null ? option.buildPreview : option.icon, option, name == "Pulse" && pulseNew);
+            }
+        }
+        foreach (var group in guideUnits.Where(unit => unit != null).GroupBy(unit => unit.category))
+        {
+            AddSection(group.Key);
+            foreach (var unit in group)
+                AddEntry(unit.title, GameLocalization.Text(unit.title), GameLocalization.Text(unit.role),
+                    GameLocalization.Text(unit.description), unit.preview, null, false);
+        }
+        entries.scrollOffset = scroll;
+
+        void AddSection(string title)
+        {
+            var heading = new Label(GameLocalization.Text(title)) { pickingMode = PickingMode.Ignore };
+            heading.AddToClassList("guide-section-title");
+            entries.Add(heading);
+        }
+
+        void AddEntry(string id, string name, string roleText, string description, Sprite sprite,
+            TowerOption option, bool isNew)
+        {
             var row = new Button(() =>
             {
-                selectedGuideBuilding = name;
-                if (!preview && name == "Pulse") BuildingGuide.ReadPulse();
+                selectedGuideEntry = id;
+                if (!preview && id == "Pulse") BuildingGuide.ReadPulse();
                 RefreshGuide();
-                entries.Q<Button>(name)?.Focus();
-            }) { name = name, tooltip = GetBuildingName(option) };
+                entries.Q<Button>(id)?.Focus();
+            }) { name = id, tooltip = name };
             row.AddToClassList("guide-entry");
-            row.EnableInClassList("is-selected", name == selectedGuideBuilding);
-            var icon = new Image { sprite = option.icon, pickingMode = PickingMode.Ignore };
+            row.EnableInClassList("is-selected", id == selectedGuideEntry);
+            var icon = new Image { sprite = sprite, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
             icon.AddToClassList("guide-entry-icon");
             row.Add(icon);
             var labels = new VisualElement { pickingMode = PickingMode.Ignore };
             labels.AddToClassList("guide-entry-labels");
-            var title = new Label(GetBuildingName(option)) { pickingMode = PickingMode.Ignore };
+            var title = new Label(name) { pickingMode = PickingMode.Ignore };
             title.AddToClassList("guide-entry-title");
             labels.Add(title);
-            var role = new Label(GuideRole(name)) { pickingMode = PickingMode.Ignore };
+            var role = new Label(roleText) { pickingMode = PickingMode.Ignore };
             role.AddToClassList("guide-role");
             labels.Add(role);
             row.Add(labels);
-            if (name == "Pulse" && pulseNew)
+            if (isNew)
             {
                 var badge = new Label(GameLocalization.Text(LocalizationKeys.GuideNew)) { pickingMode = PickingMode.Ignore };
                 badge.AddToClassList("guide-badge");
                 row.Add(badge);
             }
             entries.Add(row);
-            if (name != selectedGuideBuilding) continue;
-            root.Q<Label>("guideTitle").text = GetBuildingName(option);
-            root.Q<Image>("guideArt").sprite = option.icon;
-            root.Q<Label>("guideRole").text = GuideRole(name);
-            root.Q<Label>("guideDescription").text = name switch
-            {
-                "Ratusha" => GameLocalization.Text(LocalizationKeys.GuideCoreText),
-                "Mine" => GameLocalization.Text(LocalizationKeys.GuideMineText),
-                "Cannon Turret" => GameLocalization.Text(LocalizationKeys.GuideCannonText),
-                _ => GameplayToolkitView.GetBuildingDescription(option)
-            };
+            if (id != selectedGuideEntry) return;
+
+            root.Q<Label>("guideTitle").text = name;
+            var art = root.Q<Image>("guideArt");
+            art.sprite = sprite;
+            art.scaleMode = ScaleMode.ScaleToFit;
+            root.Q<Label>("guideRole").text = roleText;
+            root.Q<Label>("guideDescription").text = description;
+            root.Q("guideCostRow").EnableInClassList("is-hidden", option == null);
+            root.Q("guideRequirementRow").EnableInClassList("is-hidden", option == null);
+            if (option == null) return;
             root.Q<Label>("guideCost").text = option.cost.ToString();
             root.Q<Label>("guideRequirement").text = option.requiredTownHallLevel switch
             {
@@ -1005,15 +1038,16 @@ public sealed class MenuToolkitView : MonoBehaviour
         }
     }
 
-    private static string GetBuildingName(TowerOption option) => GameplayToolkitView.GetBuildingName(option);
-
-    private static string GuideRole(string name) => name switch
+    private static string GuideRole(string name) => GameLocalization.Text(name switch
     {
-        "Ratusha" => GameLocalization.Text(LocalizationKeys.GuideRoleCore),
-        "Mine" => GameLocalization.Text(LocalizationKeys.GuideRoleMine),
-        "Cannon Turret" => GameLocalization.Text(LocalizationKeys.GuideRoleCannon),
-        _ => GameLocalization.Text(LocalizationKeys.GuideRolePulse)
-    };
+        "Ratusha" => LocalizationKeys.GuideRoleCore,
+        "Mine" => LocalizationKeys.GuideRoleMine,
+        "Pulse" => LocalizationKeys.GuideRolePulse,
+        "Mortar" => LocalizationKeys.GuideRoleMortar,
+        "Wall" => LocalizationKeys.GuideRoleWall,
+        "Barracks / Melee" or "Barracks / Ranged" => LocalizationKeys.GuideRoleBarracks,
+        _ => LocalizationKeys.GuideRoleCannon
+    });
 
     private void Show(VisualElement page)
     {

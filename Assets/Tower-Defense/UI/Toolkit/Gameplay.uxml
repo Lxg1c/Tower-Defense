@@ -82,13 +82,6 @@
           <ui:Label name="ultimateCharge" class="ultimate-charge" picking-mode="Ignore" />
         </ui:Button>
       </ui:VisualElement>
-      <ui:Button name="gateModeButton" text="Ворота" class="screen-button gate-mode-button l10n-gate-controls is-hidden" />
-      <ui:VisualElement name="gateModePanel" class="gate-mode-panel is-hidden">
-        <ui:Label text="Режим ворот" class="gate-mode-title l10n-gate-mode" picking-mode="Ignore" />
-        <ui:Button name="gateAuto" text="Авто" class="screen-button gate-mode-option l10n-gate-mode-auto" />
-        <ui:Button name="gateClosed" text="Закрыть" class="screen-button gate-mode-option l10n-gate-mode-closed" />
-        <ui:Button name="gateOpen" text="Открыть" class="screen-button gate-mode-option l10n-gate-mode-open" />
-      </ui:VisualElement>
     </ui:VisualElement>
     <ui:VisualElement name="desktopActions" class="action-stack is-hidden" picking-mode="Ignore">
       <ui:Button name="desktopRally" class="small-action rally-action">

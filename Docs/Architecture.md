@@ -15,8 +15,12 @@ vendor packages stay in their original folders under `Assets` or `Packages`.
 
 ## Start reading here
 
-Mixed waves spawn vanguard enemies first, ordinary enemies and flying raiders
-next, and ranged ground enemies last. Each entry keeps its authored spawn point.
+Mixed waves spawn vanguard enemies first. Ranged ground enemies join at intervals
+in the second half of the wave. Each entry keeps its authored spawn point and interval.
+Ground enemies fan out at the exit and follow lateral offsets from the street
+waypoints. NavMesh bounds limit those offsets on corners and narrow approaches.
+Ground agents disable automatic braking between street waypoints and restore
+their configured braking when they switch to a combat destination.
 The giant has a minimum lead interval and intercepts ordinary projectiles aimed
 at enemies behind it. Flying raiders select mines first, then nearby towers,
 then the core. Ground enemies can target barracks soldiers through their
@@ -35,6 +39,8 @@ same build-target check as the desktop HUD to activate this visual layer.
 The outer loading bay and power yard have desktop route markings and a service
 enclosure with its own collider and stationary NavMesh carving. Perimeter and
 terrain collision remain authored in the level.
+The two front gate signal boxes match the visible models in the Level scene and
+are included in the baked NavMesh.
 The four `Map bounds` colliders stop the player inside the playable terrain.
 `Outer terrain` extends the paving beyond the playable area at the edges of the
 camera's view. Cinemachine follows the player all the way to those colliders.
@@ -70,13 +76,20 @@ ordinary wall sections joining the side fences.
 The front and side wall meshes face the street with their emissive panels.
 The rear run already faces outward. Gate mounts and collision use the authored orientation.
 `WallGate` moves the leaves, configures the passage colliders and chooses the navigation link.
-Automatic mode uses the Allied Gate area, locked closed removes the link, and locked open
-uses the Walkable area once the leaves clear the passage. The desktop HUD cycles the mode
-with G near the built gate. The mobile HUD offers three direct choices when the hero is
-within reach. The leaves indicate the mode with their existing emissive strips.
-`WallCollision` removes the physical barrier and obstacle on
-death and restores them on wave completion, retaining the gate's selected mode.
-The falling leaves remain decorative so debris cannot obstruct a valid breach.
+Automatic mode uses the Allied Gate area and keeps the leaves closed while ground
+enemies approach from the street. Locked closed removes the link, and locked open
+uses the Walkable area once the leaves clear the passage. The wall placement marker
+opens the construction modal with gate controls after the approach timer, including during
+combat. During preparation it can also show the wall upgrade. The leaves indicate the
+mode with their existing emissive strips.
+`WallCollision` opens only the gateway on death. The rest of the perimeter
+retains its renderers, colliders and NavMesh carving. Wave completion closes the
+breach and retains the gate's selected mode.
+Each leaf tips toward the defended core around its bottom edge, staying aligned with its
+original slot. The gateway collider and NavMesh obstacle are disabled on destruction.
+Ground attackers retarget immediately and skip the street waypoints they already passed.
+The leaves lie for 0.8 seconds and sink over 0.35 seconds.
+Wave-end restoration uses the construction projection on the two gate leaves.
 Each leaf has three authored damage meshes. The first appears when the wall takes
 damage, with additional stages at half and quarter health. Restoring health to
 full clears all damage marks.
@@ -246,7 +259,9 @@ ground enemy. Each blast damages enemies once, with solid cover blocking damage.
 while its `TowerHealth` is alive. The Level 1 perimeter scenery leaves the front
 and rear entrances open. Each purchased `WallGate` opens for R-07 and allied soldiers and
 provides a NavMesh link on the Allied Gate area, excluded by ground enemy
-agents. Ground enemies select player-built walls through their normal targeting rules.
+agents. Ground enemies approaching a closed gate choose the shared wall health
+and approach individual points across its street-facing frontage.
+A gate in the open passage state cannot receive enemy attacks.
 A breached wall disables its collider and obstacle until wave-end repair.
 `BuildingSlot` sorts available choices by cost,
 preserving loadout order for equal prices.
@@ -300,8 +315,8 @@ projects HP into UI Toolkit from scene anchors and owns binding lifetimes.
 `FirstLevelTutorial` stores which first-level hints have appeared. `GameplayToolkitView`
 supplies the current build offer, phase and combat context. The settings screen queues
 a replay in local preferences and the next first-level entry consumes it. The main menu
-builds the guide from `TowerLoadout` and tracks discovery of the Pulse tower independently
-of run state.
+builds the guide from `TowerLoadout` previews and the localized unit entries saved in
+MainMenu. It tracks discovery of the Pulse tower independently of run state.
 
 Enemy combat behaviors report attacks on the core through `MobCore`. The core
 keeps attackers registered between strikes and releases them when they leave
@@ -463,8 +478,10 @@ are painted inside the playable perimeter.
 when the node is destroyed. `YardPowerNetwork` listens for construction and tower
 health state changes. It routes through the saved `LevelGrid` seams, keeps one
 copy of each shared conduit segment, and draws the animated network in one mesh.
-The trunk continues from the final grid seam to the yard's paving edge.
-When a building breaks, only its unshared segments retract. For gun, pulse,
+The trunk ends at a lit junction near the middle of the yard. After power
+reaches the junction, branches run from it to purchased buildings, including
+the gate. Endpoints within a rail's half-width of its axis are aligned with the
+seam to avoid short sideways turns. When a building breaks, only its unshared segments retract. For gun, pulse,
 and mortar turrets, `TowerHealth` plays the destruction prefab, hides the model,
 then shows the existing construction projection when the restored branch
 reaches the turret after the wave.
@@ -473,8 +490,9 @@ next run.
 Ground enemies follow the authored right-angle street waypoints to the base
 entrance. Player aggro and defenders in attack range can interrupt the approach.
 During preparation, `EnemyRoutePreview` validates those same straight legs on
-the NavMesh and projects them as separate strips in a single mesh. Arrows fade
-near the turns.
+the NavMesh and projects them as separate strips in a single mesh. The visual
+projection continues to the authored entrance threshold, including when a closed
+gate blocks navigation. Arrows fade near the turns.
 
 The seeded-wave prototype and inline scene waves have been removed. WaveSpawner
 holds only a runtime copy of the selected level's waves. Missing level setup

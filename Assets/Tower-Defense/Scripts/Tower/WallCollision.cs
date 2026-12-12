@@ -1,7 +1,7 @@
 using UnityEngine;
 using UnityEngine.AI;
 
-/// <summary>Opens the path when a wall is destroyed and closes it on wave-end revival.</summary>
+/// <summary>Opens a breach on destruction and closes it on wave-end revival.</summary>
 [DisallowMultipleComponent]
 [RequireComponent(typeof(TowerHealth), typeof(BoxCollider), typeof(NavMeshObstacle))]
 public sealed class WallCollision : MonoBehaviour
@@ -42,6 +42,6 @@ public sealed class WallCollision : MonoBehaviour
         body.enabled = standing;
         obstacle.enabled = standing;
         if (gate != null) gate.SetStanding(standing);
-        if (span != null) span.SetPerimeterStanding(standing);
+        else if (span != null) span.SetPerimeterStanding(standing);
     }
 }

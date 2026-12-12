@@ -18,7 +18,7 @@
       </ui:VisualElement>
       <ui:VisualElement name="homePage" class="campaign-page" picking-mode="Ignore">
         <ui:VisualElement class="campaign-header-rule" picking-mode="Ignore" />
-        <ui:Button name="guideButton" class="campaign-action campaign-top-action campaign-guide l10n-tip-guide" tooltip="Справочник построек">
+        <ui:Button name="guideButton" class="campaign-action campaign-top-action campaign-guide l10n-tip-guide" tooltip="Справочник игры">
           <ui:VisualElement class="campaign-action-disc" picking-mode="Ignore">
             <ui:VisualElement class="campaign-action-icon" picking-mode="Ignore" />
           </ui:VisualElement>
@@ -228,7 +228,7 @@
       <ui:VisualElement name="guidePage" class="menu-page menu-subpage guide-page is-hidden" picking-mode="Ignore">
         <ui:VisualElement class="subpage-heading" picking-mode="Ignore">
           <ui:Button name="guideBack" tooltip="Назад к выбору уровня" class="subpage-back l10n-tip-back-level"><ui:VisualElement class="subpage-back-icon" picking-mode="Ignore" /></ui:Button>
-          <ui:Label text="Справочник построек" class="subpage-title l10n-building-guide" picking-mode="Ignore" />
+          <ui:Label text="Справочник" class="subpage-title l10n-guide" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:VisualElement class="guide-layout" picking-mode="Ignore">
           <ui:ScrollView name="guideEntries" class="subpage-panel guide-entries" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto" />
@@ -239,14 +239,14 @@
               <ui:VisualElement class="guide-detail-copy" picking-mode="Ignore">
                 <ui:Label name="guideRole" class="guide-role guide-detail-role" picking-mode="Ignore" />
                 <ui:Label name="guideDescription" class="guide-description" picking-mode="Ignore" />
-                <ui:VisualElement class="guide-meta guide-meta-first" picking-mode="Ignore">
+                <ui:VisualElement name="guideCostRow" class="guide-meta guide-meta-first" picking-mode="Ignore">
                   <ui:Label text="Цена постройки" class="guide-meta-label l10n-guide-cost" picking-mode="Ignore" />
                   <ui:VisualElement class="guide-credit-row" picking-mode="Ignore">
                     <ui:VisualElement class="campaign-credit-icon guide-credit-icon" picking-mode="Ignore"><ui:VisualElement class="campaign-credit-center" picking-mode="Ignore" /></ui:VisualElement>
                     <ui:Label name="guideCost" class="guide-meta-value" picking-mode="Ignore" />
                   </ui:VisualElement>
                 </ui:VisualElement>
-                <ui:VisualElement class="guide-meta" picking-mode="Ignore">
+                <ui:VisualElement name="guideRequirementRow" class="guide-meta" picking-mode="Ignore">
                   <ui:Label text="Открытие" class="guide-meta-label l10n-guide-unlock" picking-mode="Ignore" />
                   <ui:Label name="guideRequirement" class="guide-meta-value" picking-mode="Ignore" />
                 </ui:VisualElement>

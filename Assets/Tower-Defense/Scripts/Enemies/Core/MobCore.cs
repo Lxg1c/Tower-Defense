@@ -56,6 +56,7 @@ public class MobCore : MonoBehaviour
 
     private float refreshTimer;
     private Collider currentTargetCollider;
+    private WallGate currentTargetGate;
     private Base attackedCore;
     private PlayerHealth nearbyPlayer;
 
@@ -67,6 +68,8 @@ public class MobCore : MonoBehaviour
     public Vector3 GetTargetPoint(Damageable target)
     {
         if (target == null) return transform.position;
+        if (target == CurrentTarget && currentTargetGate != null && currentTargetGate.CanBreachFrom(this))
+            return currentTargetGate.GetBreachPoint(transform.position);
         if (currentTargetCollider != null && target == CurrentTarget)
             return currentTargetCollider.ClosestPoint(transform.position);
 
@@ -126,6 +129,8 @@ public class MobCore : MonoBehaviour
         // Force an immediate refresh on spawn.
         refreshTimer = 0f;
         CurrentTarget = null;
+        currentTargetCollider = null;
+        currentTargetGate = null;
     }
 
     private void OnDisable()
@@ -139,14 +144,15 @@ public class MobCore : MonoBehaviour
     {
         // Throttled target + destination refresh
         refreshTimer -= Time.deltaTime;
-        if (refreshTimer <= 0f)
+        if (refreshTimer <= 0f || (currentTargetGate != null && !currentTargetGate.Health.IsAlive))
         {
             refreshTimer = refreshInterval;
             RefreshTarget();
         }
 
         // Per-frame combat tick (behavior handles cooldowns internally)
-        if (Health.IsAlive && CurrentTarget != null && CurrentTarget.IsAlive && CombatBehavior != null)
+        if (Health.IsAlive && CurrentTarget != null && CurrentTarget.IsAlive && CombatBehavior != null &&
+            (currentTargetGate == null || currentTargetGate.CanBeAttacked))
         {
             Vector3 targetPoint = GetTargetPoint(CurrentTarget);
             float dist = Vector3.Distance(transform.position, targetPoint);
@@ -181,6 +187,14 @@ public class MobCore : MonoBehaviour
             nearbyPlayer = FindFirstObjectByType<PlayerHealth>();
         Damageable newTarget = IsPlayerInAggroRange(nearbyPlayer)
             ? nearbyPlayer : TargetSelector.GetTarget(this);
+        if (NavigationModifier is DefaultNav)
+        {
+            var gate = WallGate.FindEnemyBreach(this, newTarget);
+            if (gate != null) newTarget = gate.Health;
+            else if ((newTarget == null && ProvidesCover) ||
+                     (newTarget != null && newTarget.TryGetComponent(out WallGate wall) && !wall.CanBeAttacked))
+                newTarget = Base.Instance;
+        }
 
         // Drop dead targets
         if (newTarget != null && !newTarget.IsAlive)
@@ -191,6 +205,7 @@ public class MobCore : MonoBehaviour
             SetAttackedCore(null);
             CurrentTarget = newTarget;
             currentTargetCollider = newTarget != null ? newTarget.GetComponentInChildren<Collider>() : null;
+            currentTargetGate = newTarget != null ? newTarget.GetComponent<WallGate>() : null;
             CombatBehavior?.OnTargetChanged(this, newTarget);
         }
 

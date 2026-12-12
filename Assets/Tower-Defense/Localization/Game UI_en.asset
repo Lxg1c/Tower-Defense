@@ -1093,15 +1093,141 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 9691690968276993
-    m_Localized: Auto
+    m_Localized: Automatic
     m_Metadata:
       m_Items: []
   - m_Id: 9691690968276994
-    m_Localized: Lock closed
+    m_Localized: Always closed
     m_Metadata:
       m_Items: []
   - m_Id: 9691690968276995
-    m_Localized: Hold open
+    m_Localized: Always open
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690383454208
+    m_Localized: Buildings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174464
+    m_Localized: Enemies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174465
+    m_Localized: Allies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174466
+    m_Localized: Player and equipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174467
+    m_Localized: Melee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174468
+    m_Localized: Ranged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174469
+    m_Localized: Vanguard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174470
+    m_Localized: Flying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174471
+    m_Localized: Player robot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174472
+    m_Localized: Trap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174473
+    m_Localized: Fortification
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174474
+    m_Localized: Indirect fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174475
+    m_Localized: Reinforcements
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174476
+    m_Localized: Game guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174477
+    m_Localized: Spider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174478
+    m_Localized: A fast ground robot. Groups of spiders overwhelm defenses at close
+      range.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174479
+    m_Localized: Crusher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174480
+    m_Localized: A heavy robot that leads the wave, absorbs fire, and covers the
+      units behind it.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174481
+    m_Localized: Shooter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174482
+    m_Localized: A ground robot that fires from range and advances behind melee units.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174483
+    m_Localized: Flyer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174484
+    m_Localized: Flies directly to its target. It prioritizes mines and attacks buildings.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174485
+    m_Localized: Melee soldier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174486
+    m_Localized: Deploys from melee barracks. Intercepts robots at close range and
+      follows player orders.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174487
+    m_Localized: Ranged soldier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174488
+    m_Localized: Deploys from ranged barracks. Fires from a distance and follows
+      player orders.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563072
+    m_Localized: R-07 Spark
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563073
+    m_Localized: The player robot. Builds defenses between waves and protects the
+      core with automatic fire and a charged shot.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563074
+    m_Localized: Mine trap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563075
+    m_Localized: Placed during preparation, it triggers on a ground enemy. You can
+      pick up an unused mine.
     m_Metadata:
       m_Items: []
   references:

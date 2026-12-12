@@ -485,6 +485,8 @@
 .guide-layout { flex-direction: row; flex-grow: 1; min-height: 0; }
 .guide-entries { width: 40%; margin-right: 2%; padding: 19px; }
 .guide-details { width: 58%; padding: 24px; }
+.guide-entries, .guide-details { min-height: 0; overflow: hidden; }
+.guide-section-title { flex-shrink: 0; margin: 4px 0 9px; color: #82ece4; font-size: 15px; -unity-font-style: bold; }
 .guide-entry {
   flex-direction: row; align-items: center; height: 74px; flex-shrink: 0;
   padding: 7px 10px; margin: 0 0 9px; background-color: #0c1e2b;

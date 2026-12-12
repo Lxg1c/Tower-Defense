@@ -66,7 +66,7 @@ Shader "Tower Defense/Enemy Route Preview"
                               smoothstep(0.44, 0.65, arrowClearance);
                 float guide = spine * lerp(0.28, 0.06, 1.0 - smoothstep(0.16, 0.52, abs(pulse)));
                 float envelope = smoothstep(0.25, 2.2, metres) *
-                                 smoothstep(0.12, 2.0, _RouteLength - metres);
+                                 smoothstep(0.0, 0.3, _RouteLength - metres);
 
                 half alpha = max(max(guide, arrow * 0.94), halo * 0.10) *
                              envelope * _Tint.a * _RouteOpacity;

@@ -9,6 +9,7 @@ public sealed class EnemyRoutePreview : MonoBehaviour
     [SerializeField] private WaveSpawner spawner;
     [SerializeField] private Transform spawnPoint;
     [SerializeField] private Transform streetExit;
+    [SerializeField] private Transform entranceThreshold;
     [SerializeField] private MeshCollider streetSurface;
     [SerializeField, Min(0.01f)] private float routeWidth = 0.54f;
 
@@ -36,7 +37,7 @@ public sealed class EnemyRoutePreview : MonoBehaviour
     {
         projection = GetComponent<MeshRenderer>();
         projection.enabled = false;
-        if (spawner == null || spawnPoint == null || streetExit == null ||
+        if (spawner == null || spawnPoint == null || streetExit == null || entranceThreshold == null ||
             streetSurface == null || projection.sharedMaterial == null)
         {
             Debug.LogError("[EnemyRoutePreview] Assign the spawner, route anchors and street surface.", this);
@@ -114,6 +115,18 @@ public sealed class EnemyRoutePreview : MonoBehaviour
         if (waypoints != null)
             foreach (Transform waypoint in waypoints)
                 if (!AppendLeg(waypoint, filter)) return false;
+
+        // The last stretch leads to the threshold even when a built gate carves the NavMesh there.
+        Vector3 end = entranceThreshold.position;
+        Vector3 extension = Vector3.ProjectOnPlane(end - displayPath[^1], Vector3.up);
+        if (extension.sqrMagnitude > 0.0001f)
+        {
+            if (displayPath.Count > 1 && Vector3.Dot(extension.normalized,
+                Vector3.ProjectOnPlane(displayPath[^1] - displayPath[^2], Vector3.up).normalized) > 0.9999f)
+                displayPath[^1] = end;
+            else
+                displayPath.Add(end);
+        }
 
         vertices.Clear();
         coordinates.Clear();

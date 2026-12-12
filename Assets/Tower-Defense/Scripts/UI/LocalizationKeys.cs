@@ -58,7 +58,12 @@ internal static class LocalizationKeys
     internal const string GraphicsQualityReport = "graphics-quality-report";
     internal const string GraphicsRenderScaleReport = "graphics-render-scale-report";
     internal const string GraphicsStandard = "graphics-standard";
+    internal const string GateMode = "gate-mode";
+    internal const string GateModeAuto = "gate-mode-auto";
+    internal const string GateModeOpen = "gate-mode-open";
+    internal const string GateModeClosed = "gate-mode-closed";
     internal const string GuideAfterCore = "guide-after-core";
+    internal const string GuideBuildings = "guide-buildings";
     internal const string GuideCannonText = "guide-cannon-text";
     internal const string GuideCoreLevel = "guide-core-level";
     internal const string GuideCoreText = "guide-core-text";
@@ -69,6 +74,9 @@ internal static class LocalizationKeys
     internal const string GuideRoleCore = "guide-role-core";
     internal const string GuideRoleMine = "guide-role-mine";
     internal const string GuideRolePulse = "guide-role-pulse";
+    internal const string GuideRoleMortar = "guide-role-mortar";
+    internal const string GuideRoleWall = "guide-role-wall";
+    internal const string GuideRoleBarracks = "guide-role-barracks";
     internal const string HeavyName = "heavy-name";
     internal const string HintApproachText = "hint-approach-text";
     internal const string HintApproachTitle = "hint-approach-title";

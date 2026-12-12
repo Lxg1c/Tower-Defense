@@ -9,6 +9,10 @@ public sealed class WallGate : MonoBehaviour
 {
     internal const string NavigationArea = "Allied Gate";
     private const float InteractionDistance = 4f;
+    private const float BreachApproachDistance = 11f;
+    private const float BreachFlankWidth = 2f;
+    private const float DebrisHoldTime = 0.8f;
+    private const float DebrisSinkTime = 0.35f;
     internal static readonly int EmissionColor = Shader.PropertyToID("_EmissionColor");
     private static readonly HashSet<WallGate> activeGates = new();
 
@@ -42,11 +46,15 @@ public sealed class WallGate : MonoBehaviour
     [SerializeField] private DamageStage[] damageStages = System.Array.Empty<DamageStage>();
 
     private int friendlyMask;
+    private int enemyMask;
     private int unitMask;
+    private Collider[] enemiesNearEntrance = new Collider[16];
     private NavMeshLinkInstance passageLink;
     private BoxCollider body;
     private BoxCollider leftSide;
     private BoxCollider rightSide;
+    private NavMeshObstacle leftSideObstacle;
+    private NavMeshObstacle rightSideObstacle;
     private MeshRenderer coveredSection;
     private LayerMask closedExclusions;
     private Vector3 leftClosed;
@@ -69,10 +77,14 @@ public sealed class WallGate : MonoBehaviour
     private Renderer rightLight;
     private MaterialPropertyBlock lightProperties;
     private Color automaticLight;
+    private Material restorationProjection;
+
+    internal void SetRestorationProjection(Material projection) => restorationProjection = projection;
 
     internal TowerHealth Health { get; private set; }
     internal GateMode Mode { get; private set; }
     internal bool IsOpenPassageBarrier(Collider collider) => passageOpen && collider == body;
+    internal bool CanBeAttacked => standing && body != null && !passageOpen && Mode != GateMode.LockedOpen;
     internal float OpeningWidthRatio => openingWidthRatio;
     internal bool HasWallSections => mount != null && mount.parent == transform &&
         visual != null && visual.parent == mount && leftDoor != null && rightDoor != null &&
@@ -102,6 +114,7 @@ public sealed class WallGate : MonoBehaviour
         UpdateDamageMarks(lastHealth);
         UpdateModeLights();
         RefreshLink();
+        SetLeavesVisible(standing);
     }
 
     private void RefreshLink()
@@ -143,7 +156,8 @@ public sealed class WallGate : MonoBehaviour
         if (!capturedDoors)
         {
             friendlyMask = LayerMask.GetMask("Player", "Ally");
-            unitMask = friendlyMask | LayerMask.GetMask("Enemy");
+            enemyMask = LayerMask.GetMask("Enemy");
+            unitMask = friendlyMask | enemyMask;
             leftClosed = leftDoor.localPosition;
             rightClosed = rightDoor.localPosition;
             leftRotation = leftDoor.localRotation;
@@ -160,8 +174,9 @@ public sealed class WallGate : MonoBehaviour
         passageWidth = sectionWidth * OpeningWidthRatio;
         float wallMin = body.center.x - body.size.x * 0.5f;
         float wallMax = body.center.x + body.size.x * 0.5f;
-        ConfigureSide(ref leftSide, wallMin, passageCenter - passageWidth * 0.5f);
-        ConfigureSide(ref rightSide, passageCenter + passageWidth * 0.5f, wallMax);
+        ConfigureSide(ref leftSide, ref leftSideObstacle, wallMin, passageCenter - passageWidth * 0.5f);
+        ConfigureSide(ref rightSide, ref rightSideObstacle, passageCenter + passageWidth * 0.5f, wallMax);
+        SyncSides();
 
         visual.gameObject.SetActive(true);
         coveredSection = section.GetComponent<MeshRenderer>();
@@ -186,13 +201,21 @@ public sealed class WallGate : MonoBehaviour
         standing = value;
         if (body == null) return;
         SetPassageOpen(false);
+        SyncSides();
         RefreshLink();
         if (fallRoutine != null) StopCoroutine(fallRoutine);
         if (standing)
         {
             fallRoutine = null;
+            SetLeavesVisible(true);
             progress = 0f;
             SetDoorPositions();
+            if (restorationProjection != null)
+            {
+                if (!TryGetComponent(out BuildingProjection projection))
+                    projection = gameObject.AddComponent<BuildingProjection>();
+                projection.PlayGate(restorationProjection, leftLight, rightLight);
+            }
         }
         else
         {
@@ -214,8 +237,7 @@ public sealed class WallGate : MonoBehaviour
 
     internal bool TrySetMode(PlayerHealth player, GateMode mode)
     {
-        if (!CanInteract(player) || DistanceToPlayerSquared(player) > InteractionDistance * InteractionDistance)
-            return false;
+        if (!IsInInteractionRange(player)) return false;
         if (Mode == mode) return true;
 
         Mode = mode;
@@ -241,9 +263,65 @@ public sealed class WallGate : MonoBehaviour
         return nearby;
     }
 
+    internal static WallGate FindEnemyBreach(MobCore mob, Damageable desiredTarget)
+    {
+        WallGate nearest = null;
+        float distance = float.PositiveInfinity;
+        foreach (var gate in activeGates)
+        {
+            if (!gate.CanBreachFrom(mob)) continue;
+            if (desiredTarget is PlayerHealth player && gate.IsOutside(player.transform.position)) continue;
+            float gap = (mob.transform.position - gate.GetBreachPoint(mob.transform.position)).sqrMagnitude;
+            if (gap >= distance) continue;
+            nearest = gate;
+            distance = gap;
+        }
+        return nearest;
+    }
+
+    internal bool CanBreachFrom(MobCore mob)
+    {
+        if (!isActiveAndEnabled || !CanBeAttacked || !Health.IsTargetable ||
+            mob.gameObject.scene != gameObject.scene || !IsOutside(mob.transform.position)) return false;
+        float range = Mathf.Min(BreachApproachDistance, mob.AwarenessRadius);
+        return (GetBreachPoint(mob.transform.position) - mob.transform.position).sqrMagnitude <= range * range;
+    }
+
+    internal Vector3 GetBreachPoint(Vector3 position)
+    {
+        if (body == null) return transform.position;
+        Vector3 local = transform.InverseTransformPoint(position);
+        Vector3 half = body.size * 0.5f;
+        float halfFrontage = passageWidth * 0.5f + BreachFlankWidth / transform.lossyScale.x;
+        local.x = Mathf.Clamp(local.x, Mathf.Max(body.center.x - half.x, passageCenter - halfFrontage),
+            Mathf.Min(body.center.x + half.x, passageCenter + halfFrontage));
+        local.y = Mathf.Clamp(local.y, body.center.y - half.y, body.center.y + half.y);
+        local.z = body.center.z + half.z * OutsideSign;
+        return transform.TransformPoint(local);
+    }
+
+    internal Vector3 GetBreachDestination(MobCore mob, Vector3 contact) =>
+        contact + transform.forward * (OutsideSign * mob.Agent.radius);
+
+    private bool IsOutside(Vector3 position) =>
+        (transform.InverseTransformPoint(position).z - body.center.z) * OutsideSign > 0f;
+
+    private float OutsideSign
+    {
+        get
+        {
+            var core = Base.Instance;
+            return core != null && core.gameObject.scene == gameObject.scene &&
+                transform.InverseTransformPoint(core.transform.position).z > body.center.z ? -1f : 1f;
+        }
+    }
+
     private bool CanInteract(PlayerHealth player) =>
         isActiveAndEnabled && standing && body != null && Health.IsAlive &&
         player != null && player.IsAlive && !player.IsGhost && player.gameObject.scene == gameObject.scene;
+
+    internal bool IsInInteractionRange(PlayerHealth player) =>
+        CanInteract(player) && DistanceToPlayerSquared(player) <= InteractionDistance * InteractionDistance;
 
     private float DistanceToPlayerSquared(PlayerHealth player)
     {
@@ -285,7 +363,7 @@ public sealed class WallGate : MonoBehaviour
             Vector3 halfSize = new(passageWidth * 0.5f, body.size.y * 0.5f, approachDistance);
             open = Physics.CheckBox(transform.TransformPoint(center),
                 Vector3.Scale(halfSize, transform.lossyScale), transform.rotation,
-                friendlyMask, QueryTriggerInteraction.Ignore);
+                friendlyMask, QueryTriggerInteraction.Ignore) && !HasGroundEnemiesNearEntrance(center, halfSize);
         }
 
         float next = Mathf.MoveTowards(progress, open ? 1f : 0f, Time.fixedDeltaTime / openingTime);
@@ -300,12 +378,37 @@ public sealed class WallGate : MonoBehaviour
             RefreshLink();
     }
 
+    private bool HasGroundEnemiesNearEntrance(Vector3 center, Vector3 halfSize)
+    {
+        halfSize.x += BreachFlankWidth / transform.lossyScale.x;
+        halfSize.z += 2f / transform.lossyScale.z;
+        Vector3 position = transform.TransformPoint(center);
+        Vector3 extents = Vector3.Scale(halfSize, transform.lossyScale);
+        int count;
+        while ((count = Physics.OverlapBoxNonAlloc(position, extents, enemiesNearEntrance, transform.rotation,
+                   enemyMask, QueryTriggerInteraction.Ignore)) == enemiesNearEntrance.Length)
+            System.Array.Resize(ref enemiesNearEntrance, enemiesNearEntrance.Length * 2);
+
+        for (int i = 0; i < count; i++)
+        {
+            var collider = enemiesNearEntrance[i];
+            if (collider.GetComponentInParent<MobCore>() is { NavigationModifier: DefaultNav, Health: { IsAlive: true } } mob &&
+                IsOutside(mob.transform.position)) return true;
+        }
+        return false;
+    }
+
     private void OnDisable()
     {
         activeGates.Remove(this);
         if (Health != null) Health.onHealthChanged.RemoveListener(ShowHit);
         if (passageLink.valid) passageLink.Remove();
         SetPassageOpen(false);
+        if (fallRoutine != null)
+        {
+            StopCoroutine(fallRoutine);
+            fallRoutine = null;
+        }
     }
 
     private void ShowHit(float hp)
@@ -347,21 +450,65 @@ public sealed class WallGate : MonoBehaviour
 
     private IEnumerator Fall()
     {
-        Vector3 leftStart = leftDoor.localPosition;
-        Vector3 rightStart = rightDoor.localPosition;
+        var leftStart = new Pose(leftDoor.position, leftDoor.rotation);
+        var rightStart = new Pose(rightDoor.position, rightDoor.rotation);
+        Vector3 inward = Vector3.ProjectOnPlane(-OutsideSign * transform.forward, Vector3.up).normalized;
+        Vector3 tiltAxis = Vector3.Cross(Vector3.up, inward);
+        Vector3 leftPivot = GetFallPivot(leftLight, inward);
+        Vector3 rightPivot = GetFallPivot(rightLight, inward);
+        float ground = transform.TransformPoint(body.center - Vector3.up * (body.size.y * 0.5f)).y;
         float elapsed = 0f;
         while (elapsed < fallDuration)
         {
             elapsed += Time.deltaTime;
             float t = Mathf.Clamp01(elapsed / fallDuration);
             float fall = t * t;
-            Quaternion tilt = Quaternion.AngleAxis(-89f * fall, Vector3.right);
-            Vector3 landing = Vector3.back * (.62f * fall) + Vector3.up * (.09f * fall);
-            leftDoor.SetLocalPositionAndRotation(leftStart + landing + Vector3.left * (.14f * t), tilt * leftRotation);
-            rightDoor.SetLocalPositionAndRotation(rightStart + landing + Vector3.right * (.14f * t), tilt * rightRotation);
+            Quaternion tilt = Quaternion.AngleAxis(90f * fall, tiltAxis);
+            ApplyFall(leftDoor, leftStart, leftPivot, tilt, fall);
+            ApplyFall(rightDoor, rightStart, rightPivot, tilt, fall);
             yield return null;
         }
+        yield return new WaitForSeconds(DebrisHoldTime);
+
+        Vector3 leftLanding = leftDoor.localPosition;
+        Vector3 rightLanding = rightDoor.localPosition;
+        float top = Mathf.Max(leftLight.bounds.max.y, rightLight.bounds.max.y);
+        Vector3 sink = visual.InverseTransformVector(Vector3.down * Mathf.Max(.2f, top - ground + .15f));
+        elapsed = 0f;
+        while (elapsed < DebrisSinkTime)
+        {
+            elapsed += Time.deltaTime;
+            float t = Mathf.SmoothStep(0f, 1f, elapsed / DebrisSinkTime);
+            leftDoor.localPosition = leftLanding + sink * t;
+            rightDoor.localPosition = rightLanding + sink * t;
+            yield return null;
+        }
+        SetLeavesVisible(false);
         fallRoutine = null;
+
+        void ApplyFall(Transform door, Pose start, Vector3 pivot, Quaternion tilt, float progress)
+        {
+            Vector3 settle = Vector3.down * (Mathf.Max(0f, pivot.y - ground) * progress);
+            door.SetPositionAndRotation(pivot + tilt * (start.position - pivot) + settle, tilt * start.rotation);
+        }
+    }
+
+    private void SetLeavesVisible(bool visible)
+    {
+        if (leftDoor != null) leftDoor.gameObject.SetActive(visible);
+        if (rightDoor != null) rightDoor.gameObject.SetActive(visible);
+    }
+
+    private static Vector3 GetFallPivot(Renderer leaf, Vector3 inward)
+    {
+        Transform door = leaf.transform;
+        Bounds local = leaf.localBounds;
+        Vector3 center = door.TransformPoint(local.center);
+        center.y = leaf.bounds.min.y;
+        float halfDepth = Mathf.Abs(Vector3.Dot(inward, door.TransformVector(Vector3.right * local.extents.x))) +
+            Mathf.Abs(Vector3.Dot(inward, door.TransformVector(Vector3.up * local.extents.y))) +
+            Mathf.Abs(Vector3.Dot(inward, door.TransformVector(Vector3.forward * local.extents.z)));
+        return center + inward * halfDepth;
     }
 
     private void SetPassageOpen(bool value)
@@ -372,18 +519,24 @@ public sealed class WallGate : MonoBehaviour
         passageOpen = value;
         passageMask = mask;
         body.excludeLayers = closedExclusions.value | mask;
-        SetSideEnabled(leftSide, value);
-        SetSideEnabled(rightSide, value);
+        SyncSides();
     }
 
-    private void SetSideEnabled(BoxCollider side, bool open)
+    private void SyncSides()
+    {
+        SyncSide(leftSide, leftSideObstacle);
+        SyncSide(rightSide, rightSideObstacle);
+    }
+
+    private void SyncSide(BoxCollider side, NavMeshObstacle obstacle)
     {
         if (side == null) return;
-        side.excludeLayers = ~passageMask | closedExclusions.value;
-        side.enabled = open && side.size.x > 0.001f;
+        side.excludeLayers = standing ? ~passageMask | closedExclusions.value : closedExclusions.value;
+        side.enabled = (!standing || passageOpen) && side.size.x > 0.001f;
+        if (obstacle != null) obstacle.enabled = !standing && side.enabled;
     }
 
-    private void ConfigureSide(ref BoxCollider side, float min, float max)
+    private void ConfigureSide(ref BoxCollider side, ref NavMeshObstacle obstacle, float min, float max)
     {
         if (side == null)
         {
@@ -398,5 +551,20 @@ public sealed class WallGate : MonoBehaviour
         Vector3 center = body.center;
         center.x = (max + min) * 0.5f;
         side.center = center;
+        if (!Application.isPlaying) return;
+        if (obstacle == null)
+        {
+            var obstacleObject = new GameObject("Wall beside gate (navigation)");
+            obstacleObject.SetActive(false);
+            obstacleObject.transform.SetParent(transform, false);
+            obstacle = obstacleObject.AddComponent<NavMeshObstacle>();
+            obstacle.shape = NavMeshObstacleShape.Box;
+            obstacle.carving = true;
+            obstacle.carveOnlyStationary = false;
+        }
+        obstacle.center = center;
+        obstacle.size = size;
+        obstacle.enabled = false;
+        obstacle.gameObject.SetActive(true);
     }
 }

@@ -8,7 +8,6 @@ public sealed class YardPowerNetwork : MonoBehaviour
     private const float BranchSpeed = 23f;
     private const float RetractionSpeed = 24f;
     private const float RetractionFade = 0.09f;
-    private const float HalfWidth = 0.24f;
     private static readonly int NetworkTime = Shader.PropertyToID("_NetworkTime");
     private static readonly int ConduitGrid = Shader.PropertyToID("_ConduitGrid");
     private static readonly int ConduitGridAxes = Shader.PropertyToID("_ConduitGridAxes");
@@ -35,7 +34,6 @@ public sealed class YardPowerNetwork : MonoBehaviour
     private float sourceTime;
     private float startupDuration;
     private float height;
-    private Bounds floor;
     private float retractionEnds = float.PositiveInfinity;
     private bool needsRebuild;
 
@@ -108,8 +106,7 @@ public sealed class YardPowerNetwork : MonoBehaviour
         source = node;
         sourceTime = Time.time;
         startupDuration = Mathf.Max(0.01f, duration);
-        floor = floorBounds;
-        height = floor.max.y + 0.024f;
+        height = floorBounds.max.y + 0.024f;
         previous.Clear();
         retracting.Clear();
         retractionEnds = float.PositiveInfinity;
@@ -168,28 +165,15 @@ public sealed class YardPowerNetwork : MonoBehaviour
         unpoweredZones.Clear();
 
         var routes = new YardPowerRoutes(grid, source.transform.position, sourceCells, reservations, height);
-        TowerPlacementZone gateOnTrunk = null;
-        foreach (TowerPlacementZone zone in zones)
-        {
-            if (zone != null && zone.BuildingType == BuildSlotType.Wall
-                && zone.TryGetComponent(out LevelGridPlacedZone placement)
-                && placement.WallPerimeterFloor != null
-                && routes.TryEndTrunkAtGate(zone.BuildingPosition, HalfWidth))
-            {
-                gateOnTrunk = zone;
-                break;
-            }
-        }
-        if (gateOnTrunk == null)
-            ExtendTrunkToFloorEdge(routes.Trunk);
         float trunkDistance = 0f;
         for (int i = 1; i < routes.Trunk.Count; i++)
             trunkDistance += Vector3.Distance(routes.Trunk[i - 1], routes.Trunk[i]);
-        AddPath(routes.Trunk, sourceTime, Mathf.Max(1f, trunkDistance / startupDuration));
+        float junctionArrival = AddPath(routes.Trunk, sourceTime, Mathf.Max(1f, trunkDistance / startupDuration));
+        AddTerminal(routes.Junction, junctionArrival, 0.58f);
 
         foreach (TowerPlacementZone zone in zones)
         {
-            if (zone == null || zone == gateOnTrunk || zone.BuildingType == BuildSlotType.TownHall
+            if (zone == null || zone.BuildingType == BuildSlotType.TownHall
                 || zone.BuiltObject == null)
                 continue;
             var health = zone.BuiltObject.GetComponentInChildren<TowerHealth>();
@@ -209,7 +193,7 @@ public sealed class YardPowerNetwork : MonoBehaviour
 
             if (TryConnect(routes, zone, out Vector3 terminal))
             {
-                float arrives = AddPath(branch, Time.time, BranchSpeed);
+                float arrives = AddPath(branch, Mathf.Max(junctionArrival, Time.time), BranchSpeed);
                 AddTerminal(terminal, arrives);
                 if (health != null) health.SetRestorationPowerArrival(arrives);
             }
@@ -231,27 +215,18 @@ public sealed class YardPowerNetwork : MonoBehaviour
         display.enabled = triangles.Count > 0;
     }
 
-    private void ExtendTrunkToFloorEdge(List<Vector3> trunk)
-    {
-        if (trunk.Count < 2) return;
-        Vector3 end = trunk[^1];
-        float gridEnd = grid.Rows * grid.CellSize * 0.5f;
-        if (Mathf.Abs(grid.transform.InverseTransformPoint(end).z) < gridEnd - 0.01f) return;
-
-        Vector3 direction = (end - trunk[^2]).normalized;
-        Vector3 outside = end + direction * floor.size.magnitude;
-        outside.y = floor.center.y;
-        if (!floor.IntersectRay(new Ray(outside, -direction), out float hit)) return;
-        float extension = Vector3.Dot(outside - end, direction) - hit - 0.18f;
-        if (extension > 0.01f) trunk.Add(end + direction * extension);
-    }
-
     private bool TryConnect(YardPowerRoutes routes, TowerPlacementZone zone, out Vector3 terminal)
     {
         RectInt? footprint = zone.TryGetComponent(out LevelGridPlacedZone placement) && placement.SourceGrid == grid
             ? placement.BuildingCells
             : null;
-        return routes.TryConnect(zone.BuildingPosition, footprint, branch, out terminal);
+        Vector3 target = zone.BuildingPosition;
+        if (zone.BuildingType == BuildSlotType.Wall && !footprint.HasValue)
+        {
+            float side = Mathf.Sign(grid.transform.InverseTransformPoint(target).z);
+            target -= side * grid.transform.forward * YardPowerRoutes.RailHalfWidth;
+        }
+        return routes.TryConnect(target, footprint, branch, out terminal);
     }
 
     private void RetractBranch()
@@ -300,16 +275,16 @@ public sealed class YardPowerNetwork : MonoBehaviour
     {
         Vector3 direction = end - start;
         float length = direction.magnitude;
-        Vector3 side = Vector3.Cross(Vector3.up, direction / length) * HalfWidth;
+        Vector3 side = Vector3.Cross(Vector3.up, direction / length) * YardPowerRoutes.RailHalfWidth;
         AddQuad(start - side, start + side, end - side, end + side,
             new Vector4(conduit.begins, length / conduit.speed, distance, length), retraction);
     }
 
-    private void AddTerminal(Vector3 center, float arrives)
+    private void AddTerminal(Vector3 center, float arrives, float radius = 0.37f)
     {
         center.y += 0.003f;
-        Vector3 x = grid.transform.right * 0.37f;
-        Vector3 z = grid.transform.forward * 0.37f;
+        Vector3 x = grid.transform.right * radius;
+        Vector3 z = grid.transform.forward * radius;
         // A negative length identifies the small power indicator at the branch's connection point.
         AddQuad(center - x - z, center + x - z, center - x + z, center + x + z,
             new Vector4(arrives, 0f, 0f, -1f), default);

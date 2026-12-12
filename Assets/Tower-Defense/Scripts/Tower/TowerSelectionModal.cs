@@ -24,10 +24,11 @@ public sealed class TowerSelectionModal : MonoBehaviour
         public string ActionText => GameLocalization.Text(actionText);
         private readonly string actionText;
         public bool Available { get; }
+        public bool Selected { get; }
         private readonly Action activate;
 
         public BuildOffer(TowerOption option, int currentLevel, int? cost, string actionText,
-            bool available, Action activate)
+            bool available, Action activate, bool selected = false)
         {
             Option = option;
             CurrentLevel = currentLevel;
@@ -35,12 +36,14 @@ public sealed class TowerSelectionModal : MonoBehaviour
             this.actionText = actionText;
             Available = available;
             this.activate = activate;
+            Selected = selected;
         }
 
         public void Activate() { if (Available) activate?.Invoke(); }
     }
 
     public bool IsOpen => isOpen;
+    internal bool IsGateControls { get; private set; }
     public int Revision => revision;
     public string Heading => GameLocalization.Text(heading);
     public IReadOnlyList<BuildOffer> ActiveOffers => offers;
@@ -113,6 +116,34 @@ public sealed class TowerSelectionModal : MonoBehaviour
         if (wasOpen) onClosed?.Invoke();
     }
 
+    internal void OpenGateControls(TowerPlacementZone owner, WallGate gate, PlayerHealth player)
+    {
+        ClearEntries();
+        onPick = null;
+        Owner = owner;
+        heading = LocalizationKeys.GateMode;
+        IsGateControls = true;
+        int cardRevision = revision;
+        AddMode(WallGate.GateMode.Automatic, LocalizationKeys.GateModeAuto);
+        AddMode(WallGate.GateMode.LockedOpen, LocalizationKeys.GateModeOpen);
+        AddMode(WallGate.GateMode.LockedClosed, LocalizationKeys.GateModeClosed);
+        if (owner.CanUpgradeGate(gate, player))
+            offers.Add(new BuildOffer(null, 0, null, LocalizationKeys.Upgrade, true, () =>
+            {
+                if (isOpen && revision == cardRevision) owner.OpenGateUpgrade(gate, player);
+            }));
+        isOpen = true;
+        onOpened?.Invoke();
+
+        void AddMode(WallGate.GateMode mode, string label)
+        {
+            offers.Add(new BuildOffer(null, 0, null, label, true, () =>
+            {
+                if (isOpen && revision == cardRevision && owner.TrySetGateMode(gate, player, mode)) Close();
+            }, gate.Mode == mode));
+        }
+    }
+
     private void HandlePick(TowerOption option)
     {
         Action<TowerOption> callback = onPick;
@@ -124,5 +155,6 @@ public sealed class TowerSelectionModal : MonoBehaviour
     {
         revision++;
         offers.Clear();
+        IsGateControls = false;
     }
 }

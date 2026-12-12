@@ -18,6 +18,99 @@ namespace TowerDefense.Tests
 
 #if UNITY_EDITOR
         [UnityTest]
+        public IEnumerator GroundAttackGroupSpreadsAcrossTheSewerExitAndKeepsMoving()
+        {
+            yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
+            level = SceneManager.GetSceneByName("Level");
+            var spawner = WaveSpawner.Instance;
+            var hatch = level.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<SewerSpawnHatch>()).Single();
+            var crusher = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Tower-Defense/Prefabs/Mobs/EnemyDestoyer.prefab").GetComponent<MobCore>();
+            var spider = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Tower-Defense/Prefabs/Mobs/EnemySpider.prefab").GetComponent<MobCore>();
+            var spawn = typeof(WaveSpawner).GetMethod("SpawnOne", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic);
+            foreach (var prefab in new[] { crusher, spider, spider, spider, spider })
+                spawn.Invoke(spawner, new object[] { prefab, hatch.transform });
+
+            var group = spawner.GetComponentsInChildren<MobCore>();
+            Assert.That(group, Has.Length.EqualTo(5));
+            Assert.That(group.All(mob => mob.Agent.isOnNavMesh), Is.True);
+            Vector3 direction = spawner.GroundApproach[1].position - spawner.GroundApproach[0].position;
+            Vector3 side = Vector3.Cross(Vector3.up, direction).normalized;
+            var start = group.Select(mob => mob.transform.position).ToArray();
+            Assert.That(start.Max(position => Vector3.Dot(position, side)) -
+                        start.Min(position => Vector3.Dot(position, side)), Is.GreaterThan(2f));
+
+            yield return new WaitForSeconds(3f);
+
+            for (int i = 0; i < group.Length; i++)
+                Assert.That(Vector3.Distance(group[i].transform.position, start[i]), Is.GreaterThan(2f),
+                    $"Enemy {i} should move beyond the spawn area.");
+        }
+
+        [UnityTest]
+        public IEnumerator NormalFinalWaveReachesTheBaseInAGroup()
+        {
+            var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelDefinition>(
+                "Assets/Tower-Defense/Levels/Level1.asset");
+            RunSelection.SelectTest(definition, "Level", 1, new TestRunSettings(8, 1, 4));
+            yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
+            level = SceneManager.GetSceneByName("Level");
+            yield return null;
+
+            var core = Base.Instance;
+            SceneManager.MoveGameObjectToScene(core.transform.root.gameObject, level);
+            core.SetMaxHealth(10000f);
+            var player = level.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<PlayerHealth>()).Single();
+            player.GetComponentInChildren<Shooter>().SuppressFire = true;
+            player.SetMaxHealth(10000f);
+            var spawner = WaveSpawner.Instance;
+            Vector3 fromEntrance = Vector3.ProjectOnPlane(
+                core.transform.position - spawner.GroundApproach.Last().position, Vector3.up).normalized;
+            player.GetComponent<Rigidbody>().position = core.transform.position + 6f * fromEntrance + Vector3.up * 0.6f;
+            float previousTimeScale = Time.timeScale;
+            try
+            {
+                Time.timeScale = 2f;
+                spawner.StartNextWave();
+                const int groundCount = 59;
+                float deadline = Time.time + 55f;
+                int peakAlive = 0;
+                int peakGroundAtCore = 0;
+                var crossed = new System.Collections.Generic.HashSet<MobCore>();
+                while (Time.time < deadline && (peakAlive < 66 || crossed.Count < groundCount))
+                {
+                    peakAlive = Mathf.Max(peakAlive, spawner.AliveMobCount);
+                    int atCore = spawner.GetComponentsInChildren<MobCore>().Count(mob =>
+                        mob.NavigationModifier is DefaultNav &&
+                        Vector3.ProjectOnPlane(mob.transform.position - core.transform.position, Vector3.up).sqrMagnitude <= 64f);
+                    peakGroundAtCore = Mathf.Max(peakGroundAtCore, atCore);
+                    foreach (MobCore mob in spawner.GetComponentsInChildren<MobCore>())
+                        if (mob.NavigationModifier is DefaultNav &&
+                            Vector3.Dot(mob.transform.position - spawner.GroundApproach.Last().position, fromEntrance) > 5.8f)
+                            crossed.Add(mob);
+                    yield return new WaitForSeconds(0.25f);
+                }
+
+                Debug.Log($"Final wave: {peakAlive} live enemies, {peakGroundAtCore} ground enemies within 8 m of the core.");
+                Assert.That(peakAlive, Is.EqualTo(66));
+                Assert.That(spawner.GetComponentsInChildren<MobCore>().Count(mob =>
+                    mob.Role == MobCore.FormationRole.Vanguard && mob.Health.IsAlive), Is.EqualTo(2));
+                Assert.That(crossed.Count, Is.EqualTo(groundCount), "All ground enemies should reach the courtyard entrance.");
+                Assert.That(peakGroundAtCore, Is.GreaterThanOrEqualTo(8),
+                    $"Core at {core.transform.position}. Route {string.Join(", ", spawner.GroundApproach.Select(point => point.position))}. " +
+                    string.Join("; ", spawner.GetComponentsInChildren<MobCore>().Where(mob => mob.NavigationModifier is DefaultNav)
+                        .OrderBy(mob => (core.transform.position - mob.transform.position).sqrMagnitude).Take(8)
+                        .Select(mob => $"{mob.transform.position} -> {mob.Agent.destination} ({mob.Agent.pathStatus}, {mob.CurrentTarget?.name})")));
+            }
+            finally
+            {
+                Time.timeScale = previousTimeScale;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator CampaignReloadRestoresAuthoredCreditsAfterAZeroCreditTestRun()
         {
             var definition = UnityEditor.AssetDatabase.LoadAssetAtPath<LevelDefinition>(
@@ -54,6 +147,14 @@ namespace TowerDefense.Tests
             int enemyAreas = NavMesh.AllAreas & ~(1 << alliedArea);
             Transform surface = level.GetRootGameObjects().Single(root => root.name == "Surface").transform;
             Bounds driveway = Driveway(surface);
+            Transform courtyard = surface.Find("Courtyard and service road");
+            foreach (var names in new[] { ("Left gate pillar", "West gate signal"), ("Right gate pillar", "East gate signal") })
+            {
+                Bounds collider = courtyard.Find(names.Item1).GetComponent<BoxCollider>().bounds;
+                Bounds model = courtyard.Find(names.Item2).GetComponentInChildren<MeshRenderer>().bounds;
+                Assert.That(Vector3.Distance(collider.center, model.center), Is.LessThan(0.01f));
+                Assert.That(Vector3.Distance(collider.size, model.size), Is.LessThan(0.01f));
+            }
             var hatch = level.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<SewerSpawnHatch>()).Single();
             var spawner = level.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<WaveSpawner>()).Single();
             var path = new NavMeshPath();
@@ -128,18 +229,20 @@ namespace TowerDefense.Tests
             var loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<TowerLoadout>(
                 "Assets/Tower-Defense/Data/Loadouts/TowerLoadout.asset");
             var option = loadout.options.Single(item => item.slotType == BuildSlotType.Wall);
-            var slot = new BuildingSlot(loadout, BuildSlotType.Wall, 2);
             var placement = level.GetRootGameObjects().SelectMany(root => root.GetComponentsInChildren<LevelGridPlacedZone>())
                 .Single(item => item.name == "Front Wall Zone");
-            var zoneData = new UnityEditor.SerializedObject(placement.GetComponent<TowerPlacementZone>());
-            var spawn = (Transform)zoneData.FindProperty("spawnPoint").objectReferenceValue;
+            var zone = placement.GetComponent<TowerPlacementZone>();
+            var player = level.GetRootGameObjects()
+                .SelectMany(root => root.GetComponentsInChildren<PlayerHealth>()).Single();
+            var playerBody = player.GetComponent<Rigidbody>();
+            player.transform.position = playerBody.position = zone.transform.position + Vector3.up * .7f;
+            Physics.SyncTransforms();
             int credits = PlayerWallet.Instance.Coins;
-            Assert.That(slot.TryBuild(option, PlayerWallet.Instance, true, 4, spawn.position, spawn.rotation,
-                out var building), Is.True);
+            typeof(TowerPlacementZone).GetMethod("HandleOptionPicked", System.Reflection.BindingFlags.Instance |
+                System.Reflection.BindingFlags.NonPublic).Invoke(zone, new object[] { option });
             Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(credits - 3));
+            var building = Object.FindFirstObjectByType<WallGate>().gameObject;
             SceneManager.MoveGameObjectToScene(building, level);
-            building.GetComponent<WallSpan>().Configure(placement.BuildingCells.width, placement.SourceGrid.CellSize,
-                placement.WallGateCells, placement.WallPassageWidth, placement.WallPerimeterFloor);
             var enclosingWalls = building.transform.Find("Enclosing walls");
             Assert.That(enclosingWalls, Is.Not.Null);
             var perimeter = enclosingWalls.GetComponentsInChildren<BoxCollider>();
@@ -166,11 +269,29 @@ namespace TowerDefense.Tests
             Assert.That(perimeterBounds.Max(bounds => bounds.max.x), Is.EqualTo(baseFloor.max.x).Within(0.03f));
             Assert.That(perimeterBounds.Min(bounds => bounds.min.z), Is.EqualTo(baseFloor.min.z).Within(0.03f));
 
-            var player = level.GetRootGameObjects()
-                .SelectMany(root => root.GetComponentsInChildren<PlayerHealth>()).Single();
-            var playerBody = player.GetComponent<Rigidbody>();
-            playerBody.position = gateMount.position - Vector3.forward * 1.5f + Vector3.up * 0.7f;
-            yield return new WaitForSeconds(0.4f);
+            var modal = TowerSelectionModal.Instance;
+            Vector3 marker = zone.transform.position + Vector3.up * 0.7f;
+            playerBody.position = marker - Vector3.forward * 4f;
+            yield return new WaitForSeconds(0.15f);
+            Assert.That(modal.IsOpen, Is.False);
+            playerBody.position = marker;
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(zone.PlacementProgress, Is.InRange(0.01f, 0.99f));
+            Assert.That(modal.IsOpen, Is.False);
+            yield return new WaitForSeconds(1.55f);
+            Assert.That(modal.IsGateControls, Is.True);
+            Assert.That(modal.Owner, Is.SameAs(zone));
+            Assert.That(modal.ActiveOffers.Count(offer => offer.Selected), Is.EqualTo(1));
+            Assert.That(modal.ActiveOffers.Count, Is.EqualTo(3),
+                "The wall purchase is the slot's action for the current preparation phase.");
+            WaveSpawner.Instance.onBuildPhaseStarted.Invoke(1, WaveSpawner.Instance.WaveCount, 0);
+            yield return null;
+            Assert.That(modal.ActiveOffers.Count, Is.EqualTo(4));
+            modal.ActiveOffers[3].Activate();
+            Assert.That(TowerSelectionModal.Instance.IsOpen, Is.True);
+            TowerSelectionModal.Instance.ActiveOffers.Single().Activate();
+            Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(credits - 3 - 4));
+            Assert.That(gate.GetComponent<TowerUpgrade>().CurrentLevel, Is.EqualTo(1));
 
             int friendlyLayers = LayerMask.GetMask("Player", "Ally");
             Assert.That(barrier.excludeLayers.value & friendlyLayers, Is.EqualTo(friendlyLayers));
@@ -266,6 +387,9 @@ namespace TowerDefense.Tests
             Assert.That(barrier.excludeLayers.value & enemyLayer, Is.Zero);
             NavMesh.CalculatePath(outside.position, inside.position, enemyAreas, navigation);
             Assert.That(navigation.status, Is.Not.EqualTo(NavMeshPathStatus.PathComplete));
+
+            yield return CheckGroupBreachesClosedAutomaticGate(gate, gateMount, barrier);
+
             Transform leaf = gateMount.GetComponentsInChildren<Transform>().First(part => part.name == "Cube.003");
             Quaternion closedRotation = leaf.localRotation;
             Transform[] chips = gateMount.GetComponentsInChildren<Transform>(true)
@@ -288,24 +412,143 @@ namespace TowerDefense.Tests
             GameObject spider = Object.Instantiate(spiderPrefab, gateMount.position + Vector3.forward * 3f,
                 Quaternion.identity);
             SceneManager.MoveGameObjectToScene(spider, level);
+            var oldWaypoint = new GameObject("Approach waypoint behind the attacking spider");
+            oldWaypoint.transform.position = gateMount.position + Vector3.forward * 8f;
+            SceneManager.MoveGameObjectToScene(oldWaypoint, level);
+            spider.GetComponent<DefaultNav>().SetApproachRoute(new[] { oldWaypoint.transform });
             float deadline = Time.time + 8f;
             while (gate.Health.IsAlive && Time.time < deadline)
                 yield return null;
 
             Assert.That(gate.Health.IsAlive, Is.False, "The spider should breach the purchased wall using its normal attack.");
             Assert.That(barrier.enabled, Is.False);
-            Assert.That(enclosingWalls.gameObject.activeSelf, Is.False);
-            yield return new WaitForSeconds(0.8f);
+            Assert.That(building.GetComponent<NavMeshObstacle>().enabled, Is.False);
+            Assert.That(enclosingWalls.gameObject.activeSelf, Is.True);
+            Assert.That(perimeter.All(part => part.enabled && part.gameObject.activeInHierarchy), Is.True);
+            Assert.That(sides.All(part => part.enabled && (part.excludeLayers.value & enemyLayer) == 0), Is.True);
+            var gateSettings = new UnityEditor.SerializedObject(gate);
+            var leaves = new[] { "leftDoor", "rightDoor" }.Select(field =>
+                ((Transform)gateSettings.FindProperty(field).objectReferenceValue).GetComponent<Renderer>()).ToArray();
+            var wallRenderers = enclosingWalls.GetComponentsInChildren<Renderer>()
+                .Concat(new[] { "leftWallSection", "rightWallSection" }.Select(field =>
+                    (Renderer)gateSettings.FindProperty(field).objectReferenceValue)).ToArray();
+            var wallMaterials = wallRenderers.Select(renderer => renderer.sharedMaterial).ToArray();
+            var leafMaterials = leaves.Select(renderer => renderer.sharedMaterial).ToArray();
+            Vector3 across = gateMount.right;
+            float[] lateralCenters = leaves.Select(renderer => Vector3.Dot(renderer.bounds.center, across)).ToArray();
+            float startZ = spider.transform.position.z;
+            float blockedUntil = Time.time + 0.2f;
+            while (NavMesh.Raycast(outside.position, inside.position, out _, enemyAreas) && Time.time < blockedUntil)
+                yield return null;
+            Assert.That(NavMesh.Raycast(outside.position, inside.position, out _, enemyAreas), Is.False);
+            Assert.That(spider.GetComponent<MobCore>().CurrentTarget, Is.Not.SameAs(gate.Health));
+            deadline = Time.time + 1.15f;
+            while (spider.transform.position.z >= gateMount.position.z - 1f && Time.time < deadline)
+            {
+                for (int i = 0; i < leaves.Length; i++)
+                    Assert.That(Vector3.Dot(leaves[i].bounds.center, across), Is.EqualTo(lateralCenters[i]).Within(0.015f),
+                        "A falling leaf should stay aligned with its original slot.");
+                Assert.That(spider.transform.position.z, Is.LessThanOrEqualTo(startZ + 0.1f),
+                    "The attacker should continue through the breach instead of revisiting its old waypoint.");
+                yield return null;
+            }
+            Assert.That(spider.transform.position.z, Is.LessThan(gateMount.position.z - 1f));
+            Assert.That(leaf.gameObject.activeSelf, Is.True,
+                "The attacker should reach the courtyard while the fallen leaves are still visible.");
+            yield return new WaitForSeconds(0.15f);
             Assert.That(Quaternion.Angle(closedRotation, leaf.localRotation), Is.GreaterThan(80f));
+            Assert.That(leaves.All(part => part.bounds.center.z < gateMount.position.z), Is.True);
+            Assert.That(gateMount.GetComponentsInChildren<Collider>(), Is.Empty);
+            Assert.That(gateMount.GetComponentsInChildren<NavMeshObstacle>(), Is.Empty);
+            deadline = Time.time + 1.5f;
+            while (leaf.gameObject.activeSelf && Time.time < deadline) yield return null;
+            Assert.That(leaf.gameObject.activeSelf, Is.False);
+            Assert.That(NavMesh.Raycast(outside.position, inside.position, out _, enemyAreas), Is.False);
 
             WaveSpawner.Instance.onWaveCompleted.Invoke(0, 0);
             Assert.That(gate.Health.IsAlive, Is.True);
             Assert.That(barrier.enabled, Is.True);
             Assert.That(enclosingWalls.gameObject.activeSelf, Is.True);
+            Assert.That(leaf.gameObject.activeSelf, Is.True);
+            Assert.That(building.GetComponent<BuildingProjection>(), Is.Not.Null);
+            Assert.That(wallRenderers.Select(renderer => renderer.sharedMaterial), Is.EqualTo(wallMaterials));
+            for (int i = 0; i < leaves.Length; i++)
+                Assert.That(leaves[i].sharedMaterial, Is.Not.SameAs(leafMaterials[i]));
+            Assert.That(gate.GetComponent<TowerUpgrade>().CurrentLevel, Is.EqualTo(1));
             Assert.That(Quaternion.Angle(closedRotation, leaf.localRotation), Is.LessThan(1f));
             Assert.That(chips.Count(chip => chip.gameObject.activeSelf), Is.Zero);
             Assert.That(gate.Mode, Is.EqualTo(WallGate.GateMode.LockedClosed));
             Assert.That(ReadGateLight(gateMount), Is.EqualTo(red));
+            yield return new WaitForSeconds(1.4f);
+            Assert.That(building.GetComponent<BuildingProjection>() == null, Is.True);
+            Assert.That(leaves.Select(renderer => renderer.sharedMaterial), Is.EqualTo(leafMaterials));
+
+            var spawner = WaveSpawner.Instance;
+            Object.Destroy(spider);
+            gate.Health.SetMaxHealth(180f);
+            playerBody.position = marker - Vector3.forward * 4f;
+            yield return new WaitForSeconds(0.15f);
+            spawner.StartNextWave();
+            Assert.That(spawner.IsCombatPhase, Is.True);
+            Assert.That(TowerSelectionModal.Instance, Is.SameAs(modal));
+            Assert.That(zone.transform.Find("Building point icon").GetComponent<SpriteRenderer>().enabled, Is.True);
+            playerBody.position = marker;
+            yield return new WaitForSeconds(0.3f);
+            Assert.That(zone.PlacementProgress, Is.InRange(0.01f, 0.99f));
+            Assert.That(modal.IsGateControls, Is.False);
+            yield return new WaitForSeconds(1.55f);
+            Assert.That(modal.IsGateControls, Is.True);
+            Assert.That(modal.ActiveOffers.Count, Is.EqualTo(3));
+            modal.ActiveOffers[1].Activate();
+            Assert.That(gate.Mode, Is.EqualTo(WallGate.GateMode.LockedOpen));
+            Assert.That(modal.IsOpen, Is.False);
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(modal.IsOpen, Is.False);
+        }
+
+        private IEnumerator CheckGroupBreachesClosedAutomaticGate(WallGate gate, Transform mount, BoxCollider barrier)
+        {
+            var spider = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Tower-Defense/Prefabs/Mobs/EnemySpider.prefab");
+            var attackers = new System.Collections.Generic.List<MobCore>();
+            var hits = new System.Collections.Generic.HashSet<int>();
+            void RegisterHit(Damageable target, float damage, bool lethal)
+            {
+                if (target == gate.Health) hits.Add(Mathf.RoundToInt(damage * 10f));
+            }
+
+            Physics.SyncTransforms();
+            var playerLayers = LayerMask.GetMask("Player", "Ally");
+            yield return new WaitForSeconds(0.25f);
+            Assert.That(barrier.excludeLayers.value & playerLayers, Is.EqualTo(playerLayers));
+            Damageable.DamageApplied += RegisterHit;
+            try
+            {
+                for (int i = 0; i < 3; i++)
+                {
+                    Vector3 position = mount.position + Vector3.forward * 2.8f + Vector3.right * ((i - 1) * 2.1f);
+                    var enemy = Object.Instantiate(spider, position, Quaternion.identity).GetComponent<MobCore>();
+                    SceneManager.MoveGameObjectToScene(enemy.gameObject, level);
+                    enemy.ConfigureDifficulty(100f, (i + 1) * 0.1f);
+                    attackers.Add(enemy);
+                }
+
+                float deadline = Time.time + 3f;
+                while (hits.Count < attackers.Count && Time.time < deadline)
+                    yield return null;
+
+                Assert.That(barrier.excludeLayers.value & playerLayers, Is.Zero,
+                    "Automatic gates should visibly close when attackers approach the friendly opening.");
+                Assert.That(hits.Count, Is.EqualTo(attackers.Count),
+                    "All three attackers should independently damage the same gate.");
+            }
+            finally
+            {
+                Damageable.DamageApplied -= RegisterHit;
+                foreach (var attacker in attackers) Object.Destroy(attacker.gameObject);
+                gate.Health.ResetToMaxHealth();
+            }
+            yield return null;
         }
 
         private static Color ReadGateLight(Transform mount)

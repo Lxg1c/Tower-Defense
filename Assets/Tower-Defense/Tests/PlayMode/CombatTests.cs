@@ -108,7 +108,7 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void MixedWaveOrdersRolesAcrossSpawnPoints()
+        public void MixedWaveSpreadsItsRearguardAcrossTheTailAndKeepsSpawnPoints()
         {
             var spawner = NewObject("Spawner", false).AddComponent<WaveSpawner>();
             var first = NewObject("First spawn").transform;
@@ -124,15 +124,17 @@ namespace TowerDefense.Tests
                 spawnGroups = new[]
                 {
                     new WaveSpawner.SpawnGroup { spawnPointIndex = 0, entries = new[] {
-                        new WaveSpawner.MobEntry { prefab = shooter },
-                        new WaveSpawner.MobEntry { prefab = spider } } },
+                        new WaveSpawner.MobEntry { prefab = shooter, count = 2 },
+                        new WaveSpawner.MobEntry { prefab = spider, count = 4 } } },
                     new WaveSpawner.SpawnGroup { spawnPointIndex = 1, entries = new[] {
-                        new WaveSpawner.MobEntry { prefab = giant } } }
+                        new WaveSpawner.MobEntry { prefab = giant, count = 1 } } }
                 }
             };
-            var ordered = spawner.OrderedEntries(wave).ToArray();
-            Assert.That(ordered.Select(item => item.entry.Prefab), Is.EqualTo(new[] { giant, spider, shooter }));
-            Assert.That(ordered.Select(item => item.point), Is.EqualTo(new[] { second, first, first }));
+            var ordered = spawner.SpawnSequence(wave).ToArray();
+            Assert.That(ordered.Select(item => item.entry.Prefab),
+                Is.EqualTo(new[] { giant, spider, spider, spider, shooter, spider, shooter }));
+            Assert.That(ordered.First().point, Is.SameAs(second));
+            Assert.That(ordered.Skip(1).All(item => item.point == first), Is.True);
         }
 
         [UnityTest]
@@ -361,9 +363,11 @@ namespace TowerDefense.Tests
                     mob.enabled = false;
                     Assert.That(agent.isOnNavMesh, Is.True);
 
-                    navigation.SetApproachRoute(new[] { first, next });
+                    int ordinal = side < 0f ? 1 : 2;
+                    navigation.SetApproachRoute(new[] { first, next }, ordinal);
                     navigation.UpdateDestination(mob, goal);
                     Assert.That(agent.destination.z, Is.EqualTo(next.position.z).Within(0.1f));
+                    Assert.That(agent.destination.x - origin.x, Is.EqualTo(DefaultNav.LaneOffset(ordinal)).Within(0.1f));
 
                     navigation.UpdateDestination(mob, distantDefense);
                     Assert.That(agent.destination.z, Is.EqualTo(next.position.z).Within(0.1f),

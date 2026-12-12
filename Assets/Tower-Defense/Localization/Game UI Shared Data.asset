@@ -1087,6 +1087,126 @@ MonoBehaviour:
     m_Key: gate-mode-open
     m_Metadata:
       m_Items: []
+  - m_Id: 10790690383454208
+    m_Key: guide-buildings
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174464
+    m_Key: guide-enemies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174465
+    m_Key: guide-allies
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174466
+    m_Key: guide-equipment
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174467
+    m_Key: guide-role-melee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174468
+    m_Key: guide-role-ranged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174469
+    m_Key: guide-role-vanguard
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174470
+    m_Key: guide-role-flying
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174471
+    m_Key: guide-role-player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174472
+    m_Key: guide-role-trap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174473
+    m_Key: guide-role-wall
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174474
+    m_Key: guide-role-mortar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174475
+    m_Key: guide-role-barracks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174476
+    m_Key: tip-guide
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174477
+    m_Key: guide-enemy-spider
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174478
+    m_Key: guide-enemy-spider-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174479
+    m_Key: guide-enemy-destroyer
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174480
+    m_Key: guide-enemy-destroyer-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174481
+    m_Key: guide-enemy-shooter
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174482
+    m_Key: guide-enemy-shooter-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174483
+    m_Key: guide-enemy-bat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174484
+    m_Key: guide-enemy-bat-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174485
+    m_Key: guide-ally-melee
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174486
+    m_Key: guide-ally-melee-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174487
+    m_Key: guide-ally-ranged
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690442174488
+    m_Key: guide-ally-ranged-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563072
+    m_Key: guide-player
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563073
+    m_Key: guide-player-text
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563074
+    m_Key: guide-trap
+    m_Metadata:
+      m_Items: []
+  - m_Id: 10790690450563075
+    m_Key: guide-trap-text
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

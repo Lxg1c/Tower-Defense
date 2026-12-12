@@ -192,27 +192,7 @@
   -unity-font-style: bold; -unity-text-align: middle-center;
 }
 .screen-button:hover, .build-action:hover { background-color: #1b596e; }
-.gate-mode-button, .gate-mode-panel { position: absolute; right: 32px; bottom: 350px; }
-.touch-controls .gate-mode-button { width: 155px; height: 60px; margin: 0; font-size: 24px; }
-.touch-controls .gate-mode-button, .touch-controls .gate-mode-option {
-  border-width: 2px; border-color: #71e2e1; border-radius: 9px;
-}
-.gate-mode-panel {
-  width: 260px; padding: 12px 10px;
-  background-color: rgba(11, 30, 45, 0.97);
-  border-width: 2px; border-color: #71e2e1; border-radius: 9px;
-}
-.gate-mode-title {
-  height: 40px; margin: 0; font-size: 25px; color: #71e2e1;
-  -unity-font-style: bold; -unity-text-align: middle-center;
-}
-.touch-controls .gate-mode-option { width: auto; height: 52px; margin: 7px 0 0; font-size: 24px; }
-.touch-controls .gate-mode-option.gate-mode-selected {
-  background-color: #3a2c17; color: #ffca6f; border-color: #ffca6f;
-}
-.gate-mode-panel.gate-mode-compact { padding-top: 5px; padding-bottom: 5px; }
-.gate-mode-compact .gate-mode-title { height: 28px; font-size: 21px; }
-.touch-controls .gate-mode-compact .gate-mode-option { height: 40px; margin-top: 5px; font-size: 21px; }
+.build-action.gate-mode-selected { background-color: #3a2c17; color: #ffca6f; border-color: #ffca6f; }
 .small-action, .ultimate-button {
   position: absolute;
   margin: 0; padding: 0; border-width: 0;
@@ -564,6 +544,9 @@
 .side-panel.single-card-panel.upgrade-panel { height: auto; }
 .upgrade-panel .build-cards { flex-grow: 0; }
 .side-panel.upgrade-panel { background-color: #102535; border-color: #395d70; }
+.side-panel.gate-actions-panel { height: 320px; }
+.gate-actions-panel .panel-overline { display: none; }
+.gate-mode-card { flex-shrink: 0; margin-bottom: 8px; }
 .build-card { height: 148px; padding: 0; background-color: rgba(5, 21, 36, 0); border-left-width: 0; border-bottom-width: 0; }
 .build-card.build-card-upgrade { height: auto; padding: 9px; background-color: #142e3d; border-radius: 9px; border-width: 1px; border-color: #315566; }
 .build-card-upgrade .build-card-header { height: 58px; margin-bottom: 5px; }

@@ -101,12 +101,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private Button desktopHome;
     private Button rallyButton;
     private Button desktopRally;
-    private Button gateModeButton;
-    private VisualElement gateModePanel;
-    private Button gateAuto;
-    private Button gateClosed;
-    private Button gateOpen;
-    private WallGate selectedGate;
     private Label rallyLabel;
     private Label desktopRallyLabel;
     private Button ultimateButton;
@@ -215,11 +209,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
         desktopHome = root.Q<Button>("desktopHome");
         rallyButton = root.Q<Button>("rallyButton");
         desktopRally = root.Q<Button>("desktopRally");
-        gateModeButton = root.Q<Button>("gateModeButton");
-        gateModePanel = root.Q("gateModePanel");
-        gateAuto = root.Q<Button>("gateAuto");
-        gateClosed = root.Q<Button>("gateClosed");
-        gateOpen = root.Q<Button>("gateOpen");
         rallyLabel = root.Q<Label>("rallyLabel");
         desktopRallyLabel = root.Q<Label>("desktopRallyLabel");
         ultimateButton = root.Q<Button>("ultimateButton");
@@ -245,7 +234,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
             benchmarkStages == null || benchmarkProfiles == null ||
             startWaveButton == null || homeButton == null || desktopHome == null ||
             rallyButton == null || desktopRally == null || rallyLabel == null || desktopRallyLabel == null ||
-            gateModeButton == null || gateModePanel == null || gateAuto == null || gateClosed == null || gateOpen == null ||
             ultimateButton == null || desktopUltimate == null || masterSlider == null ||
             musicSlider == null || effectsSlider == null)
         {
@@ -283,10 +271,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
         desktopHome.clicked += teleport.TeleportToHome;
         rallyButton.clicked += UseRallyAction;
         desktopRally.clicked += UseRallyAction;
-        gateModeButton.clicked += OpenGateControls;
-        gateAuto.clicked += SelectAutomaticGate;
-        gateClosed.clicked += SelectClosedGate;
-        gateOpen.clicked += SelectOpenGate;
         masterSlider.RegisterValueChangedCallback(evt => GameAudioSettings.SetMaster(evt.newValue));
         musicSlider.RegisterValueChangedCallback(evt => GameAudioSettings.SetMusic(evt.newValue));
         effectsSlider.RegisterValueChangedCallback(evt => GameAudioSettings.SetEffects(evt.newValue));
@@ -355,11 +339,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
         if (!bound) return;
         rallyButton.clicked -= UseRallyAction;
         desktopRally.clicked -= UseRallyAction;
-        gateModeButton.clicked -= OpenGateControls;
-        gateAuto.clicked -= SelectAutomaticGate;
-        gateClosed.clicked -= SelectClosedGate;
-        gateOpen.clicked -= SelectOpenGate;
-        selectedGate = null;
         buildModal.onOpened.RemoveListener(RefreshBuildCards);
         buildModal.onClosed.RemoveListener(ClearBuildCards);
         root.Q<Button>("buildClose").clicked -= buildModal.Close;
@@ -463,7 +442,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
         bool hideTouchControls = desktop || order || paused || won || lost;
         if (hideTouchControls && movePointer >= 0) ResetMove();
         touchControls.EnableInClassList("is-hidden", hideTouchControls);
-        UpdateGateControls(!hideTouchControls && !modal && !performanceReportOpen && !LevelLoadingScreen.IsLoading);
         root.Q("actionStack").EnableInClassList("is-hidden", modal);
         desktopActions.EnableInClassList("is-hidden", !desktop || order || paused || won || lost || modal);
         UpdateRallyAction();
@@ -595,44 +573,10 @@ public sealed class GameplayToolkitView : MonoBehaviour
         if (orders.IsOrderModeActive) return;
         if (keyboard.fKey.wasPressedThisFrame)
             UseRallyAction();
-        if (keyboard.gKey.wasPressedThisFrame)
-            WallGate.FindNearby(playerHealth)?.TryCycleMode(playerHealth);
         if (keyboard.eKey.wasPressedThisFrame && spawner.IsBuildPhase && Base.Instance != null)
             spawner.StartNextWave();
         if (keyboard.tKey.wasPressedThisFrame && teleport.gameObject.activeInHierarchy && spawner.IsBuildPhase)
             teleport.TeleportToHome();
-    }
-
-    private void UpdateGateControls(bool visible)
-    {
-        WallGate nearby = visible ? WallGate.FindNearby(playerHealth) : null;
-        if (selectedGate != nearby) selectedGate = null;
-        bool open = selectedGate != null;
-        gateModeButton.EnableInClassList("is-hidden", nearby == null || open);
-        gateModePanel.EnableInClassList("is-hidden", !open);
-        if (!open) return;
-
-        gateModePanel.EnableInClassList("gate-mode-compact", root.resolvedStyle.height < 685f);
-        gateAuto.EnableInClassList("gate-mode-selected", selectedGate.Mode == WallGate.GateMode.Automatic);
-        gateClosed.EnableInClassList("gate-mode-selected", selectedGate.Mode == WallGate.GateMode.LockedClosed);
-        gateOpen.EnableInClassList("gate-mode-selected", selectedGate.Mode == WallGate.GateMode.LockedOpen);
-    }
-
-    private void OpenGateControls()
-    {
-        selectedGate = WallGate.FindNearby(playerHealth);
-        UpdateGateControls(true);
-    }
-
-    private void SelectAutomaticGate() => SelectGateMode(WallGate.GateMode.Automatic);
-    private void SelectClosedGate() => SelectGateMode(WallGate.GateMode.LockedClosed);
-    private void SelectOpenGate() => SelectGateMode(WallGate.GateMode.LockedOpen);
-
-    private void SelectGateMode(WallGate.GateMode mode)
-    {
-        selectedGate?.TrySetMode(playerHealth, mode);
-        selectedGate = null;
-        UpdateGateControls(true);
     }
 
     private bool IsTrapAction => spawner.IsBuildPhase && trapPlacement != null;
@@ -843,8 +787,9 @@ public sealed class GameplayToolkitView : MonoBehaviour
         if (buildModal.IsOpen)
         {
             var offers = buildModal.ActiveOffers;
-            if (offers.Count == 1 && offers[0].CurrentLevel == 0 && offers[0].Option.displayName != "Pulse")
-                offer = offers[0].Option.slotType;
+            if (offers.Count == 1 && offers[0].CurrentLevel == 0 &&
+                offers[0].Option is { } option && option.displayName != "Pulse")
+                offer = option.slotType;
             visible &= offer is BuildSlotType.TownHall or BuildSlotType.Mine or BuildSlotType.Defense;
         }
 
@@ -1143,11 +1088,20 @@ public sealed class GameplayToolkitView : MonoBehaviour
             buildPanel.EnableInClassList("panel-left", screen.z > 0f && screen.x > Screen.width * 0.6f);
         }
         else buildPanel.RemoveFromClassList("panel-left");
+        buildPanel.EnableInClassList("gate-actions-panel", buildModal.IsGateControls);
         SetText(root.Q<Label>("buildHeading"), buildModal.Heading);
         int displayedCards = 0;
         foreach (TowerSelectionModal.BuildOffer source in buildModal.ActiveOffers)
         {
             displayedCards++;
+            if (source.Option == null)
+            {
+                var mode = new VisualElement();
+                mode.AddToClassList("gate-mode-card");
+                mode.Add(CreateBuildAction(source, displayedCards));
+                buildCards.Add(mode);
+                continue;
+            }
             var levels = BuildingLevelList.Read(source.Option);
             var card = new VisualElement();
             card.AddToClassList("build-card");
@@ -1189,38 +1143,44 @@ public sealed class GameplayToolkitView : MonoBehaviour
                 AddUpgradeStat(card, LocalizationKeys.StatDamage, "build-stat-damage", current.Damage, next.Damage);
                 AddUpgradeStat(card, LocalizationKeys.StatIncome, "build-stat-income", current.Income, next.Income);
             }
-            var action = new Button(source.Activate) { tooltip = source.ActionText };
-            action.AddToClassList("build-action");
-            if (responsiveHud.IsDesktopLayout && displayedCards <= 9)
-            {
-                var key = new Label(displayedCards.ToString());
-                key.AddToClassList("build-key");
-                action.Add(key);
-            }
-            var actionLabel = new Label(source.ActionText);
-            actionLabel.AddToClassList("build-action-label");
-            action.Add(actionLabel);
-            if (source.Cost.HasValue)
-            {
-                var credit = new VisualElement();
-                credit.AddToClassList("economy-icon");
-                credit.AddToClassList("build-credit");
-                var center = new VisualElement();
-                center.AddToClassList("economy-icon-center");
-                credit.Add(center);
-                action.Add(credit);
-                var price = new Label(source.Cost.Value.ToString());
-                price.AddToClassList("build-action-label");
-                action.Add(price);
-            }
-            foreach (var child in action.Children()) IgnorePicking(child);
-            action.SetEnabled(source.Available);
-            card.Add(action);
+            card.Add(CreateBuildAction(source, displayedCards));
             buildCards.Add(card);
         }
         buildPanel.EnableInClassList("single-card-panel", displayedCards == 1);
         buildPanel.EnableInClassList("upgrade-panel", displayedCards == 1 &&
             buildModal.ActiveOffers.Count == 1 && buildModal.ActiveOffers[0].CurrentLevel > 0);
+    }
+
+    private Button CreateBuildAction(TowerSelectionModal.BuildOffer source, int shortcut)
+    {
+        var action = new Button(source.Activate) { tooltip = source.ActionText };
+        action.AddToClassList("build-action");
+        action.EnableInClassList("gate-mode-selected", source.Selected);
+        if (responsiveHud.IsDesktopLayout && shortcut <= 9)
+        {
+            var key = new Label(shortcut.ToString());
+            key.AddToClassList("build-key");
+            action.Add(key);
+        }
+        var label = new Label(source.ActionText);
+        label.AddToClassList("build-action-label");
+        action.Add(label);
+        if (source.Cost.HasValue)
+        {
+            var credit = new VisualElement();
+            credit.AddToClassList("economy-icon");
+            credit.AddToClassList("build-credit");
+            var center = new VisualElement();
+            center.AddToClassList("economy-icon-center");
+            credit.Add(center);
+            action.Add(credit);
+            var price = new Label(source.Cost.Value.ToString());
+            price.AddToClassList("build-action-label");
+            action.Add(price);
+        }
+        foreach (var child in action.Children()) IgnorePicking(child);
+        action.SetEnabled(source.Available);
+        return action;
     }
 
     private static void AddUpgradeStat(VisualElement card, string key, string iconClass, float? current, float? next)
@@ -1279,6 +1239,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
         buildCards.Clear();
         buildPanel.RemoveFromClassList("single-card-panel");
         buildPanel.RemoveFromClassList("upgrade-panel");
+        buildPanel.RemoveFromClassList("gate-actions-panel");
         lastModalRevision = -1;
     }
 

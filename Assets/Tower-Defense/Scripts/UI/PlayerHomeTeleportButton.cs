@@ -15,25 +15,16 @@ public class PlayerHomeTeleportButton : MonoBehaviour
     private Vector3 homePosition;
     private Quaternion homeRotation;
     private bool homeCaptured;
-    private WaveSpawner spawner;
 
     private void Start()
     {
         if (!CaptureHome())
             StartCoroutine(CaptureHomeWhenPlayerAppears());
-
-        BindSpawner();
-        RefreshVisibility();
-    }
-
-    private void OnDestroy()
-    {
-        UnbindSpawner();
     }
 
     public void TeleportToHome()
     {
-        if (spawner != null && !spawner.IsBuildPhase)
+        if (WaveSpawner.Instance is { IsBuildPhase: false })
             return;
 
         if (!homeCaptured && !CaptureHome())
@@ -68,55 +59,6 @@ public class PlayerHomeTeleportButton : MonoBehaviour
         }
 
         Physics.SyncTransforms();
-    }
-
-    private void BindSpawner()
-    {
-        if (spawner != null)
-            return;
-
-        spawner = WaveSpawner.Instance;
-        if (spawner == null)
-        {
-            Invoke(nameof(BindSpawner), 0.1f);
-            return;
-        }
-
-        spawner.onBuildPhaseStarted.AddListener(OnBuildPhaseStarted);
-        spawner.onCombatPhaseStarted.AddListener(OnCombatPhaseStarted);
-        spawner.onAllWavesCompleted.AddListener(OnAllWavesCompleted);
-    }
-
-    private void UnbindSpawner()
-    {
-        if (spawner == null)
-            return;
-
-        spawner.onBuildPhaseStarted.RemoveListener(OnBuildPhaseStarted);
-        spawner.onCombatPhaseStarted.RemoveListener(OnCombatPhaseStarted);
-        spawner.onAllWavesCompleted.RemoveListener(OnAllWavesCompleted);
-        spawner = null;
-    }
-
-    private void OnBuildPhaseStarted(int nextWaveIndex, int totalWaves, int reward)
-    {
-        RefreshVisibility();
-    }
-
-    private void OnCombatPhaseStarted(int waveIndex, int totalWaves, int reward)
-    {
-        RefreshVisibility();
-    }
-
-    private void OnAllWavesCompleted()
-    {
-        RefreshVisibility();
-    }
-
-    private void RefreshVisibility()
-    {
-        bool visible = spawner == null || spawner.IsBuildPhase;
-        gameObject.SetActive(visible);
     }
 
     private IEnumerator CaptureHomeWhenPlayerAppears()

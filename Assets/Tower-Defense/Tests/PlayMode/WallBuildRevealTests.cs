@@ -42,7 +42,10 @@ namespace TowerDefense.Tests
                 Assert.That(model.localPosition.y, Is.EqualTo(last.localPosition.y));
                 Assert.That(model.localScale.y, Is.EqualTo(last.localScale.y));
 
-                yield return new WaitForSeconds(1f);
+                float deadline = Time.realtimeSinceStartup + 4f;
+                while ((model.localScale != fullScale || last.localScale != fullScale) &&
+                       Time.realtimeSinceStartup < deadline)
+                    yield return null;
                 for (int i = 0; i < 3; i++)
                 {
                     Transform section = i == 0 ? model : root.transform.Find($"Wall segment {i + 1}");

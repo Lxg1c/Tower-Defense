@@ -34,6 +34,41 @@ namespace TowerDefense.Tests
         };
 
         [Test]
+        public void GuideHasBuildingPreviewsAndLocalizedUnitCards()
+        {
+            const string root = "Assets/Tower-Defense/";
+            var scene = EditorSceneManager.OpenPreviewScene(ScenePaths[0]);
+            try
+            {
+                var menu = scene.GetRootGameObjects().SelectMany(item =>
+                    item.GetComponentsInChildren<MenuToolkitView>(true)).Single();
+                var data = new SerializedObject(menu);
+                var loadout = (TowerLoadout)data.FindProperty("guideLoadout").objectReferenceValue;
+                Assert.That(loadout.options.All(option => option.buildPreview != null), Is.True);
+                var units = data.FindProperty("guideUnits");
+                var tables = new[] { "ru", "en" }.Select(language => AssetDatabase
+                    .LoadAssetAtPath<UnityEngine.Localization.Tables.StringTable>(
+                        $"{root}Localization/Game UI_{language}.asset")).ToArray();
+                string[] expected = { "guide-enemy-spider", "guide-enemy-destroyer", "guide-enemy-shooter",
+                    "guide-enemy-bat", "guide-ally-melee", "guide-ally-ranged", "guide-player", "guide-trap" };
+                var titles = Enumerable.Range(0, units.arraySize).Select(index =>
+                {
+                    var entry = units.GetArrayElementAtIndex(index);
+                    Assert.That(entry.FindPropertyRelative("preview").objectReferenceValue, Is.Not.Null);
+                    foreach (string field in new[] { "title", "description", "category", "role" })
+                    {
+                        string key = entry.FindPropertyRelative(field).stringValue;
+                        foreach (var table in tables)
+                            Assert.That(table.GetEntry(key)?.Value, Is.Not.Null.And.Not.Empty, key);
+                    }
+                    return entry.FindPropertyRelative("title").stringValue;
+                }).ToArray();
+                Assert.That(titles, Is.EquivalentTo(expected));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void PlayableScenesUseTheBassLoopAndKeepCombatSoundEffects()
         {
             foreach (string path in ScenePaths)

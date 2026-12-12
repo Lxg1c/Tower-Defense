@@ -4,6 +4,8 @@ using UnityEngine;
 /// <summary>Routes conduits on grid seams, keeping the interiors of reserved footprints clear.</summary>
 internal sealed class YardPowerRoutes
 {
+    internal const float RailHalfWidth = 0.24f;
+
     private static readonly Vector2Int[] Directions =
         { Vector2Int.left, Vector2Int.right, Vector2Int.up, Vector2Int.down };
 
@@ -11,10 +13,10 @@ internal sealed class YardPowerRoutes
     private readonly int[,] footprints;
     private readonly Dictionary<Vector2Int, Vector2Int> parent = new();
     private readonly Dictionary<Vector2Int, int> branchDistance = new();
-    private readonly int sourceLeadCount;
     private readonly float height;
 
     public List<Vector3> Trunk { get; } = new();
+    public Vector3 Junction => Trunk[^1];
 
     public YardPowerRoutes(LevelGrid grid, Vector3 source, RectInt sourceCells,
         IEnumerable<RectInt> reservations, float height)
@@ -36,51 +38,55 @@ internal sealed class YardPowerRoutes
         Vector2Int sourceSeam = new(Mathf.Clamp(nearest.x, sourceCells.xMin, sourceCells.xMax),
             direction > 0 ? sourceCells.yMax : sourceCells.yMin);
 
-        AppendLead(Trunk, AtHeight(source, height), SeamWorld(sourceSeam), true);
-        sourceLeadCount = Trunk.Count;
-        var queue = new Queue<Vector2Int>();
-        Vector2Int current = sourceSeam;
-        Vector2Int step = new(0, direction);
-        queue.Enqueue(current);
-        branchDistance.Add(current, 0);
-        while (IsOpen(current, current + step))
+        BuildTree(sourceSeam, null);
+        Vector2Int center = NearestSeam(grid.transform.position);
+        Vector2Int junction = sourceSeam;
+        int distanceToCenter = (junction - center).sqrMagnitude;
+        foreach (Vector2Int seam in branchDistance.Keys)
         {
-            Vector2Int next = current + step;
-            parent.Add(next, current);
-            branchDistance.Add(next, 0);
-            queue.Enqueue(next);
-            Trunk.Add(SeamWorld(next));
-            current = next;
+            int distance = (seam - center).sqrMagnitude;
+            if (distance >= distanceToCenter) continue;
+            junction = seam;
+            distanceToCenter = distance;
         }
 
-        while (queue.TryDequeue(out current))
+        var trunkSeams = new List<Vector2Int> { junction };
+        Vector2Int current = junction;
+        while (parent.TryGetValue(current, out Vector2Int previous))
+        {
+            trunkSeams.Add(previous);
+            current = previous;
+        }
+        trunkSeams.Reverse();
+        Vector3 sourcePort = SeamWorld(sourceSeam);
+        AppendLead(Trunk, AlignLeadToPort(AtHeight(source, height), sourcePort), sourcePort, true);
+        for (int i = 1; i < trunkSeams.Count; i++) Trunk.Add(SeamWorld(trunkSeams[i]));
+
+        // Branches can cross the yard through shared segments, with the junction as their only root.
+        var trunkInterior = new HashSet<Vector2Int>(trunkSeams);
+        trunkInterior.Remove(junction);
+        BuildTree(junction, trunkInterior);
+    }
+
+    private void BuildTree(Vector2Int root, HashSet<Vector2Int> blocked)
+    {
+        parent.Clear();
+        branchDistance.Clear();
+        var queue = new Queue<Vector2Int>();
+        queue.Enqueue(root);
+        branchDistance.Add(root, 0);
+        while (queue.TryDequeue(out Vector2Int current))
         {
             foreach (Vector2Int offset in Directions)
             {
                 Vector2Int next = current + offset;
-                if (branchDistance.ContainsKey(next) || !IsOpen(current, next)) continue;
+                if (branchDistance.ContainsKey(next) || blocked?.Contains(next) == true || !IsOpen(current, next))
+                    continue;
                 parent.Add(next, current);
                 branchDistance.Add(next, branchDistance[current] + 1);
                 queue.Enqueue(next);
             }
         }
-    }
-
-    public bool TryEndTrunkAtGate(Vector3 gate, float inset)
-    {
-        if (Trunk.Count <= sourceLeadCount) return false;
-        Vector3 start = Trunk[^2];
-        Vector3 segment = Trunk[^1] - start;
-        Vector3 direction = segment.normalized;
-        Vector3 toGate = AtHeight(gate, height) - start;
-        float distance = Vector3.Dot(toGate, direction);
-        float end = distance - inset;
-        // A gate aligned with this seam is fed by the trunk, without a return branch from the yard edge.
-        if (end <= 0f || end > segment.magnitude ||
-            (toGate - direction * distance).sqrMagnitude > grid.CellSize * grid.CellSize * 0.25f)
-            return false;
-        Trunk[^1] = start + direction * end;
-        return true;
     }
 
     public bool TryConnect(Vector3 target, RectInt? footprint, List<Vector3> path, out Vector3 terminal)
@@ -101,8 +107,12 @@ internal sealed class YardPowerRoutes
         }
         else
         {
-            // The wall uses its own grid across the driveway. Connect at the yard edge first.
-            Consider(nearest, true);
+            // Choose a point on the yard side so the final lead never doubles back through the gate.
+            Vector3 local = grid.transform.InverseTransformPoint(target);
+            float row = local.z / grid.CellSize + grid.Rows * 0.5f;
+            int gateRow = Mathf.Clamp(local.z >= 0f ? Mathf.FloorToInt(row) : Mathf.CeilToInt(row), 0, grid.Rows);
+            for (int x = 0; x <= grid.Columns; x++)
+                Consider(new Vector2Int(x, gateRow), true);
         }
 
         path.Clear();
@@ -118,19 +128,32 @@ internal sealed class YardPowerRoutes
             current = previous;
         }
         path.Reverse();
-        for (int i = sourceLeadCount - 2; i >= 0; i--) path.Insert(0, Trunk[i]);
-        AppendLead(path, terminal, target, alongX);
+        AppendLead(path, terminal, AlignLeadToPort(target, terminal), alongX);
         return true;
 
         void Consider(Vector2Int point, bool followX)
         {
             if (!branchDistance.TryGetValue(point, out int steps)) return;
-            int rank = steps * 2 + Mathf.Abs(point.x - nearest.x) + Mathf.Abs(point.y - nearest.y);
+            int distance = Mathf.Abs(point.x - nearest.x) + Mathf.Abs(point.y - nearest.y);
+            int rank = footprint.HasValue ? steps * 2 + distance : distance * (grid.Columns + grid.Rows + 1) + steps;
             if (rank >= best) return;
             best = rank;
             port = point;
             alongX = followX;
         }
+    }
+
+    private Vector3 AlignLeadToPort(Vector3 endpoint, Vector3 port)
+    {
+        Vector3 across = grid.transform.right;
+        Vector3 along = grid.transform.forward;
+        Vector3 offset = endpoint - port;
+        float x = Vector3.Dot(offset, across);
+        float z = Vector3.Dot(offset, along);
+        // A correction narrower than a rail is hidden under the endpoint's model.
+        if (Mathf.Abs(x) <= RailHalfWidth) endpoint -= across * x;
+        if (Mathf.Abs(z) <= RailHalfWidth) endpoint -= along * z;
+        return endpoint;
     }
 
     private void AppendLead(List<Vector3> path, Vector3 from, Vector3 to, bool alongX)
