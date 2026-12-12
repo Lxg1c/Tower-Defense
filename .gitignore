@@ -80,6 +80,10 @@ crashlytics-build.properties
 # TestRunner generated files
 InitTestScene*.unity*
 /TestResults/
+/[Aa]ssets/Resources/PerformanceTestRunInfo.json
+/[Aa]ssets/Resources/PerformanceTestRunInfo.json.meta
+/[Aa]ssets/Resources/PerformanceTestRunSettings.json
+/[Aa]ssets/Resources/PerformanceTestRunSettings.json.meta
 
 # Addressables default ignores, before user customizations
 /ServerData
@@ -93,6 +97,12 @@ InitTestScene*.unity*
 /[Aa]ssets/AddressableAssetsData/*/*.bin*
 /[Aa]ssets/AddressableAssetsData/Android.meta
 /[Aa]ssets/AddressableAssetsData/Windows.meta
+/[Aa]ssets/AddressableAssetsData/OSX.meta
+/[Aa]ssets/AddressableAssetsData/iOS.meta
+
+# Local artifacts
+/[Aa]ssets/Logs.meta
+/975
 
 # Visual Scripting auto-generated files
 /[Aa]ssets/Unity.VisualScripting.Generated/VisualScripting.Flow/UnitOptions.db
