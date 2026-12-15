@@ -114,7 +114,9 @@ namespace TowerDefense.Tests
         {
             var modal = TowerSelectionModal.Instance;
             if (modal.IsOpen) modal.Close();
-            StandAt(zone.transform.position);
+            if (timeline == null) StandAt(zone.transform.position);
+            else yield return DriveTo(zone.transform.position, zone.name);
+            float arrival = Time.time;
             float deadline = Time.realtimeSinceStartup + 5;
             while (modal.Owner != zone && Time.realtimeSinceStartup < deadline) yield return null;
             Assert.That(modal.Owner, Is.SameAs(zone), zone.name);
@@ -124,6 +126,7 @@ namespace TowerDefense.Tests
             offer.Activate();
             Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(before - offer.Cost.Value), zone.name);
             Assert.That(zone.IsBuilt, Is.True, zone.name);
+            timeline?.Bought(arrival, zone.name + " " + offer.Option.displayName);
             yield return null;
         }
 
@@ -609,6 +612,7 @@ namespace TowerDefense.Tests
         private IEnumerator RecordWave(int index, bool intercept = false, bool patrol = false, bool recall = false)
         {
             var movement = hero.GetComponent<PlayerMovement>();
+            var health = hero.GetComponent<PlayerHealth>();
             Vector3 corner = waves.GroundApproach[waves.GroundApproach.Count - 2].position;
             var shooter = hero.GetComponentInChildren<Shooter>();
             var ultimate = hero.GetComponentInChildren<PlayerUltimate>();
@@ -666,6 +670,7 @@ namespace TowerDefense.Tests
             var frames = new List<float>(6000);
             try
             {
+                timeline?.Launch();
                 waves.StartNextWave();
                 Assert.That(waves.IsCombatPhase, Is.True);
                 bool capture = index == 0 || index >= 3;
@@ -692,6 +697,8 @@ namespace TowerDefense.Tests
                     if (shooter.HasTarget && targetTime < 0) targetTime = Time.time - start;
                     if (shooter.HasTarget && ultimate.CanReceiveInput && !ultimate.IsCharging)
                         ultimate.BeginCharge();
+                    timeline?.Sample(Time.time - start, HorizontalSpeed() > .1f,
+                        shooter.HasTarget || ultimate.IsCharging, health.IsGhost);
                     if (capture && Time.time - start >= (index == 0 ? 12f : 20f))
                     {
                         ScreenCapture.CaptureScreenshot(Path.Combine(output, "night.png"));
@@ -709,6 +716,7 @@ namespace TowerDefense.Tests
                 shooter.onFired.RemoveListener(Shot);
             }
             bool defeated = waves.CurrentPhase == WaveSpawner.Phase.Defeated;
+            timeline?.Finish(start, targetTime, shot, last, kill);
             float hp = defeated ? 0f : Base.Instance.CurrentHealth;
             int after = PlayerWallet.Instance.Coins;
             int income = after - credits - (defeated ? 0 : wave.coinReward);

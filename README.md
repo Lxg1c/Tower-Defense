@@ -223,7 +223,12 @@
   Видео и замеры скорости находятся в `TestResults/Preview/Pulse/`.
   Для [замера темпа на первой карте](Docs/Tempo-Baseline.md) отдельно выберите
   в Play Mode длинные сценарии с пометкой `Explicit`. Таблицы по волнам,
-  кадры и профили появятся в `TestResults/Tempo/`. В `ActiveCannon` и `ActiveMine`
+  кадры и профили появятся в `TestResults/Tempo/`.
+  Для [замера с переездами между покупками](Docs/Tempo-Baseline.md#хронометраж-этапа-0)
+  запустите `StageZeroCannon` и `StageZeroMine`. Затем из корня проекта
+  выполните `pwsh -File Tools/StageZeroReport.ps1`. Скрипт сверит события
+  с журналом покупок и создаст локальный отчёт `TestResults/Tempo/StageZero.html`.
+  В `ActiveCannon` и `ActiveMine`
   Р-07 выезжает навстречу волне и отступает к башням по мере приближения врагов.
   Тот же маршрут и покупки для двух других сложностей воспроизводят
   `HardCannon`, `HardMine`, `NightmareCannon` и `NightmareMine`.

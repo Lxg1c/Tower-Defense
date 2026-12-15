@@ -440,6 +440,14 @@ are preserved.
 Use **Window > General > Test Runner** to run `TowerDefense.EditMode.Tests` and
 `TowerDefense.PlayMode.Tests`. See the README for commands and coverage limits.
 
+The two explicit `StageZero` scenarios reuse `PatrolRun` with a per-run
+`PreparationLog`. They drive the player through the entrance and between
+purchases with normal movement input. `actions.csv` tracks choices and credits.
+`timeline.csv` partitions preparation and combat time. Ground units crossing
+the entrance and damage to an actual wall gate are distinct events.
+These measurements describe scripted play. The harness does not estimate
+how long a human player spends making decisions.
+
 The explicit `LevelTempoTests.GateImpact` scenarios share the fifth-wave setup
 with `FinalWave` through `PrepareGate`. Movie runs step the simulation at 30 Hz
 and read the Game View. Timing runs use the editor's variable frame step and

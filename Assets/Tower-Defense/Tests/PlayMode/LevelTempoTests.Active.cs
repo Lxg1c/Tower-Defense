@@ -46,17 +46,19 @@ namespace TowerDefense.Tests
         private IEnumerator PatrolRun(bool mine, bool trapLine = false, bool recall = false)
         {
             BeginReport();
+            var entrance = GameObject.Find("Entrance threshold").transform.position;
+            timeline?.Start(output, entrance);
             var core = Slot(BuildSlotType.TownHall);
             yield return Buy(core);
             var first = Slot(BuildSlotType.Defense);
-            yield return Buy(mine ? Slot(BuildSlotType.Mine) : first);
-            var entrance = GameObject.Find("Entrance threshold").transform.position;
             var health = hero.GetComponent<PlayerHealth>();
             for (int i = 0; i < waves.WaveCount; i++)
             {
                 if (health.IsGhost)
                     yield return new WaitUntil(() => !health.IsGhost, System.TimeSpan.FromSeconds(10),
                         () => Assert.Fail("Hero did not respawn in preparation"));
+                if (timeline != null) yield return ReviewForecast();
+                if (i == 0) yield return Buy(mine ? Slot(BuildSlotType.Mine) : first);
                 if (i == 1) yield return Buy(Slot(BuildSlotType.Defense), "Cannon Turret");
                 if (i == 2)
                 {
@@ -85,11 +87,14 @@ namespace TowerDefense.Tests
                     int count = 0;
                     while (PlayerWallet.Instance.Coins >= traps.Cost && count < distances.Length)
                     {
-                        StandAt(entrance + Vector3.forward * distances[count]);
+                        var spot = entrance + Vector3.forward * distances[count];
+                        if (timeline == null) StandAt(spot);
+                        else yield return DriveTo(spot, "trap " + (count + 1));
                         yield return new WaitForFixedUpdate();
                         int before = PlayerWallet.Instance.Coins;
                         Assert.That(traps.TryPlace(health, PlayerWallet.Instance, waves), Is.True, hero.position.ToString());
                         Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(before - traps.Cost));
+                        timeline?.Mark("place trap");
                         count++;
                     }
                     if (trapLine)
@@ -99,8 +104,13 @@ namespace TowerDefense.Tests
                     }
                     File.AppendAllText(Path.Combine(output, "device.txt"), $"\nFinal traps={count}");
                 }
-                StandAt(entrance + Vector3.back * 8f);
-                yield return new WaitForSeconds(2f);
+                var launch = entrance + Vector3.back * 8f;
+                if (timeline == null)
+                {
+                    StandAt(launch);
+                    yield return new WaitForSeconds(2f);
+                }
+                else yield return DriveTo(launch, "start");
                 if (TowerSelectionModal.Instance.IsOpen) TowerSelectionModal.Instance.Close();
                 int deaths = 0;
                 void OnDeath() => deaths++;
