@@ -274,6 +274,28 @@ namespace TowerDefense.Tests
         }
 
         [UnityTest]
+        public IEnumerator LeavingBeforeOpeningCancelsProgressAndDoesNotSpend()
+        {
+            Leave();
+            yield return null;
+            Set(zone, "enterDelay", .5f);
+            int coins = wallet.Coins;
+            wallet.GetComponent<Rigidbody>().position = zone.transform.position;
+            Physics.SyncTransforms();
+            yield return null;
+            Assert.That(zone.PlacementProgress, Is.GreaterThan(0f).And.LessThan(1f));
+            Assert.That(selection.IsOpen, Is.False);
+            Leave();
+            yield return null;
+            Assert.That(zone.PlacementProgress, Is.Zero);
+            yield return new WaitForSeconds(.55f);
+            Assert.That(selection.IsOpen, Is.False);
+            Assert.That(selection.Owner, Is.Null);
+            Assert.That(zone.IsBuilt, Is.False);
+            Assert.That(wallet.Coins, Is.EqualTo(coins));
+        }
+
+        [UnityTest]
         public IEnumerator KeyboardMovementLeavesBuildZoneWithoutEscapeOrPurchase()
         {
             Keyboard previous = Keyboard.current;

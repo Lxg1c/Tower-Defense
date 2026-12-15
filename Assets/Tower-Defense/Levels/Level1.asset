@@ -21,7 +21,7 @@ MonoBehaviour:
   startingCoins: 8
   waves:
   - coinReward: 4
-    approachSpeedMultiplier: 1.5
+    approachSpeedMultiplier: 2
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -29,7 +29,7 @@ MonoBehaviour:
         count: 6
         spawnInterval: 0.65
   - coinReward: 8
-    approachSpeedMultiplier: 1
+    approachSpeedMultiplier: 1.65
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -40,7 +40,7 @@ MonoBehaviour:
         count: 3
         spawnInterval: 0.55
   - coinReward: 4
-    approachSpeedMultiplier: 1
+    approachSpeedMultiplier: 1.65
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -54,7 +54,7 @@ MonoBehaviour:
         count: 5
         spawnInterval: 0.45
   - coinReward: 4
-    approachSpeedMultiplier: 1
+    approachSpeedMultiplier: 1.65
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -71,7 +71,7 @@ MonoBehaviour:
         count: 1
         spawnInterval: 0.35
   - coinReward: 4
-    approachSpeedMultiplier: 1
+    approachSpeedMultiplier: 1.65
     spawnGroups:
     - spawnPointIndex: 0
       entries:

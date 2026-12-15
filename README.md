@@ -228,6 +228,14 @@
   запустите `StageZeroCannon` и `StageZeroMine`. Затем из корня проекта
   выполните `pwsh -File Tools/StageZeroReport.ps1`. Скрипт сверит события
   с журналом покупок и создаст локальный отчёт `TestResults/Tempo/StageZero.html`.
+  Для [сравнения отклика на первых двух волнах](Docs/Tempo-Baseline.md#отклик-на-первых-двух-волнах)
+  запустите явные тесты `StageOneControl`, `StageOneDrive`, `StageOneCharge`,
+  `StageOneMenu`, `StageOneApproach` и `StageOneApproachDrive`. В каталоге
+  каждого варианта `passes.csv` фиксирует проезды
+  без покупки, `timeline.csv` — время боя и ожидание панели, `device.txt` —
+  время возвращения к узлу на второй волне.
+  Тест `MobileStickPassesPadAndStopsOnRelease` проводит касание через
+  мобильный HUD и виртуальный экран Input System в Game View.
   В `ActiveCannon` и `ActiveMine`
   Р-07 выезжает навстречу волне и отступает к башням по мере приближения врагов.
   Тот же маршрут и покупки для двух других сложностей воспроизводят

@@ -448,6 +448,16 @@ the entrance and damage to an actual wall gate are distinct events.
 These measurements describe scripted play. The harness does not estimate
 how long a human player spends making decisions.
 
+The explicit `StageOne` comparisons use the same timeline for two waves.
+They isolate settings on live instances in the additive test scene.
+The reference uses the original speed and two march multipliers.
+The combined approach and drive run can be compared with each single change.
+The speed comparison keeps preparation speed constant. The charge comparison
+keeps the automatic charge fraction constant. The menu comparison changes
+only the first cannon pad. A steering callback in `RecordWave` orders a return
+to the core after the first normal shot on wave two. Test teardown unloads
+the scene and restores the previous run settings.
+
 The explicit `LevelTempoTests.GateImpact` scenarios share the fifth-wave setup
 with `FinalWave` through `PrepareGate`. Movie runs step the simulation at 30 Hz
 and read the Game View. Timing runs use the editor's variable frame step and

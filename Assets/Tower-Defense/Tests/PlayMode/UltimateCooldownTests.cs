@@ -157,12 +157,13 @@ namespace TowerDefense.Tests
         [UnityTest]
         public IEnumerator AutomaticUltimateIgnoresReleaseAndFiresAtConfiguredCharge()
         {
-            PlayerUltimate ultimate = CreatePlayer();
+            PlayerUltimate ultimate = CreatePlayer(activeOrb: true);
             Set(ultimate, "manualCharge", false);
             Set(ultimate, "maxChargeTime", 0.2f);
             Set(ultimate, "autoChargeLevel", 0.6f);
 
             Assert.That(ultimate.EnergyProgress, Is.EqualTo(1f));
+            ultimate.BeginCharge();
             ultimate.BeginCharge();
             ultimate.Release();
             Assert.That(ultimate.IsCharging, Is.True,
@@ -176,6 +177,10 @@ namespace TowerDefense.Tests
                 "The automatic shot should use the configured charge level.");
             Assert.That(ultimate.CanReceiveInput, Is.False,
                 "Automatic firing must retain the normal cooldown.");
+            ultimate.BeginCharge();
+            Assert.That(ultimate.IsCharging, Is.False);
+            Assert.That(Object.FindObjectsByType<ChargeOrbProjectile>(FindObjectsSortMode.None),
+                Has.Length.EqualTo(1), "Repeated taps must launch a single orb.");
             float energyAfterShot = ultimate.EnergyProgress;
             Assert.That(energyAfterShot, Is.InRange(0f, 0.05f),
                 "The automatic shot spends the entire energy reserve at its configured power.");
@@ -183,11 +188,11 @@ namespace TowerDefense.Tests
             Assert.That(ultimate.EnergyProgress, Is.GreaterThan(energyAfterShot));
         }
 
-        private PlayerUltimate CreatePlayer()
+        private PlayerUltimate CreatePlayer(bool activeOrb = false)
         {
             GameObject bullet = NewObject("Bullet template", false);
             bullet.AddComponent<Projectile>();
-            GameObject orb = NewObject("Orb template", false);
+            GameObject orb = NewObject("Orb template", activeOrb);
 
             GameObject player = NewObject("Player", false);
             Shooter shooter = player.AddComponent<Shooter>();

@@ -335,6 +335,10 @@ namespace TowerDefense.Tests
             var settings = new SerializedObject(movement);
             float speed = settings.FindProperty("walkSpeed").floatValue;
             float boost = settings.FindProperty("buildPhaseSpeedMultiplier").floatValue;
+            Assert.That(speed, Is.EqualTo(7f).Within(.001f));
+            Assert.That(speed * boost, Is.EqualTo(8.625f).Within(.001f));
+            Assert.That(speed * settings.FindProperty("ghostSpeedMultiplier").floatValue,
+                Is.EqualTo(5.75f).Within(.001f));
             movement.SetToolkitMoveInput(Vector2.right);
             yield return null;
             yield return new WaitForFixedUpdate();
@@ -609,7 +613,8 @@ namespace TowerDefense.Tests
             Assert.That(PlayerProgression.State.Money, Is.Zero);
         }
 
-        private IEnumerator RecordWave(int index, bool intercept = false, bool patrol = false, bool recall = false)
+        private IEnumerator RecordWave(int index, bool intercept = false, bool patrol = false, bool recall = false,
+            System.Func<Vector3> afterFirstShot = null)
         {
             var movement = hero.GetComponent<PlayerMovement>();
             var health = hero.GetComponent<PlayerHealth>();
@@ -679,7 +684,8 @@ namespace TowerDefense.Tests
                     yield return null;
                     if ((intercept || patrol) && waves.IsCombatPhase)
                     {
-                        var destination = patrol ? PatrolTarget(corner, recall) : corner;
+                        var destination = shot >= 0 && afterFirstShot != null ? afterFirstShot() :
+                            patrol ? PatrolTarget(corner, recall) : corner;
                         Vector3 distance = Vector3.ProjectOnPlane(destination - hero.position, Vector3.up);
                         var camera = Camera.main.transform;
                         var forward = Vector3.ProjectOnPlane(camera.forward, Vector3.up).normalized;

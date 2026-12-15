@@ -332,7 +332,8 @@ namespace TowerDefense.Tests
                 copy.waves[0].approachSpeedMultiplier = 1.25f;
                 var runtime = copy.CreateWaves(1);
                 Assert.That(runtime[0].approachSpeedMultiplier, Is.EqualTo(1.25f));
-                Assert.That(runtime.Skip(1).All(wave => wave.approachSpeedMultiplier == 1f), Is.True);
+                Assert.That(runtime.Skip(1).Select(wave => wave.approachSpeedMultiplier),
+                    Is.EqualTo(copy.waves.Skip(1).Select(wave => wave.approachSpeedMultiplier)));
                 foreach (var difficulty in new[] { 2, 3 })
                     Assert.That(copy.CreateWaves(1, difficulty).All(wave => wave.approachSpeedMultiplier == 1f), Is.True);
                 foreach (float invalid in new[] { .9f, float.NaN, float.PositiveInfinity })
@@ -342,6 +343,17 @@ namespace TowerDefense.Tests
                 }
             }
             finally { UnityEngine.Object.DestroyImmediate(copy); }
+        }
+
+        [Test]
+        public void CityNormalUsesMarchSpeedOnEveryWaveWithoutAffectingOtherDifficulties()
+        {
+            var city = Level(1);
+            Assert.That(city.CreateWaves(1).Select(w => w.approachSpeedMultiplier),
+                Is.EqualTo(new[] { 2f, 1.65f, 1.65f, 1.65f, 1.65f }));
+            foreach (int difficulty in new[] { 2, 3 })
+                Assert.That(city.CreateWaves(1, difficulty).Select(w => w.approachSpeedMultiplier),
+                    Is.All.EqualTo(1f));
         }
 
         [Test]

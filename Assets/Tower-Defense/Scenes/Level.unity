@@ -28905,7 +28905,15 @@ PrefabInstance:
       objectReference: {fileID: 0}
     - target: {fileID: 6605454148083719915, guid: bd768a140d82bcf4c9cdf966b32ca8ff, type: 3}
       propertyPath: walkSpeed
-      value: 5.75
+      value: 7
+      objectReference: {fileID: 0}
+    - target: {fileID: 6605454148083719915, guid: bd768a140d82bcf4c9cdf966b32ca8ff, type: 3}
+      propertyPath: ghostSpeedMultiplier
+      value: 0.8214286
+      objectReference: {fileID: 0}
+    - target: {fileID: 6605454148083719915, guid: bd768a140d82bcf4c9cdf966b32ca8ff, type: 3}
+      propertyPath: buildPhaseSpeedMultiplier
+      value: 1.2321428
       objectReference: {fileID: 0}
     - target: {fileID: 8238938828016473868, guid: bd768a140d82bcf4c9cdf966b32ca8ff, type: 3}
       propertyPath: m_Name
