@@ -167,7 +167,7 @@ MonoBehaviour:
     enemyDamageMultiplier: 1
     enemySpeedMultiplier: 1.16
     waves:
-    - coinReward: 4
+    - coinReward: 8
       approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
@@ -186,7 +186,7 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 3
           spawnInterval: 0.55
-    - coinReward: 4
+    - coinReward: 12
       approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
@@ -200,7 +200,7 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 6e5fc2eada2b1e648b5eb908d61b18be, type: 2}
           count: 5
           spawnInterval: 0.45
-    - coinReward: 4
+    - coinReward: 8
       approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0

@@ -43,9 +43,11 @@ namespace TowerDefense.Tests
         [UnityTest, Explicit("Test whether the front row can reach enemies attacking the gate"), Timeout(180000)]
         public IEnumerator ActiveGateReach() => LateWave(intercept: true, frontSupport: true, trialRadius: 8.5f);
 
-        private IEnumerator PatrolRun(bool mine, bool trapLine = false, bool recall = false)
+        private IEnumerator PatrolRun(bool mine, bool trapLine = false, bool recall = false,
+            bool gate = false, Plan plan = Plan.Standard)
         {
             BeginReport();
+            int initialMoney = PlayerProgression.State.Money;
             var entrance = GameObject.Find("Entrance threshold").transform.position;
             timeline?.Start(output, entrance);
             var core = Slot(BuildSlotType.TownHall);
@@ -60,16 +62,29 @@ namespace TowerDefense.Tests
                 if (timeline != null) yield return ReviewForecast();
                 if (i == 0) yield return Buy(mine ? Slot(BuildSlotType.Mine) : first);
                 if (i == 1) yield return Buy(Slot(BuildSlotType.Defense), "Cannon Turret");
-                if (i == 2)
+                if (plan is Plan.TwoSquads or Plan.MixedSquads or Plan.Upgrades)
+                    yield return InvestInDefense(i, core, plan);
+                else if (plan == Plan.EarlySquad) yield return RecruitEarly(i, core);
+                else if (plan == Plan.Mortar) yield return SaveForMortar(i, core);
+                else if (i >= 2)
                 {
-                    if (mine) yield return Buy(Slot(BuildSlotType.Defense), "Cannon Turret");
-                    yield return Buy(core);
-                }
-                if (i >= 2)
-                {
+                    if (i == 2)
+                    {
+                        if (mine) yield return Buy(Slot(BuildSlotType.Defense), "Cannon Turret");
+                        yield return Buy(core);
+                    }
                     var rear = zones.FirstOrDefault(z => z.BuildingType == BuildSlotType.Defense &&
                         z.IsAvailable && !z.IsBuilt && z.BuildingPosition.z < -10);
-                    if (rear != null && PlayerWallet.Instance.Coins >= 3)
+                    if (plan == Plan.Squad && i == 3 && PlayerWallet.Instance.Coins >= 5)
+                        yield return Buy(Slot(BuildSlotType.Barracks), "Barracks / Melee");
+                    else if (gate && i == 2 && PlayerWallet.Instance.Coins >= 3)
+                    {
+                        int beforeGate = PlayerWallet.Instance.Coins;
+                        yield return Buy(Slot(BuildSlotType.Wall));
+                        Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(beforeGate - 3));
+                        Assert.That(Object.FindFirstObjectByType<WallGate>(), Is.Not.Null);
+                    }
+                    else if ((!gate || i == 3) && rear != null && PlayerWallet.Instance.Coins >= 3)
                         yield return Buy(rear, "Cannon Turret");
                     if (!trapLine && PlayerWallet.Instance.Coins >= 4 && first.BuiltTower.CanUpgrade)
                         yield return Buy(first);
@@ -132,7 +147,7 @@ namespace TowerDefense.Tests
                 if (waves.CurrentPhase == WaveSpawner.Phase.Defeated) break;
             }
             if (trapLine) Assert.That(waves.NextWaveIndex, Is.GreaterThanOrEqualTo(waves.WaveCount - 1));
-            Assert.That(PlayerProgression.State.Money, Is.Zero);
+            Assert.That(PlayerProgression.State.Money, Is.EqualTo(initialMoney));
             Assert.That(waves.CurrentPhase, Is.EqualTo(WaveSpawner.Phase.AllCompleted).Or.EqualTo(WaveSpawner.Phase.Defeated));
         }
 

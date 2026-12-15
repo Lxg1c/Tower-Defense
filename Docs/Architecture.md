@@ -204,8 +204,9 @@ zone; overlapping zones cannot steal or close another zone's interaction.
 Build and upgrade submissions recheck physical proximity before spending coins.
 An optional `requiredBuiltZone` reference keeps a point hidden until its source
 point has been built. The prerequisite is checked again when a purchase is submitted.
-Level 1 uses it to reveal the second mine after the first mine and Pulse points
-in a chain after the starting cannon, alongside their town-hall level requirements.
+The current Level 1 scene has no assigned prerequisite zones. Its town-hall
+thresholds and per-pad loadouts unlock the two initial cannon pads, then two
+mixed cannon and Pulse pads, then two mortar pads.
 The panel roots have no active full-screen backdrop or pointer blocker, and no
 Close buttons. The joystick remains available while a panel is open.
 
@@ -457,6 +458,23 @@ keeps the automatic charge fraction constant. The menu comparison changes
 only the first cannon pad. A steering callback in `RecordWave` orders a return
 to the core after the first normal shot on wave two. Test teardown unloads
 the scene and restores the previous run settings.
+
+The explicit `StageTwo` scenarios create a temporary progression state before
+loading Level. They use `RecordVictory` and `TryUpgrade` on that instance and
+check the actual health and shot damage after `PlayerSkillBonus.Start`.
+On Nightmare, `StageTwoBudget*` reads the current campaign rewards. Other
+`StageTwo*Nightmare*` comparisons use a cloned level with the original first
+four payouts (4, 8, 4, 4). The credit experiment adds one to the third payout.
+The 30 Hz combat runs share the patrol and purchases with the original opening.
+Their frame timings cannot be used for performance comparisons. After 100 s,
+the wave recorder allows up to 15 s since damage to a mob or the core, with
+an absolute limit of 180 s. A timeout records the survivors and a screenshot.
+
+`CitySupportSide` and `CitySupportFront` check a purchase and both directions
+through the automatic gate. The forward trial moves the pad and anchor in
+the additive scene and updates the reserved grid cells before construction.
+It checks the route to the tower with the same grid reservations as the live
+power network. The saved scene keeps its original positions.
 
 The explicit `LevelTempoTests.GateImpact` scenarios share the fifth-wave setup
 with `FinalWave` through `PrepareGate`. Movie runs step the simulation at 30 Hz

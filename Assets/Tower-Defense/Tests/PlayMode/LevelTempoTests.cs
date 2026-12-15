@@ -42,24 +42,41 @@ namespace TowerDefense.Tests
             Time.timeScale = 1;
             var scenario = TestContext.CurrentContext.Test.Name;
             var map = AssetDatabase.LoadAssetAtPath<LevelDefinition>("Assets/Tower-Defense/Levels/Level1.asset");
-            if (scenario is nameof(BuildingRecoveryWithMeleeSquad) or nameof(BuildingRecoveryWithRangedSquad)
-                or nameof(BuildingRecoveryScreenshots))
+            bool recovery = scenario is nameof(BuildingRecoveryWithMeleeSquad) or nameof(BuildingRecoveryWithRangedSquad)
+                or nameof(BuildingRecoveryScreenshots);
+            if (recovery)
             {
                 // Use the full catalog on the existing single-entrance layout without editing campaign data.
                 buildingMap = Object.Instantiate(map);
                 buildingMap.progressionId = "building-recovery";
                 map = buildingMap;
             }
+            bool defenseStudy = scenario.StartsWith("StageTwo", System.StringComparison.Ordinal);
             int difficulty = scenario switch
             {
+                _ when defenseStudy && scenario.Contains("Hard") => 2,
+                _ when defenseStudy && scenario.Contains("Nightmare") => 3,
                 nameof(HardCannon) or nameof(HardMine) => 2,
                 nameof(NightmareCannon) or nameof(NightmareMine) or nameof(NightmareRecall) => 3,
                 _ => 1
             };
+            if (defenseStudy)
+                PrepareProgress(map, difficulty, scenario.EndsWith("Trained", System.StringComparison.Ordinal));
+            // Preserve the original Nightmare comparisons. Budget tests use the live campaign asset.
+            if (defenseStudy && difficulty == 3 && !scenario.StartsWith("StageTwoBudget", System.StringComparison.Ordinal))
+            {
+                buildingMap = Object.Instantiate(map);
+                map = buildingMap;
+                var rewards = scenario == nameof(StageTwoCreditNightmareTrained)
+                    ? new[] { 4, 8, 5, 4 } : new[] { 4, 8, 4, 4 };
+                for (int i = 0; i < rewards.Length; i++)
+                    map.GetWaves(difficulty)[i].coinReward = rewards[i];
+            }
             int start = scenario switch
             {
                 nameof(ForecastShowsOnlyPresentEnemiesAndClosesOnCombat) or nameof(ForecastCourtyardScreenshots) or
                     nameof(ActiveGateControl) or nameof(ActiveGateForward) or nameof(ActiveGateReach) or
+                    nameof(CitySupportSide) or nameof(CitySupportFront) or
                     nameof(GateCombatHudStudy) or nameof(GateImpactMovie) or nameof(GateImpactOppositeMovie) or
                     nameof(GateImpactProfile) or nameof(GateImpactBurst) or nameof(GateImpactNoBlast) or nameof(FlyerAtWall) or
                     nameof(GateExhaustOn) or nameof(GateExhaustOff) or
@@ -72,7 +89,7 @@ namespace TowerDefense.Tests
             // Standalone late waves spend 5 on the core and 5 on its upgrade before entry.
             int budget = map.GetStartingCoins(difficulty) + map.GetWaves(difficulty).Take(start).Sum(w => w.coinReward)
                 - (start > 0 ? 10 : 0);
-            int initialBase = buildingMap != null ? 3 : start > 0 ? 2 : 0;
+            int initialBase = recovery ? 3 : start > 0 ? 2 : 0;
             RunSelection.SelectTest(map, "Level", difficulty, new TestRunSettings(budget, initialBase, start));
             yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
             level = SceneManager.GetSceneByName("Level");
@@ -127,6 +144,9 @@ namespace TowerDefense.Tests
             Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(before - offer.Cost.Value), zone.name);
             Assert.That(zone.IsBuilt, Is.True, zone.name);
             timeline?.Bought(arrival, zone.name + " " + offer.Option.displayName);
+            if (defenseLog != null)
+                File.AppendAllText(defenseLog,
+                    $"{waves.NextWaveIndex + 1},\"{zone.name}\",\"{offer.Option.displayName}\",{before},{PlayerWallet.Instance.Coins}\n");
             yield return null;
         }
 
@@ -475,6 +495,14 @@ namespace TowerDefense.Tests
             Assert.That(PlayerProgression.State.Money, Is.Zero);
         }
 
+        private static void MoveSupport(TowerPlacementZone pad)
+        {
+            pad.transform.position += Vector3.right * 8f;
+            using var settings = new SerializedObject(pad);
+            var anchor = (Transform)settings.FindProperty("spawnPoint").objectReferenceValue;
+            anchor.position += Vector3.forward * 8f;
+        }
+
         private IEnumerator PrepareGate(bool opposite = false, bool intercept = false, bool coverLane = false,
             bool inner = false, bool cannon = false, bool frontSupport = false, float trialRadius = 0f)
         {
@@ -487,13 +515,7 @@ namespace TowerDefense.Tests
             var rearSlot = zones.Single(z => z.BuildingType == BuildSlotType.Defense &&
                 z.IsAvailable && !z.IsBuilt && (opposite ? z.BuildingPosition.x > 0 : z.BuildingPosition.x < 0));
             if (inner) rearSlot.transform.position += Vector3.right * 8f;
-            if (frontSupport)
-            {
-                // Change only the spawned building's anchor, leaving its purchase pad behind the tower.
-                rearSlot.transform.position += Vector3.right * 8f;
-                var anchor = (Transform)new SerializedObject(rearSlot).FindProperty("spawnPoint").objectReferenceValue;
-                anchor.position += Vector3.forward * 8f;
-            }
+            if (frontSupport) MoveSupport(rearSlot);
             string choice = cannon ? "Cannon Turret" : "Pulse";
             yield return Buy(rearSlot, choice);
             var position = rearSlot.BuiltObject.transform.position;
@@ -628,6 +650,7 @@ namespace TowerDefense.Tests
             int expectedIncome = MineIncome.TotalCoinsPerWave;
             var core = Base.Instance;
             float coreMin = core.CurrentHealth, coreMax = core.MaxHealth, firstCoreHit = -1f;
+            float lastProgress = 0f;
             float mineLost = -1f;
             int credits = PlayerWallet.Instance.Coins;
             int killed = 0, spawned = 0, peak = 0, pulses = 0;
@@ -649,6 +672,7 @@ namespace TowerDefense.Tests
             {
                 float elapsed = Time.time - start;
                 // DamageApplied fires after HP changes and before death or the end-of-wave repair.
+                if (target == core || target is MobHealth) lastProgress = elapsed;
                 if (target == core)
                 {
                     if (firstCoreHit < 0f) firstCoreHit = elapsed;
@@ -679,7 +703,9 @@ namespace TowerDefense.Tests
                 waves.StartNextWave();
                 Assert.That(waves.IsCombatPhase, Is.True);
                 bool capture = index == 0 || index >= 3;
-                while (waves.IsCombatPhase && Time.time - start < 100f)
+                // A lone raider can need more than 100 s to finish the core.
+                // Keep the original deadline for stalled waves, and a hard limit for long fights.
+                while (waves.IsCombatPhase && Time.time - start < Mathf.Clamp(lastProgress + 15f, 100f, 180f))
                 {
                     yield return null;
                     if ((intercept || patrol) && waves.IsCombatPhase)
@@ -731,7 +757,16 @@ namespace TowerDefense.Tests
             frames.Sort();
             File.WriteAllText(Path.Combine(output, $"profile-{index+1}.txt"), profile.Report() +
                 System.FormattableString.Invariant($"\nP99 ms: {frames[Mathf.CeilToInt(.99f * frames.Count)-1]:F2}"));
-            Assert.That(waves.IsCombatPhase, Is.False, "Wave timeout");
+            if (waves.IsCombatPhase)
+            {
+                var survivors = MobHealth.Active.Where(e => e.IsAlive && e.gameObject.scene == level)
+                    .Select(e => e.GetComponent<MobCore>())
+                    .Select(m => $"{m.name} at {m.transform.position}, HP {m.Health.CurrentHealth}, " +
+                        $"target {(m.CurrentTarget != null ? m.CurrentTarget.name : "none")}, range {m.CombatBehavior?.AttackRange}" +
+                        (m.Agent != null && m.Agent.isOnNavMesh ? $", speed {m.Agent.velocity}, destination {m.Agent.destination}" : ""));
+                ScreenCapture.CaptureScreenshot(Path.Combine(output, "timeout.png"));
+                Assert.Fail($"Wave {index + 1} timeout, hero at {hero.position}. {string.Join(" | ", survivors)}");
+            }
             Assert.That(coreMin, Is.InRange(0f, coreMax));
             Assert.That(coreMin == 0f, Is.EqualTo(defeated), "Only the loss of the core ends a wave in defeat");
             Assert.That(income, Is.EqualTo(defeated ? 0 : expectedIncome), "Surviving mines pay only on a cleared wave");

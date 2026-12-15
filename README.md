@@ -241,6 +241,20 @@
   Тот же маршрут и покупки для двух других сложностей воспроизводят
   `HardCannon`, `HardMine`, `NightmareCannon` и `NightmareMine`.
   В `NightmareRecall` Р-07 возвращается по сигналу тревоги к узлу.
+  Для [сравнения обороны на повышенных сложностях](Docs/Tempo-Baseline.md#оборона-на-hard-и-nightmare)
+  выберите явные тесты `StageTwoHard*` и `StageTwoNightmare*`. Вариант
+  `Gate` покупает ворота вместо третьей пушки, `Recall` возвращает Р-07
+  по тревоге. Варианты `Trained` тратят награды за предыдущие сложности
+  во временном профиле. `StageTwoRoster*` проверяет альтернативные покупки.
+  Для [сравнения трёх сложностей](Docs/Tempo-Baseline.md#казармы-и-бюджет-nightmare)
+  на текущей карте запустите `StageTwoEarlyNormal`, `StageTwoRosterHardSquadTrained`
+  и `StageTwoBudgetNightmareMeleeTrained`. Затем из корня проекта выполните
+  `pwsh -File Tools/StageTwoReport.ps1`. Таблица покупок и исходов последних
+  забегов появится в `TestResults/Tempo/StageTwo.html`. Тест допускает поражение
+  в бою. На Nightmare сценарии этапа 2 без префикса `StageTwoBudget` используют
+  копию прежнего бюджета, в `StageTwoCredit` добавлен кредит после третьей волны.
+  `CitySupportSide` и `CitySupportFront` проверяют проезд, меню и подключение
+  башни к питанию. Кадр `support.png` лежит в каталоге каждого варианта.
   В столбце `coreMinHP` записан минимум здоровья узла до ремонта,
   в `firstCoreHit` — секунда первого попадания по узлу или −1, если его не задели.
   В `TrapLineCannon` первые четыре волны повторяют `ActiveCannon`, а перед

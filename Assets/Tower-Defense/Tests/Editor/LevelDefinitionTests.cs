@@ -346,6 +346,21 @@ namespace TowerDefense.Tests
         }
 
         [Test]
+        public void CityConstructionCreditsStaySeparateFromPermanentRewards()
+        {
+            var city = Level(1);
+            int[] victory = { 100, 150, 225 };
+            foreach (int difficulty in new[] { 1, 2, 3 })
+            {
+                var rewards = city.CreateWaves(1, difficulty).Select(w => w.coinReward);
+                Assert.That(rewards, Is.EqualTo(difficulty == 3
+                    ? new[] { 8, 8, 12, 8, 4 } : new[] { 4, 8, 4, 4, 4 }));
+                Assert.That(city.GetStartingCoins(difficulty), Is.EqualTo(8));
+                Assert.That(city.GetMoneyReward(difficulty), Is.EqualTo(victory[difficulty - 1]));
+            }
+        }
+
+        [Test]
         public void CityNormalUsesMarchSpeedOnEveryWaveWithoutAffectingOtherDifficulties()
         {
             var city = Level(1);
