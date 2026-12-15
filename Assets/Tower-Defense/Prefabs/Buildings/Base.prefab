@@ -138,6 +138,7 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+  deathExplosionPrefab: {fileID: 6861965381429970482, guid: 1a8422064a1f2ad419a49dd419221bf9, type: 3}
 --- !u!114 &1034726712805124162
 MonoBehaviour:
   m_ObjectHideFlags: 0

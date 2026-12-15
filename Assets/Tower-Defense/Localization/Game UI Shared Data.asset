@@ -1207,6 +1207,30 @@ MonoBehaviour:
     m_Key: guide-trap-text
     m_Metadata:
       m_Items: []
+  - m_Id: 11174753732648960
+    m_Key: stat-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11174753787174912
+    m_Key: build-range
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11174753787174913
+    m_Key: build-mine-income
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11174753787174914
+    m_Key: core-unlocks
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11177135182962688
+    m_Key: wave-payout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 11213684977164288
+    m_Key: wave-payout-mine-loss
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -29,6 +29,7 @@ public class Shooter : MonoBehaviour
     public float FireRate { get => fireRate; set => fireRate = Mathf.Max(0.0001f, value); }
 
     private DetectionZone detectionZone;
+    private Tower tower;
     private Projectile projectileTemplate;
     private Transform shotOwner;
     private System.Predicate<Damageable> canTarget;
@@ -41,6 +42,7 @@ public class Shooter : MonoBehaviour
     private void Awake()
     {
         detectionZone = GetComponent<DetectionZone>();
+        tower = GetComponent<Tower>();
         if (!ValidateConfiguration(out string error))
         {
             Debug.LogError($"[Shooter] {error}", this);
@@ -58,6 +60,8 @@ public class Shooter : MonoBehaviour
             error = "Assign at least one fire point.";
         else if (System.Array.Exists(firePoints, point => point == null))
             error = "Every fire point must be assigned.";
+        else if (TryGetComponent<Tower>(out var mount) && !mount.HasMount(firePoints[0]))
+            error = "Assign the rotating turret, its barrel and a fire point on the barrel.";
         else if (projectilePrefab == null || projectilePrefab.GetComponent<Projectile>() == null)
             error = "Assign a projectile prefab with a Projectile component.";
         else if (fireRate <= 0f || damage < 0f || delayBetweenFirePoints < 0f)
@@ -96,6 +100,8 @@ public class Shooter : MonoBehaviour
         dir.y = 0f;
         if (dir.sqrMagnitude > 0.001f)
             TargetDirection = dir.normalized;
+        else if (!HasTarget)
+            TargetDirection = transform.forward;
 
         HasTarget = true;
     }
@@ -104,7 +110,15 @@ public class Shooter : MonoBehaviour
     // every shot in a staggered volley attached to the displayed muzzle pose.
     private void LateUpdate()
     {
-        AimFirePoints(CurrentTarget);
+        if (tower != null)
+        {
+            if (!tower.isActiveAndEnabled || !tower.Track(CurrentTarget, firePoints[0]))
+            {
+                volleyTarget = null;
+                return;
+            }
+        }
+        else AimFirePoints(CurrentTarget);
         if (volleyTarget != null && (!volleyTarget.IsTargetable || SuppressFire || CurrentTarget == null))
             volleyTarget = null;
 
@@ -154,6 +168,9 @@ public class Shooter : MonoBehaviour
     {
         Collider collider = target.GetComponentInChildren<Collider>();
         Vector3 aimPoint = Projectile.GetTargetPoint(target, collider);
+        // Check from behind the muzzle too, so a long barrel cannot bypass cover.
+        if (tower != null)
+            return projectileTemplate.CanReach(tower.SightOrigin, target, collider, aimPoint, shotOwner, obstacleMask);
         foreach (Transform point in firePoints)
             if (point != null && projectileTemplate.CanReach(point.position, target, collider, aimPoint,
                     shotOwner, obstacleMask))
@@ -169,10 +186,13 @@ public class Shooter : MonoBehaviour
         Vector3 origin = point.position;
         Collider collider = target.GetComponentInChildren<Collider>();
         Vector3 aimPoint = Projectile.GetTargetPoint(target, collider);
+        // A contact target can already overlap the barrel. Never launch backwards.
+        if (tower != null && Vector3.Dot(aimPoint - origin, point.forward) <= 0f)
+            origin = aimPoint - point.forward * .05f;
         if (!projectileTemplate.CanReach(origin, target, collider, aimPoint, shotOwner, obstacleMask))
             return false;
 
-        AimFirePoint(point, aimPoint);
+        if (tower == null) AimFirePoint(point, aimPoint);
         Projectile shot = Instantiate(projectileTemplate, origin, point.rotation);
         shot.Init(target, damage, owner: shotOwner);
 

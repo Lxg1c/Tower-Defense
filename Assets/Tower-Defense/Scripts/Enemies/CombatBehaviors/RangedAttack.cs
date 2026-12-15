@@ -48,6 +48,11 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
 
     public float AttackRange => attackRange;
 
+    private void OnDisable()
+    {
+        if (TryGetComponent<MobAttackWindup>(out _)) cooldown = 0f;
+    }
+
     private void Awake()
     {
         animator = GetComponentInChildren<Animator>();
@@ -57,6 +62,7 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
 
     public void OnTargetChanged(MobCore mob, Damageable newTarget)
     {
+        if (mob.Windup != null) return;
         // Small wind-up on target acquisition so they don't insta-fire.
         cooldown = Mathf.Max(cooldown, 0.3f);
     }
@@ -67,6 +73,10 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
         if (cooldown > 0f) return;
         if (target == null || !target.IsAlive) return;
         if (projectilePrefab == null) return;
+
+        var warning = mob.Windup;
+        // Check line of sight at both ends of preparation, without raycasting every frame.
+        if (warning != null && (warning.IsPreparing ? !warning.Due : !warning.CanStart)) return;
 
         Vector3 origin = firePoint != null ? firePoint.position : mob.transform.position;
 
@@ -79,9 +89,21 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
                 Physics.Raycast(origin, to.normalized, dist, obstacleMask, QueryTriggerInteraction.Ignore))
             {
                 // Blocked — wait a bit before retrying so we don't raycast every frame for nothing.
+                warning?.Cancel();
                 cooldown = 0.2f;
                 return;
             }
+        }
+
+        float interval = 1f / Mathf.Max(.01f, fireRate);
+        if (warning != null)
+        {
+            if (!warning.IsPreparing)
+            {
+                warning.Begin(target);
+                return;
+            }
+            if (!warning.TryComplete(target, interval)) return;
         }
 
         // Aim the projectile at the target's collider edge, same point MobCore uses for distance.
@@ -100,7 +122,7 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
         }
 
         TriggerAttackAnimation();
-        cooldown = 1f / Mathf.Max(0.01f, fireRate);
+        if (warning == null) cooldown = interval;
     }
 
     private void TriggerAttackAnimation()

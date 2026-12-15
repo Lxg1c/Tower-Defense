@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рубеж К-7 · Схемы локаций</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0 auto;padding:24px clamp(15px,3vw,52px);max-width:1450px;background:#08121b;color:#e5f1f5;font:15px/1.45 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,.bar,nav,footer,.line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,.line{justify-content:space-between}
+header{margin-bottom:20px}
+h1,h2,h3,p{margin:0}h1{font-size:clamp(23px,3vw,36px);letter-spacing:-.03em}h2{font-size:21px}h3{font-size:16px}
+small,.muted,footer{color:#a7bac8}small{font-size:13px}
+.kicker{font-size:12px;letter-spacing:2px;color:#75e4d8;font-weight:650}
+button,select{cursor:pointer;background:#102534;color:inherit;border:1px solid #335164;font:inherit;border-radius:8px;padding:8px 14px}
+button[aria-pressed=true]{background:#8ee9dc;color:#07252b;border-color:transparent;font-weight:650}
+button:hover,select:hover{border-color:#91f6e5}
+main{display:grid;grid-template-columns: minmax(0,1.3fr) minmax(410px,1fr);gap:20px}
+section,figure{border-radius:16px;background:#0e202e;border:1px solid #213b4d;padding:18px;margin:0}
+figure{padding:10px;display:flex;flex-direction:column;justify-content:center;align-items:stretch}
+svg{display:block;width:100%;margin:auto;max-height:58vh;min-height:320px}
+svg text{font-weight:600;fill:#d7e5ef;text-anchor:middle;dominant-baseline:central;font-size:2.55px}
+figcaption{display:flex;gap:7px 15px;justify-content:center;flex-wrap:wrap;font-size:13px;color:#b8cbd6;margin-top:8px}
+b{color:#8ee9dc}figcaption b{font-size:17px}
+aside{display:grid;align-content:start;gap:14px;min-width:0}
+#waves{display:flex;gap:6px;margin:13px 0 15px}
+#waves button{flex:1;min-width:0;padding:6px 0;font-weight:600}
+#groups{display:grid;gap:8px;margin-top:14px}
+.group{display:flex;align-items:center;gap:12px;padding:8px 10px;background:#091b28;border-radius:9px}
+.group strong{display:grid;place-items:center;min-width:30px;height:30px;border:1px solid currentColor;border-radius:50%}
+.group div{flex:1}.group em{font-style:normal;font-size:19px;font-weight:650}
+.off{opacity:.6}
+.track{display:flex;gap:1px;height:22px;margin:8px 0;border-radius:5px;overflow:hidden}
+.track i{flex:1}
+input{width:100%;accent-color:#80e7d9;cursor:pointer;margin:8px 0}
+#current{font-size:16px;font-weight:600}
+#travel{font-size:18px;font-weight:600;margin:8px 0}
+#overview{margin-top:16px;overflow:auto}
+table{width:100%;text-align:left;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #2b3d4c;padding:8px 10px}
+th{color:#a5bbcb}
+tr.selected{background:#153942}
+td button{background:transparent;border:none;text-decoration:underline;color:#86e2d6;padding:0 6px}
+footer{padding-top:15px;font-size:13px}
+@media(max-width:900px){main{grid-template-columns:1fr}svg{min-height:0}header{gap:15px}nav{gap:6px}section{padding:14px}button,select{font-size:14px;padding:8px}#groups{font-size:14px}table{min-width:620px}}
+</style></head>
+<body>
+<header>
+<div><div class="kicker">РУБЕЖ К-7 &nbsp; / &nbsp; ЭСКИЗ КАМПАНИИ</div><h1 id="title"></h1></div>
+<nav aria-label="Локация и сложность">
+<button id="factory">02 · Цеха</button><button id="server">03 · Серверная</button>
+<select aria-label="Сложность" id="difficulty"><option>Normal</option><option>Hard</option><option>Nightmare</option></select>
+</nav></header>
+<main>
+<figure><svg id="map" viewBox="0 0 100 78" role="img" aria-label="План наземных маршрутов, точек перехвата и гнёзд"></svg>
+<figcaption><span><b>◇</b> Перехват</span><span><b>▰</b> Ворота</span><span><b>Т</b> Башня</span><span><b>Ш</b> Шахта</span><span><b>К</b> Казарма</span><span><b>К-7</b> Узел</span></figcaption></figure>
+<aside>
+<section>
+<div class="line"><h2 id="waveTitle"></h2><span id="reward"></span></div>
+<div id="waves" role="group" aria-label="Номер волны"></div>
+<p class="muted" id="objective"></p><div id="groups"></div>
+</section>
+<section>
+<div class="line"><h3>Порядок выхода</h3><span id="position"></span></div>
+<div class="track" id="sequence"></div>
+<div id="current" aria-live="polite"></div><input id="ordinal" type="range" min="1" value="1" aria-label="Порядковый номер противника">
+<small>Одна полоска — один враг. Цвет совпадает с номером входа. Интервалы между выходами могут отличаться.</small>
+</section>
+<section>
+<h3>Перебежка Р-07 между флангами</h3><div id="travel"></div>
+<p class="muted" id="detail"></p>
+</section>
+</aside>
+</main>
+<section id="overview"><div class="line"><h2>Все волны</h2><p id="total"></p></div><table id="matrix"></table></section>
+<footer>Черновая планировка. Состав и очередь взяты из Unity. Длительность перебежки рассчитана по прямой при полной скорости. Маршруты показаны для наземных врагов. Летуны могут выбрать шахту. Проверка проходимости в игре ещё предстоит.</footer>
+<script>
+const data=__CAMPAIGN_DATA__
+const el=id=>document.getElementById(id)
+const palette=['#ffb35a','#6ce5d8','#c7a2ff']
+const types={Spider:'Паук',Bat:'Летун',Shooter:'Стрелок',Destroyer:'Крушитель'}
+const num=x=>x.toLocaleString('ru-RU',{maximumFractionDigits:2})
+const locations=['Промышленная зона','Центр управления']
+const sums=(w,id)=>w.order.filter(s=>s.point===id+1)
+function units(group){
+  const counts=new Map()
+  for(const s of group)counts.set(s.enemy,(counts.get(s.enemy)||0)+1)
+  return Array.from(counts,([k,v])=>types[k]+' × '+v).join(' · ')
+}
+let locationIndex=0, waveIndex=0
+function drawMap(m,w) {
+  const pos=p=>p.x+','+p.y
+  function symbol(p,shape,label,ink='#9fe8e3'){
+    return '<g transform="translate('+pos(p)+')" stroke="'+ink+'" fill="#0b1c28" stroke-width=".34">'+shape+
+      '<text stroke="none">'+label+'</text></g>'
+  }
+  const route=points=>'<polyline points="'+points.map(pos).join(' ')+'"'
+  let svg='<defs><pattern id="grid" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M4 0H0V4" stroke="#1b3647" stroke-width=".18" fill="none"/></pattern></defs><rect width="100" height="78" fill="url(#grid)"/>'
+  for(const lane of m.lanes)svg+=route(lane.path)+' fill="none" stroke="#203748" stroke-linejoin="round" stroke-width="6"/>'
+  const a=m.lanes[0].intercept,b=m.lanes.at(-1).intercept
+  svg+=route([a,b])+' fill="none" stroke="#d4e4ee" stroke-width=".44" stroke-dasharray=".9 1"/>'
+  const l=m.landmark
+  svg+='<rect x="'+l.x+'" y="'+l.y+'" width="'+l.width+'" height="'+l.height+'" rx="1" fill="#203849" stroke="#415865" stroke-width=".3"/>'
+  svg+='<text x="'+(l.x+l.width/2)+'" y="'+(l.y+l.height/2)+'">'+(m.location===2?'Цех № 7':'Охлаждение')+'</text>'
+  m.lanes.forEach((lane,i)=>{
+    const count=sums(w,i).length, color=count?palette[i]:'#5f7381', start=lane.path[0]
+    const path=lane.path
+    // Flank routes share a final stretch at the server room junction.
+    const junction=m.lanes[1].intercept
+    const stop=m.location===3?path.findIndex(p=>p.x===junction.x&&p.y===junction.y)+1:path.length
+    svg+=route(path.slice(0,stop))+' fill="none" stroke="'+color+'" stroke-width=".67" stroke-linejoin="round"/>'
+    svg+='<path d="M-1.6 0 L0 1.8 L1.6 0" transform="translate('+start.x+',12)" fill="none" stroke="'+color+'" stroke-width=".7"/>'
+    svg+='<g id="lane'+i+'">'+symbol(start,'<circle r="3.3"/>',i+1,color)+'</g>'
+    svg+='<text x="'+(start.x+(start.x>75?-8:8))+'" y="7" style="fill:'+color+'">'+(count?'× '+count:'—')+'</text>'
+    svg+=symbol(lane.intercept,'<path d="M0 -2.7L2.7 0L0 2.7L-2.7 0Z"/>','',color)
+  })
+  if(m.location===3){
+    const center=m.lanes[1]
+    const start=center.path.findIndex(p=>p.x===center.intercept.x&&p.y===center.intercept.y)
+    svg+=route(center.path.slice(start))+' fill="none" stroke="#bcdbe6" stroke-width=".7"/>'
+  }
+  for(const p of m.gates)svg+=symbol(p,'<rect x="-4" y="-.9" width="8" height="1.8" rx=".5" fill="#83d8d5"/>','','#cefffa')
+  for(const [key,label] of [['towers','Т'],['mines','Ш'],['barracks','К']])
+    for(const p of m[key])svg+=symbol(p,'<rect x="-2.6" y="-2.6" width="5.2" height="5.2" rx=".7"/>',label)
+  svg+=symbol(m.core,'<rect x="-5" y="-3.6" width="10" height="7.2" rx="1.4" fill="#26465c"/>','К-7','#ffffff')
+  svg+='<path d="M5 74V75H15V74" fill="none" stroke="#a5c1cf" stroke-width=".4"/><text x="20" y="75">10 м</text>'
+  el('map').innerHTML=svg
+}
+function show() {
+  const m=data.maps[locationIndex],v=m.variants[el('difficulty').selectedIndex],w=v.waves[waveIndex]
+  el('title').textContent=locations[locationIndex]
+  el('factory').setAttribute('aria-pressed',locationIndex===0)
+  el('server').setAttribute('aria-pressed',locationIndex===1)
+  el('waveTitle').textContent='Волна '+(waveIndex+1)+' · Врагов '+w.order.length
+  el('reward').textContent='Награда +'+w.reward
+  el('waves').innerHTML=v.waves.map((wave,i)=>'<button data-wave="'+i+'" aria-pressed="'+(waveIndex===i)+'">'+(i+1)+'</button>').join('')
+  el('groups').innerHTML=m.lanes.map((lane,i)=>{
+    const group=sums(w,i)
+    return '<div class="group'+(group.length?'':' off')+'"><strong style="color:'+palette[i]+'">'+(i+1)+'</strong><div>'+(units(group)||'Нет атаки')+'</div><em>'+group.length+'</em></div>'
+  }).join('')
+  const lead=w.order[0]
+  const active=new Set(w.order.map(s=>s.point)).size
+  const flights=w.order.some(s=>s.enemy==='Bat')
+  const leadText=lead.enemy==='Destroyer'?'Крушитель первым выйдет из точки '+lead.point+'. ':'Первой откроется точка '+lead.point+'. '
+  el('objective').textContent=leadText+(active===1?'Проверьте, где Р-07 впервые сможет открыть огонь.':
+    locationIndex===0?'Оставить отряд здесь или поручить ему второй проход?':
+    active===2?'Проверьте перебежку между двумя активными направлениями.':
+    'Встречать врагов на фланге или удерживать общий проход?')
+  if(flights)el('objective').textContent+=' Летуны угрожают шахтам.'
+  drawMap(m,w)
+  const dist=m.lanes.at(-1).intercept.x-m.lanes[0].intercept.x
+  el('travel').textContent=dist+' м · '+num(dist/data.speed)+' с в бою · '+num(dist/(data.speed*data.buildMultiplier))+' с до боя'
+  el('detail').textContent=locationIndex===0?'Прямой проход за цехом связывает двое ворот. Проверьте, успеваете ли вы сменить фланг до прорыва.':'От центра до фланга '+num(dist/2/data.speed)+' с. Проверьте, где выгоднее поставить мортиру и оставить стрелков.'
+  el('sequence').innerHTML=w.order.map((s,i)=>'<i data-index="'+i+'" style="background:'+palette[s.point-1]+'"></i>').join('')
+  const slider=el('ordinal')
+  slider.max=w.order.length
+  slider.value=1
+  slider.oninput=()=>{
+    const s=w.order[slider.value-1]
+    el('current').textContent='Вход '+s.point+' · '+types[s.enemy]
+    el('current').style.color=palette[s.point-1]
+    el('position').textContent=slider.value+' / '+w.order.length
+    m.lanes.forEach((_,i)=>el('lane'+i).firstElementChild.style.strokeWidth=i===s.point-1?'.9':'.34')
+  }
+  slider.oninput()
+  el('total').textContent='Всего врагов — '+v.waves.reduce((n,x)=>n+x.order.length,0)+' · Стартовые кредиты — '+v.credits
+  el('matrix').innerHTML='<thead><tr><th>Волна</th>'+m.lanes.map((_,i)=>'<th>Вход '+(i+1)+'</th>').join('')+'<th>Всего</th></tr></thead><tbody>'+
+    v.waves.map((wave,i)=>'<tr class="'+(waveIndex===i?'selected':'')+'"><td><button data-wave="'+i+'">'+(i+1)+'</button></td>'+
+      m.lanes.map((_,j)=>'<td>'+(units(sums(wave,j))||'—')+'</td>').join('')+'<td>'+wave.order.length+'</td></tr>').join('')+'</tbody>'
+  document.querySelectorAll('[data-wave]').forEach(button=>button.onclick=()=>{waveIndex=Number(button.dataset.wave);show()})
+}
+el('factory').onclick=()=>{locationIndex=0;waveIndex=data.maps[0].variants[0].waves.length-1;show()}
+el('server').onclick=()=>{locationIndex=1;waveIndex=data.maps[1].variants[0].waves.length-1;show()}
+el('difficulty').onchange=show
+el('sequence').onclick=event=>{
+  if(event.target.dataset.index===undefined)return
+  el('ordinal').value=Number(event.target.dataset.index)+1
+  el('ordinal').oninput()
+}
+el('factory').click()
+</script></body></html>

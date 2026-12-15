@@ -6,6 +6,8 @@ public class Base : Damageable
     public static Base Instance { get; private set; }
     public static event System.Action OnBaseChanged;
 
+    [SerializeField] private GameObject deathExplosionPrefab;
+
     private bool subscribed;
     private readonly HashSet<MobCore> attackers = new();
     public bool IsUnderAttack => IsAlive && attackers.Count > 0;
@@ -79,6 +81,16 @@ public class Base : Damageable
 
     protected override void OnDeath()
     {
-        // Game over handled via inherited onDied event in inspector.
+        if (deathExplosionPrefab == null) return;
+        // onDied deactivates the base and pauses the game before the blast starts.
+        var center = TryGetComponent(out BoxCollider body) ? transform.TransformPoint(body.center) : transform.position;
+        var blast = Instantiate(deathExplosionPrefab, center, Quaternion.identity);
+        var root = blast.GetComponent<ParticleSystem>();
+        foreach (var particles in blast.GetComponentsInChildren<ParticleSystem>(true))
+        {
+            var main = particles.main;
+            main.useUnscaledTime = true;
+            if (particles == root) main.stopAction = ParticleSystemStopAction.Destroy;
+        }
     }
 }

@@ -379,6 +379,7 @@ GameObject:
   - component: {fileID: 8548785275160560210}
   - component: {fileID: 8313467937674065703}
   - component: {fileID: 3798728954923564731}
+  - component: {fileID: 794820357273027171}
   m_Layer: 3
   m_Name: Player
   m_TagString: Untagged
@@ -474,9 +475,9 @@ MonoBehaviour:
   ignoreLayersWhileGhost:
   - Enemy
   isDeadParam: IsDead
-  deathTriggerParam: Death
-  reviveTriggerParam: Revive
-  deathExplosionPrefab: {fileID: 0}
+  deathTriggerParam: 
+  reviveTriggerParam: 
+  deathExplosionPrefab: {fileID: 6777402882933522881, guid: a1ca17bdc6f6f6a4aa674aea13bf9166, type: 3}
   deathExplosionScale: {x: 1, y: 1, z: 1}
   deathExplosionLifetime: 2
   regenDelay: 4
@@ -980,6 +981,25 @@ AudioSource:
     m_PreInfinity: 2
     m_PostInfinity: 2
     m_RotationOrder: 4
+--- !u!114 &794820357273027171
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8238938828016473868}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4e6a0d73d802e6b4db116c13cb3a0662, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  robot:
+  - {fileID: 1789889709766184972}
+  - {fileID: 2097160104123970874}
+  - {fileID: 3605556007697654293}
+  - {fileID: 4395456772265949721}
+  - {fileID: 1668432975410160445}
+  effectPrefab: {fileID: 6783789505064131846, guid: 60d1e049522202d45bec3db32f9f4caa, type: 3}
 --- !u!1 &8246063992435225512
 GameObject:
   m_ObjectHideFlags: 0
@@ -1232,6 +1252,11 @@ Transform:
 --- !u!4 &1060760576080830888 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: 2390363241322182058, guid: 7354c8a7d357aed47af7f101d7bbceaf, type: 3}
+  m_PrefabInstance: {fileID: 3428596851339793410}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &1668432975410160445 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 4085789985708406591, guid: 7354c8a7d357aed47af7f101d7bbceaf, type: 3}
   m_PrefabInstance: {fileID: 3428596851339793410}
   m_PrefabAsset: {fileID: 0}
 --- !u!4 &5256401004253501316 stripped

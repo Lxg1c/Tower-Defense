@@ -25,6 +25,8 @@ public sealed class BuildingProjection : MonoBehaviour
     private bool outwardReveal;
     private float elapsed;
     private float duration;
+    private Vector4 recoveryVolume;
+    private float recoveryOrigin;
 
     internal void Play(Material template, BuildSlotType type)
     {
@@ -34,6 +36,17 @@ public sealed class BuildingProjection : MonoBehaviour
     }
 
     internal void PlayAlly(Material template) => StartProjection(template, 0.62f, false);
+
+    // The moving hero follows PlayerHealth's clock. Disabling the effect restores all materials.
+    internal void BeginRecovery(Material template) => StartProjection(template, 0f, false);
+
+    internal void SetRecoveryProgress(float progress)
+    {
+        var limits = recoveryVolume;
+        limits.x += transform.position.y - recoveryOrigin;
+        foreach (var material in projected.Values) material.SetVector(Volume, limits);
+        SetProgress(progress);
+    }
 
     internal void PlayGate(Material template, Renderer left, Renderer right) =>
         StartProjection(template, 1.25f, false, new[] { left, right });
@@ -58,6 +71,8 @@ public sealed class BuildingProjection : MonoBehaviour
         var limits = new Vector4(volume.min.y - 0.04f, Mathf.Max(volume.size.y + 0.08f, 0.1f),
             Vector3.Dot(transform.position, axis), Mathf.Max(reach, 0.1f));
         var direction = new Vector4(axis.x, axis.y, axis.z, outwardReveal ? 1f : 0f);
+        recoveryVolume = limits;
+        recoveryOrigin = transform.position.y;
         foreach (Material material in projected.Values)
         {
             material.SetVector(Volume, limits);
@@ -142,7 +157,7 @@ public sealed class BuildingProjection : MonoBehaviour
 
     private void Update()
     {
-        if (models.Count == 0) return;
+        if (models.Count == 0 || duration <= 0f) return;
         elapsed += Time.deltaTime;
         float progress = Mathf.Clamp01(elapsed / duration);
         SetProgress(progress);

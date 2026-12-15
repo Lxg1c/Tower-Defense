@@ -9,6 +9,8 @@ public sealed class LevelGrid : MonoBehaviour
     [Min(1)] [SerializeField] private int columns = 20;
     [Min(1)] [SerializeField] private int rows = 20;
     [Min(0.1f)] [SerializeField] private float cellSize = 3f;
+    [Tooltip("Inward offset in grid units for placements touching a side (X) or the rear (Y). Use Align after editing.")]
+    [SerializeField] private Vector2 perimeterInset;
 
     [Header("Building zones")]
     [SerializeField] private GameObject zonePrefab;
@@ -79,10 +81,13 @@ public sealed class LevelGrid : MonoBehaviour
     public Vector3 GetPlacementCenter(RectInt cells)
     {
         float size = CellSize;
+        // Keep the cell indices, floor and cable seams fixed. Only the anchors move.
+        float side = (cells.xMin == 0 ? 1f : 0f) - (cells.xMax == Columns ? 1f : 0f);
+        float rear = cells.yMin == 0 && cells.yMax < Rows ? perimeterInset.y : 0f;
         return transform.TransformPoint(new Vector3(
-            (cells.x + cells.width * 0.5f - Columns * 0.5f) * size,
+            (cells.x + cells.width * 0.5f - Columns * 0.5f) * size + side * perimeterInset.x,
             0f,
-            (cells.y + cells.height * 0.5f - Rows * 0.5f) * size));
+            (cells.y + cells.height * 0.5f - Rows * 0.5f) * size + rear));
     }
 
     public Quaternion GetBuildingRotation(RectInt building, RectInt interactionCell)
@@ -169,5 +174,7 @@ public sealed class LevelGrid : MonoBehaviour
         columns = Mathf.Max(1, columns);
         rows = Mathf.Max(1, rows);
         cellSize = Mathf.Max(0.1f, cellSize);
+        // A displaced centre must still snap back to its own footprint.
+        perimeterInset = Vector2.Min(Vector2.Max(perimeterInset, Vector2.zero), Vector2.one * (cellSize * .49f));
     }
 }

@@ -18,6 +18,9 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
     private float laneOffset;
     private WallGate attackedGate;
     private bool combatAutoBraking;
+    private float approachSpeed = 1f;
+    private NavMeshAgent marchingAgent;
+    private float combatSpeed;
 
     private void Awake()
     {
@@ -30,18 +33,31 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
         return ((lane + 1) / 2) * (lane % 2 == 0 ? 1f : -1f) * LaneSpacing;
     }
 
-    internal void SetApproachRoute(Transform[] waypoints, int ordinal = 0)
+    internal void SetApproachRoute(Transform[] waypoints, int ordinal = 0, float speedMultiplier = 1f)
     {
+        EndMarch();
+        approachSpeed = speedMultiplier;
         approach = waypoints;
         nextWaypoint = 0;
         laneOffset = LaneOffset(ordinal);
         attackedGate = null;
     }
 
+    private void OnDisable() => EndMarch();
+
+    internal void EndMarch()
+    {
+        if (marchingAgent != null) marchingAgent.speed = combatSpeed;
+        marchingAgent = null;
+        approachSpeed = 1f;
+    }
+
     public void UpdateDestination(MobCore mob, Damageable target)
     {
         var agent = mob.Agent;
         if (agent == null || !agent.isOnNavMesh) return;
+        if (approachSpeed > 1f && mob.Health.CurrentHealth < mob.Health.MaxHealth)
+            EndMarch();
 
         // After reaching a gate to attack it, the street waypoints are already behind us.
         if (approach != null && attackedGate != null && !attackedGate.Health.IsAlive)
@@ -52,6 +68,7 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
         {
             if (!FollowApproach(agent))
             {
+                EndMarch();
                 agent.autoBraking = combatAutoBraking;
                 agent.isStopped = true;
             }
@@ -66,6 +83,7 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
             (target is not PlayerHealth && (mob.transform.position - targetPoint).sqrMagnitude > attackRange * attackRange));
         if (alongRoute && FollowApproach(agent)) return;
 
+        EndMarch();
         agent.autoBraking = combatAutoBraking;
         Vector3 desired = breaching ? gate.GetBreachDestination(mob, targetPoint) : targetPoint;
         // Snap onto NavMesh so destination isn't stuck inside an obstacle (e.g. Base).
@@ -117,7 +135,17 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
             agent.stoppingDistance = reach * 0.6f;
             agent.autoBraking = false;
             agent.isStopped = false;
-            return agent.SetDestination(lane);
+            if (!agent.SetDestination(lane)) return false;
+            if (nextWaypoint == approach.Length - 1)
+                EndMarch();
+            else if (approachSpeed > 1f && marchingAgent == null)
+            {
+                // Difficulty is configured before the first destination refresh.
+                marchingAgent = agent;
+                combatSpeed = agent.speed;
+                agent.speed = combatSpeed * approachSpeed;
+            }
+            return true;
         }
 
         return false;

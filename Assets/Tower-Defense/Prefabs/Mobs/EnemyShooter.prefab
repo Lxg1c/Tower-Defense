@@ -48,6 +48,7 @@ GameObject:
   - component: {fileID: -7600653012223684338}
   - component: {fileID: 1881913595778236127}
   - component: {fileID: 2591304171084925854}
+  - component: {fileID: 7921331265543317710}
   m_Layer: 7
   m_Name: EnemyShooter
   m_TagString: Untagged
@@ -228,6 +229,24 @@ CapsuleCollider:
   m_Height: 1.98
   m_Direction: 1
   m_Center: {x: -0.04, y: 0.34, z: 0.29}
+--- !u!114 &7921331265543317710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8595918377677823943}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b49550dba52f67a448b015daaba57e24, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  body: {fileID: 3964900210322380976}
+  limb: {fileID: 1266253010483133876}
+  duration: 0.3
+  peakTime: 0.22
+  liftDegrees: -6
+  warningColor: {r: 9, g: 1.25, b: 0.36, a: 1}
 --- !u!1001 &1372847230895391435
 PrefabInstance:
   m_ObjectHideFlags: 0
@@ -378,6 +397,16 @@ PrefabInstance:
       insertIndex: -1
       addedObject: {fileID: 6827592570465317021}
   m_SourcePrefab: {fileID: 100100000, guid: e71c07364f21270408eba794d7de9e18, type: 3}
+--- !u!4 &1266253010483133876 stripped
+Transform:
+  m_CorrespondingSourceObject: {fileID: 6987563266943969442, guid: e71c07364f21270408eba794d7de9e18, type: 3}
+  m_PrefabInstance: {fileID: 8172465018355242262}
+  m_PrefabAsset: {fileID: 0}
+--- !u!137 &3964900210322380976 stripped
+SkinnedMeshRenderer:
+  m_CorrespondingSourceObject: {fileID: 5074512353664290214, guid: e71c07364f21270408eba794d7de9e18, type: 3}
+  m_PrefabInstance: {fileID: 8172465018355242262}
+  m_PrefabAsset: {fileID: 0}
 --- !u!4 &8566080545650619133 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: e71c07364f21270408eba794d7de9e18, type: 3}

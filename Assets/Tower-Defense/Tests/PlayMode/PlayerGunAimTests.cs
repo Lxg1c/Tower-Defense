@@ -72,6 +72,19 @@ namespace TowerDefense.Tests
         }
 
         [UnityTest]
+        public IEnumerator BothGunsTrackTheRaisedColliderInsteadOfItsGroundPivot()
+        {
+            targetObject.transform.position = Vector3.forward * 5;
+            var body = targetObject.GetComponent<SphereCollider>();
+            body.center = Vector3.up * 3;
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(.5f);
+            yield return new WaitForEndOfFrame();
+            foreach (var bone in new[] { first, second, head })
+                Assert.That(Vector3.Angle(bone.forward, body.bounds.center - bone.position), Is.LessThan(.1f));
+        }
+
+        [UnityTest]
         public IEnumerator LowerTargetRespectsDepressionLimitAndLostTargetReturnsToRest()
         {
             targetObject.transform.position = new Vector3(0, -9, 1);

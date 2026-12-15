@@ -112,11 +112,25 @@ namespace TowerDefense.Tests
         }
 
         [Test]
+        public void UltimateHintWaitsForAnActualTargetAndDoesNotConsumeTheHintDuringApproach()
+        {
+            var tutorial = new FirstLevelTutorial();
+            Assert.That(Combat(tutorial, deltaTime: 18f), Is.EqualTo(Hint.None));
+            Assert.That(Combat(tutorial, hasTarget: true, deltaTime: 4f), Is.EqualTo(Hint.AutoFire));
+            Assert.That(Combat(tutorial), Is.EqualTo(Hint.None));
+            Assert.That(Combat(tutorial, hasTarget: true, ultimateReady: false), Is.EqualTo(Hint.None));
+            Assert.That(Combat(tutorial, hasTarget: true), Is.EqualTo(Hint.Ultimate));
+            Assert.That(Combat(tutorial), Is.EqualTo(Hint.None));
+            Assert.That(Combat(tutorial, hasTarget: true), Is.EqualTo(Hint.None));
+        }
+
+        [Test]
         public void UltimateHintIsSkippedIfUltimateWasAlreadyUsedWhileHintsWereHidden()
         {
             var tutorial = new FirstLevelTutorial();
             Assert.That(Combat(tutorial, visible: false, ultimateCharging: true), Is.EqualTo(Hint.None));
-            Assert.That(Combat(tutorial), Is.EqualTo(Hint.None));
+            Assert.That(Combat(tutorial, hasTarget: true, deltaTime: 4f), Is.EqualTo(Hint.AutoFire));
+            Assert.That(Combat(tutorial, hasTarget: true), Is.EqualTo(Hint.None));
         }
 
         [Test]

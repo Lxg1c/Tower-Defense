@@ -44,6 +44,8 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private VisualElement orderLayer;
     private VisualElement screenOverlay;
     private VisualElement spawnPreview;
+    private VisualElement waveForecast;
+    private Button forecastToggle;
     private VisualElement coreAlert;
     private VisualElement pausePanel;
     private VisualElement audioPanel;
@@ -63,11 +65,17 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private Label enemiesLabel;
     private Label coinsLabel;
     private Label incomeLabel;
+    private float showPayoutUntil;
+    private int mineIncomeAtWaveStart;
+    private int displayedIncome = -1;
+    private bool displayingPayout;
     private VisualElement tutorialPanel;
     private Label tutorialTitle;
     private Label tutorialText;
     private FirstLevelTutorial tutorial;
-    private TowerPlacementZone[] tutorialZones;
+    private TowerPlacementZone[] placementZones;
+    private TowerPlacementZone[] PlacementZones => placementZones ??=
+        FindObjectsByType<TowerPlacementZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
     private Shooter tutorialShooter;
     private bool tutorialHasDefense;
     private Label coreHealthLabel;
@@ -129,7 +137,6 @@ public sealed class GameplayToolkitView : MonoBehaviour
         public VisualElement Edge;
         public Label Distance;
         public VisualElement Arrow;
-        public float PreviewWidth;
     }
 
     private void OnEnable()
@@ -171,6 +178,8 @@ public sealed class GameplayToolkitView : MonoBehaviour
         orderLayer = root.Q("orderLayer");
         screenOverlay = root.Q("screenOverlay");
         spawnPreview = root.Q("spawnPreview");
+        waveForecast = root.Q("waveForecast");
+        forecastToggle = root.Q<Button>("forecastToggle");
         pausePanel = root.Q("pausePanel");
         audioPanel = root.Q("audioPanel");
         exitConfirmPanel = root.Q("exitConfirmPanel");
@@ -224,7 +233,8 @@ public sealed class GameplayToolkitView : MonoBehaviour
             defeatReward == null ||
             buildCards == null || waveLabel == null || wavePhaseLabel == null ||
             waveTotalLabel == null || waveSteps == null || timerLabel == null ||
-            enemiesLabel == null || coinsLabel == null || incomeLabel == null ||
+            enemiesLabel == null || forecastToggle == null || waveForecast == null ||
+            coinsLabel == null || incomeLabel == null ||
             tutorialPanel == null || tutorialTitle == null || tutorialText == null ||
             coreAlert == null || coreHealthLabel == null ||
             mobileUltimateCharge == null || desktopUltimateCharge == null ||
@@ -267,6 +277,8 @@ public sealed class GameplayToolkitView : MonoBehaviour
         root.Q<Button>("defeatReplay").clicked += defeat.Restart;
         root.Q<Button>("orderCancel").clicked += orders.CancelOrder;
         startWaveButton.clicked += spawner.StartNextWave;
+        forecastToggle.clicked += ToggleForecast;
+        root.RegisterCallback<PointerDownEvent>(DismissForecast, TrickleDown.TrickleDown);
         homeButton.clicked += teleport.TeleportToHome;
         desktopHome.clicked += teleport.TeleportToHome;
         rallyButton.clicked += UseRallyAction;
@@ -298,6 +310,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
         GameLocalization.Changed += RefreshLanguage;
         BaseUpgrade.OnTownHallChanged += DiscoverGuideBuilding;
         spawner.onCombatPhaseStarted.AddListener(PlayWaveStart);
+        spawner.onBuildPhaseStarted.AddListener(ShowPayout);
         healthBars = FindFirstObjectByType<HealthBarManager>();
         benchmarkMode = RunSelection.IsPerformanceBenchmark;
         if (benchmarkMode)
@@ -326,6 +339,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private void RefreshLanguage()
     {
         GameLocalization.ApplyTo(root);
+        displayedIncome = -1;
         if (bound) UpdateRallyAction();
         if (!benchmarkMode) RefreshBuildCards();
     }
@@ -337,6 +351,10 @@ public sealed class GameplayToolkitView : MonoBehaviour
         ClearEditorHudPreview();
 #endif
         if (!bound) return;
+        forecastToggle.clicked -= ToggleForecast;
+        root.UnregisterCallback<PointerDownEvent>(DismissForecast, TrickleDown.TrickleDown);
+        SetForecastOpen(false);
+        previewWaveIndex = -1;
         rallyButton.clicked -= UseRallyAction;
         desktopRally.clicked -= UseRallyAction;
         buildModal.onOpened.RemoveListener(RefreshBuildCards);
@@ -347,6 +365,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
         GameLocalization.Changed -= RefreshLanguage;
         BaseUpgrade.OnTownHallChanged -= DiscoverGuideBuilding;
         spawner.onCombatPhaseStarted.RemoveListener(PlayWaveStart);
+        spawner.onBuildPhaseStarted.RemoveListener(ShowPayout);
         benchmarkExit.clicked -= defeat.GoToMainMenu;
         root.Q<Button>("performanceCopy").clicked -= CopyPerformanceReport;
         performanceBack.clicked -= ClosePerformanceReport;
@@ -476,7 +495,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
         int seconds = Mathf.FloorToInt(timer.ElapsedSeconds);
         SetText(timerLabel, $"{seconds / 60:00}:{seconds % 60:00}");
         SetText(coinsLabel, wallet.Coins.ToString());
-        SetText(incomeLabel, $"+{MineIncome.TotalCoinsPerWave}");
+        UpdateIncome();
         var preview = spawner.IsBuildPhase ? spawner.NextWave :
             spawner.GetWave(Mathf.Clamp(wave - 1, 0, spawner.WaveCount - 1));
         SetText(enemiesLabel, GameLocalization.Format(LocalizationKeys.EnemyCount, CountEnemies(preview)));
@@ -485,6 +504,8 @@ public sealed class GameplayToolkitView : MonoBehaviour
             modal || order || paused || won || lost);
 
         bool homeAvailable = teleport.gameObject.activeInHierarchy && spawner.IsBuildPhase && !playerHealth.IsGhost;
+        homeButton.EnableInClassList("is-hidden", spawner.IsCombatPhase);
+        desktopHome.EnableInClassList("is-hidden", spawner.IsCombatPhase);
         homeButton.SetEnabled(homeAvailable);
         desktopHome.SetEnabled(homeAvailable);
         bool ultimateReady = ultimate.CanReceiveInput && !ultimate.IsCharging;
@@ -547,6 +568,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
             else if (pauseMenu.IsPaused) pauseMenu.Resume();
             else if (orders.IsOrderModeActive) orders.CancelOrder();
             else if (buildModal.IsOpen) buildModal.Close();
+            else if (forecastToggle.ClassListContains("expanded")) SetForecastOpen(false);
             else pauseMenu.Pause();
             return;
         }
@@ -749,8 +771,35 @@ public sealed class GameplayToolkitView : MonoBehaviour
         else performanceReportOpen = false;
     }
 
+    private void ShowPayout(int nextWaveIndex, int totalWaves, int nextReward)
+    {
+        if (wallet.LastWaveReward == 0 && wallet.LastMineReward == 0 && mineIncomeAtWaveStart == 0) return;
+        showPayoutUntil = Time.time + 5f;
+        displayedIncome = -1;
+    }
+
+    private void UpdateIncome()
+    {
+        bool showReceipt = spawner.IsBuildPhase && Time.time < showPayoutUntil;
+        int income = showReceipt ? wallet.LastMineReward : MineIncome.TotalCoinsPerWave;
+        if (displayedIncome == income && displayingPayout == showReceipt) return;
+        displayingPayout = showReceipt;
+        displayedIncome = income;
+        incomeLabel.EnableInClassList("wave-payout", showReceipt);
+        if (!showReceipt)
+            SetText(incomeLabel, $"+{income}");
+        else if (income < mineIncomeAtWaveStart)
+            SetText(incomeLabel, GameLocalization.Format(LocalizationKeys.WavePayoutMineLoss,
+                wallet.LastWaveReward, income, mineIncomeAtWaveStart));
+        else
+            SetText(incomeLabel, GameLocalization.Format(LocalizationKeys.WavePayout, wallet.LastWaveReward, income));
+    }
+
     private void PlayWaveStart(int waveIndex, int totalWaves, int reward)
     {
+        // Repairs run before the next build phase. Keep the forecast from before any mine was hit.
+        mineIncomeAtWaveStart = MineIncome.TotalCoinsPerWave;
+        showPayoutUntil = 0f;
         if (waveStartAudio != null) waveStartAudio.Play();
     }
 
@@ -768,14 +817,13 @@ public sealed class GameplayToolkitView : MonoBehaviour
         if (tutorial == null)
         {
             tutorial = new FirstLevelTutorial();
-            tutorialZones = FindObjectsByType<TowerPlacementZone>(FindObjectsInactive.Include, FindObjectsSortMode.None);
             tutorialShooter = movement.GetComponentInChildren<Shooter>();
         }
 
         bool hasCore = Base.Instance != null;
         if (hasCore && !tutorialHasDefense && spawner.IsBuildPhase)
         {
-            foreach (var zone in tutorialZones)
+            foreach (var zone in PlacementZones)
                 if (zone != null && zone.IsBuilt && zone.BuiltBase == null)
                 {
                     tutorialHasDefense = true;
@@ -899,12 +947,66 @@ public sealed class GameplayToolkitView : MonoBehaviour
 
     private const float SpawnBadgeRadius = 23f;
 
+    private void ToggleForecast() => SetForecastOpen(!forecastToggle.ClassListContains("expanded"));
+
+    private void SetForecastOpen(bool open)
+    {
+        forecastToggle.EnableInClassList("expanded", open);
+        waveForecast.EnableInClassList("is-hidden", !open);
+    }
+
+    private void DismissForecast(PointerDownEvent evt)
+    {
+        if (forecastToggle.ClassListContains("expanded") && !forecastToggle.worldBound.Contains(evt.position))
+            SetForecastOpen(false);
+    }
+
+    private void AddForecastRow(Transform point, int number)
+    {
+        var line = new VisualElement { userData = number };
+        line.AddToClassList("forecast-row");
+        var badge = new Label(number.ToString());
+        badge.AddToClassList("spawn-number");
+        line.Add(badge);
+        var composition = new VisualElement();
+        composition.AddToClassList("spawn-composition");
+        line.Add(composition);
+        foreach (var entry in spawnEntries)
+        {
+            if (entry.spawnPoint != point) continue;
+            var item = new VisualElement();
+            item.AddToClassList("spawn-type");
+            if (entry.icon != null)
+            {
+                var icon = new Image { sprite = entry.icon };
+                icon.AddToClassList("spawn-type-icon");
+                item.Add(icon);
+            }
+            var count = new Label(entry.count.ToString());
+            count.AddToClassList("spawn-type-count");
+            item.Add(count);
+            composition.Add(item);
+        }
+        IgnorePicking(line);
+        // Spawn groups can start at any exit. Keep row order tied to the map badges.
+        int index = 0;
+        while (index < waveForecast.childCount && (int)waveForecast[index].userData < number) index++;
+        waveForecast.Insert(index, line);
+    }
+
     private void UpdateSpawnPreview(bool visible, bool desktop)
     {
         spawnPreview.EnableInClassList("is-hidden", !visible);
-        if (!visible) return;
+        if (!visible)
+        {
+            forecastToggle.AddToClassList("is-hidden");
+            SetForecastOpen(false);
+            return;
+        }
         if (previewWaveIndex != spawner.NextWaveIndex)
         {
+            SetForecastOpen(false);
+            waveForecast.Clear();
             previewWaveIndex = spawner.NextWaveIndex;
             spawnEntries.Clear();
             spawnMarkers.Clear();
@@ -921,29 +1023,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
                 var heading = new Label(number.ToString());
                 heading.AddToClassList("spawn-number");
                 world.Add(heading);
-                var composition = new VisualElement();
-                composition.AddToClassList("spawn-composition");
-                world.Add(composition);
-                int typeCount = 0;
-                for (int j = 0; j < spawnEntries.Count; j++)
-                {
-                    if (spawnEntries[j].spawnPoint != point) continue;
-                    typeCount++;
-                    var row = new VisualElement();
-                    row.AddToClassList("spawn-type");
-                    if (spawnEntries[j].icon != null)
-                    {
-                        var icon = new Image { sprite = spawnEntries[j].icon };
-                        icon.AddToClassList("spawn-type-icon");
-                        row.Add(icon);
-                    }
-                    var count = new Label(spawnEntries[j].count.ToString());
-                    count.AddToClassList("spawn-type-count");
-                    row.Add(count);
-                    composition.Add(row);
-                }
-                float previewWidth = Mathf.Max(SpawnBadgeRadius * 2f, Mathf.Min(typeCount, 4) * 92f + 4f);
-                world.style.width = previewWidth;
+                AddForecastRow(point, number);
                 var edge = new VisualElement();
                 edge.AddToClassList("spawn-edge-badge");
                 edge.AddToClassList("is-hidden");
@@ -962,9 +1042,12 @@ public sealed class GameplayToolkitView : MonoBehaviour
                 spawnPreview.Add(world);
                 spawnPreview.Add(edge);
                 spawnMarkers.Add(new SpawnMarker { Point = point, Visible = world, Edge = edge,
-                    Distance = distance, Arrow = arrow, PreviewWidth = previewWidth });
+                    Distance = distance, Arrow = arrow });
             }
+            for (int i = 0; i < waveForecast.childCount - 1; i++)
+                waveForecast[i].AddToClassList("forecast-divider");
         }
+        forecastToggle.EnableInClassList("is-hidden", waveForecast.childCount == 0);
         Camera camera = Camera.main;
         float width = spawnPreview.resolvedStyle.width;
         float height = spawnPreview.resolvedStyle.height;
@@ -972,7 +1055,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
         Vector2 center = new(width * 0.5f, height * 0.5f);
         Rect actions = (desktop ? desktopActions : touchActions).worldBound;
         Rect stick = desktop ? default : joystick.worldBound;
-        Rect startWave = desktop && !startWaveButton.ClassListContains("is-hidden")
+        Rect startWave = !startWaveButton.ClassListContains("is-hidden")
             ? startWaveButton.worldBound : default;
         foreach (SpawnMarker marker in spawnMarkers)
         {
@@ -990,14 +1073,13 @@ public sealed class GameplayToolkitView : MonoBehaviour
             marker.Edge.EnableInClassList("is-hidden", onScreen);
             if (onScreen)
             {
-                float left = Mathf.Clamp(target.x - marker.PreviewWidth * 0.5f,
-                    12f, Mathf.Max(12f, width - marker.PreviewWidth - 12f));
-                float previewHeight = Mathf.Max(104f, marker.Visible.layout.height);
-                if (float.IsNaN(previewHeight)) previewHeight = 104f;
+                const float previewHeight = SpawnBadgeRadius * 2f;
+                float left = Mathf.Clamp(target.x - SpawnBadgeRadius,
+                    12f, Mathf.Max(12f, width - previewHeight - 12f));
                 float limit = height - previewHeight - 124f;
                 if (!desktop && left < stick.xMax) limit = Mathf.Min(limit, stick.yMin - previewHeight - 8f);
-                if (left + marker.PreviewWidth > actions.xMin) limit = Mathf.Min(limit, actions.yMin - previewHeight - 8f);
-                if (startWave.width > 0 && left < startWave.xMax && left + marker.PreviewWidth > startWave.xMin)
+                if (left + previewHeight > actions.xMin) limit = Mathf.Min(limit, actions.yMin - previewHeight - 8f);
+                if (startWave.width > 0 && left < startWave.xMax && left + previewHeight > startWave.xMin)
                     limit = Mathf.Min(limit, startWave.yMin - previewHeight - 8f);
                 marker.Visible.style.left = left;
                 marker.Visible.style.top = Mathf.Clamp(target.y - previewHeight - 12f, 112f, Mathf.Max(112f, limit));
@@ -1122,7 +1204,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
             summary.Add(title);
             if (source.CurrentLevel == 0)
             {
-                var description = new Label(GetBuildingDescription(source.Option));
+                var description = new Label(PurchaseDescription(source.Option, levels[0]));
                 description.AddToClassList("build-card-description");
                 summary.Add(description);
             }
@@ -1132,16 +1214,32 @@ public sealed class GameplayToolkitView : MonoBehaviour
             {
                 int currentIndex = Mathf.Clamp(source.CurrentLevel - 1, 0, levels.Count - 1);
                 int nextIndex = Mathf.Min(currentIndex + 1, levels.Count - 1);
-                var progression = new Label(nextIndex > currentIndex
-                    ? GameLocalization.Format(LocalizationKeys.BuildingLevel, source.CurrentLevel) + $" → {source.CurrentLevel + 1}"
-                    : GameLocalization.Text(LocalizationKeys.BuildingMax));
+                var progression = new VisualElement();
                 progression.AddToClassList("build-upgrade-summary");
+                if (nextIndex > currentIndex)
+                {
+                    progression.Add(new Label(GameLocalization.Format(LocalizationKeys.BuildingLevel, source.CurrentLevel)));
+                    progression.Add(CreateChangeArrow());
+                    progression.Add(new Label((source.CurrentLevel + 1).ToString()));
+                }
+                else progression.Add(new Label(GameLocalization.Text(LocalizationKeys.BuildingMax)));
                 summary.Add(progression);
                 var current = levels[currentIndex];
                 var next = levels[nextIndex];
                 AddUpgradeStat(card, LocalizationKeys.StatHealth, "build-stat-health", current.Health, next.Health);
                 AddUpgradeStat(card, LocalizationKeys.StatDamage, "build-stat-damage", current.Damage, next.Damage);
+                AddUpgradeStat(card, LocalizationKeys.StatRange, "build-stat-range", current.Range, next.Range);
                 AddUpgradeStat(card, LocalizationKeys.StatIncome, "build-stat-income", current.Income, next.Income);
+                if (source.Option.slotType == BuildSlotType.TownHall && nextIndex > currentIndex)
+                {
+                    var names = NewBuildings(PlacementZones, source.CurrentLevel);
+                    if (names.Count > 0)
+                    {
+                        var unlocks = new Label(GameLocalization.Format(LocalizationKeys.CoreUnlocks, string.Join(", ", names)));
+                        unlocks.AddToClassList("build-card-description");
+                        card.Add(unlocks);
+                    }
+                }
             }
             card.Add(CreateBuildAction(source, displayedCards));
             buildCards.Add(card);
@@ -1149,6 +1247,33 @@ public sealed class GameplayToolkitView : MonoBehaviour
         buildPanel.EnableInClassList("single-card-panel", displayedCards == 1);
         buildPanel.EnableInClassList("upgrade-panel", displayedCards == 1 &&
             buildModal.ActiveOffers.Count == 1 && buildModal.ActiveOffers[0].CurrentLevel > 0);
+    }
+
+    internal static string PurchaseDescription(TowerOption option, BuildingLevelList.Level level)
+    {
+        if (level.Income.HasValue && string.IsNullOrWhiteSpace(option.description))
+            return GameLocalization.Format(LocalizationKeys.BuildMineIncome, level.Income.Value);
+        string description = GetBuildingDescription(option);
+        return level.Range.HasValue
+            ? description + "\n" + GameLocalization.Format(LocalizationKeys.BuildRange, level.Range.Value)
+            : description;
+    }
+
+    internal static List<string> NewBuildings(IEnumerable<TowerPlacementZone> zones, int coreLevel)
+    {
+        var current = new Dictionary<GameObject, TowerOption>();
+        var next = new Dictionary<GameObject, TowerOption>();
+        foreach (var zone in zones)
+        {
+            if (zone == null) continue;
+            zone.CollectBuildOptions(coreLevel, current);
+            if (!zone.IsBuilt) zone.CollectBuildOptions(coreLevel + 1, next);
+        }
+        var names = new List<string>();
+        foreach (var pair in next)
+            if (!current.ContainsKey(pair.Key)) names.Add(GetBuildingName(pair.Value));
+        names.Sort(System.StringComparer.Ordinal);
+        return names;
     }
 
     private Button CreateBuildAction(TowerSelectionModal.BuildOffer source, int shortcut)
@@ -1183,6 +1308,34 @@ public sealed class GameplayToolkitView : MonoBehaviour
         return action;
     }
 
+    private static VisualElement CreateChangeArrow()
+    {
+        var arrow = new VisualElement { pickingMode = PickingMode.Ignore };
+        arrow.AddToClassList("build-change-arrow");
+        arrow.generateVisualContent += DrawChangeArrow;
+        return arrow;
+    }
+
+    private static void DrawChangeArrow(MeshGenerationContext context)
+    {
+        var element = context.visualElement;
+        var rect = element.contentRect;
+        var painter = context.painter2D;
+        painter.strokeColor = element.resolvedStyle.color;
+        painter.lineWidth = 2f;
+        painter.lineCap = LineCap.Round;
+        painter.lineJoin = LineJoin.Round;
+        var tip = new Vector2(rect.xMax - 1f, rect.center.y);
+        float wing = rect.height * .35f;
+        painter.BeginPath();
+        painter.MoveTo(new Vector2(rect.xMin + 1f, tip.y));
+        painter.LineTo(tip);
+        painter.MoveTo(tip + new Vector2(-wing, -wing));
+        painter.LineTo(tip);
+        painter.LineTo(tip + new Vector2(-wing, wing));
+        painter.Stroke();
+    }
+
     private static void AddUpgradeStat(VisualElement card, string key, string iconClass, float? current, float? next)
     {
         if (!current.HasValue) return;
@@ -1195,10 +1348,14 @@ public sealed class GameplayToolkitView : MonoBehaviour
         var label = new Label(GameLocalization.Text(key));
         label.AddToClassList("build-stat-label");
         row.Add(label);
-        row.Add(new Label(current.Value.ToString("0.##")));
+        var culture = System.Globalization.CultureInfo.GetCultureInfo(GameLocalization.Language);
+        var before = new Label(current.Value.ToString("0.##", culture));
+        before.AddToClassList("build-stat-current");
+        row.Add(before);
         if (next.HasValue && next.Value != current.Value)
         {
-            var value = new Label($"→  {next.Value:0.##}");
+            row.Add(CreateChangeArrow());
+            var value = new Label(next.Value.ToString("0.##", culture));
             value.AddToClassList("build-stat-next");
             row.Add(value);
         }

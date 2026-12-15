@@ -96,7 +96,7 @@ public sealed class LevelGridEditor : Editor
         }
         DrawSelectedPlacement(grid);
         using (new EditorGUI.DisabledScope(Application.isPlaying))
-            if (GUILayout.Button("Face existing buildings toward their zones"))
+            if (GUILayout.Button("Align existing buildings and interaction zones to grid"))
                 AlignExistingPlacements(grid);
     }
 
@@ -959,10 +959,16 @@ public sealed class LevelGridEditor : Editor
             if (spawn == null)
                 continue;
             Quaternion rotation = grid.GetBuildingRotation(placement.BuildingCells, placement.ZoneCell);
-            if (Quaternion.Angle(spawn.rotation, rotation) < 0.01f)
+            Vector3 building = grid.GetPlacementCenter(placement.BuildingCells);
+            Vector3 marker = grid.GetPlacementCenter(placement.ZoneCell);
+            marker += Vector3.Project(zone.transform.position - marker, grid.transform.up);
+            if (Quaternion.Angle(spawn.rotation, rotation) < 0.01f &&
+                Vector3.Distance(spawn.position, building) < .001f && Vector3.Distance(zone.transform.position, marker) < .001f)
                 continue;
-            Undo.RecordObject(spawn, "Face building toward interaction zone");
-            spawn.rotation = rotation;
+            Undo.RecordObjects(new Object[] { zone.transform, spawn }, "Align building and interaction zone");
+            zone.transform.position = marker;
+            spawn.SetPositionAndRotation(building, rotation);
+            PrefabUtility.RecordPrefabInstancePropertyModifications(zone.transform);
             PrefabUtility.RecordPrefabInstancePropertyModifications(spawn);
             changed++;
         }

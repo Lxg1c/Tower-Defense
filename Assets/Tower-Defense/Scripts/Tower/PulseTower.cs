@@ -48,6 +48,7 @@ public class PulseTower : MonoBehaviour
     private float    impactTime = -1f;
     private static Collider[] buffer = new Collider[32];
     private readonly HashSet<Damageable> hitThisPulse = new();
+    internal int LastHitCount => hitThisPulse.Count;
 
     private int FindCollidersInRange()
     {
@@ -203,7 +204,10 @@ internal class MobSlowEffect : MonoBehaviour
             agent = GetComponent<NavMeshAgent>();
 
         if (!active)
+        {
+            if (TryGetComponent(out DefaultNav navigation)) navigation.EndMarch();
             baseSpeed = agent.speed;
+        }
 
         slowMultiplier = Mathf.Clamp(multiplier, 0.01f, 1f);
         duration = Mathf.Max(0.01f, effectDuration);
@@ -214,7 +218,7 @@ internal class MobSlowEffect : MonoBehaviour
 
     private void ResetEffect()
     {
-        if (agent != null)
+        if (active && agent != null)
             agent.speed = baseSpeed;
 
         active = false;

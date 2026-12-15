@@ -21,6 +21,14 @@ public class MobHealth : Damageable
     public System.Action<MobHealth> OnDeathHandled;
 
     private static double nextAllowedDeathExplosionSoundTime;
+    private MobDeathBlastPool blasts;
+
+    internal void PrepareDeathExplosion(Transform owner)
+    {
+        if (blasts != null || owner == null || deathExplosionPrefab == null || deathExplosionLifetime <= 0f) return;
+        if (!owner.TryGetComponent(out blasts)) blasts = owner.gameObject.AddComponent<MobDeathBlastPool>();
+        blasts.Reserve(deathExplosionPrefab);
+    }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     private static void ResetStatics()
@@ -55,21 +63,25 @@ public class MobHealth : Damageable
             return;
 
         Vector3 position = GetExplosionPosition();
+        if (blasts != null && deathExplosionLifetime > 0f &&
+            blasts.TryPlay(deathExplosionPrefab, position, deathExplosionScale, deathExplosionLifetime, this))
+            return;
+
+        // Standalone enemies and bursts beyond the reserve still get the full effect.
         GameObject vfx = Instantiate(deathExplosionPrefab, position, Quaternion.identity);
         vfx.transform.localScale = Vector3.Scale(vfx.transform.localScale, deathExplosionScale);
-        ThrottleDeathExplosionAudio(vfx);
+        ThrottleDeathExplosionAudio(vfx.GetComponentsInChildren<AudioSource>());
 
         if (deathExplosionLifetime > 0f)
             Destroy(vfx, deathExplosionLifetime);
     }
 
-    private void ThrottleDeathExplosionAudio(GameObject vfx)
+    internal void ThrottleDeathExplosionAudio(AudioSource[] sources)
     {
-        if (!muteSkippedDeathExplosionSounds || vfx == null || deathExplosionSoundCooldown <= 0f)
+        if (!muteSkippedDeathExplosionSounds || deathExplosionSoundCooldown <= 0f)
             return;
 
         double now = AudioSettings.dspTime;
-        AudioSource[] sources = vfx.GetComponentsInChildren<AudioSource>();
         if (now < nextAllowedDeathExplosionSoundTime)
         {
             foreach (var source in sources)

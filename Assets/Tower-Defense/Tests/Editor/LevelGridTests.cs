@@ -1,5 +1,7 @@
+using System.Linq;
 using NUnit.Framework;
 using UnityEditor;
+using UnityEditor.SceneManagement;
 using UnityEngine;
 
 namespace TowerDefense.Tests
@@ -20,6 +22,67 @@ namespace TowerDefense.Tests
         public void TearDown()
         {
             Object.DestroyImmediate(gridObject);
+        }
+
+        [Test]
+        public void YardBuildingsAndTheirCollidersClearTheBuiltPerimeter()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
+            try
+            {
+                var placements = scene.GetRootGameObjects().SelectMany(root =>
+                    root.GetComponentsInChildren<LevelGridPlacedZone>(true)).ToArray();
+                var wall = placements.Single(p => p.WallPerimeterFloor != null);
+                var instance = Spawn(wall, wall.PreviewPrefab);
+                instance.GetComponent<WallSpan>().Configure(wall.BuildingCells.width, wall.SourceGrid.CellSize,
+                    wall.WallGateCells, wall.WallPassageWidth, wall.WallPerimeterFloor);
+                var runs = instance.transform.Find("Enclosing walls");
+                var sides = runs.Cast<Transform>().Select(run => BoundsOf(run.gameObject))
+                    .Where(b => b.size.z > b.size.x).OrderBy(b => b.center.x).ToArray();
+                Assert.That(sides, Has.Length.EqualTo(2));
+                float rear = BoundsOf(runs.Find("Rear perimeter").gameObject).max.z;
+                float front = instance.GetComponent<BoxCollider>().bounds.min.z;
+                var catalog = AssetDatabase.LoadAssetAtPath<TowerLoadout>("Assets/Tower-Defense/Data/Loadouts/TowerLoadout.asset");
+                foreach (var p in placements.Where(p => p != wall))
+                {
+                    var zone = p.GetComponent<TowerPlacementZone>();
+                    var grid = p.SourceGrid;
+                    Assert.That(Vector3.Distance(zone.BuildingPosition, grid.GetPlacementCenter(p.BuildingCells)),
+                        Is.LessThan(.01f), p.name);
+                    Assert.That(grid.TryGetPlacement(zone.BuildingPosition, p.BuildingCells.size, out var cells), Is.True);
+                    Assert.That(cells, Is.EqualTo(p.BuildingCells), p.name);
+                    Assert.That(Vector3.Distance(zone.transform.position, grid.GetPlacementCenter(p.ZoneCell) + grid.transform.up * .12f),
+                        Is.LessThan(.01f), p.name);
+                    var options = catalog.options.Where(o => o.slotType == zone.BuildingType).ToArray();
+                    Assert.That(options, Is.Not.Empty, p.name);
+                    foreach (var option in options)
+                    {
+                        var model = Spawn(p, option.prefab);
+                        var bounds = BoundsOf(model);
+                        foreach (var collider in model.GetComponentsInChildren<Collider>())
+                            if (collider.enabled && !collider.isTrigger) bounds.Encapsulate(collider.bounds);
+                        var gap = Mathf.Min(bounds.min.x - sides[0].max.x, sides[1].min.x - bounds.max.x,
+                            bounds.min.z - rear, front - bounds.max.z);
+                        Assert.That(gap, Is.AtLeast(.3f), $"{p.name} / {model.name} wall clearance");
+                    }
+                }
+
+                GameObject Spawn(LevelGridPlacedZone p, GameObject prefab)
+                {
+                    var zone = p.GetComponent<TowerPlacementZone>();
+                    var anchor = (Transform)new SerializedObject(zone).FindProperty("spawnPoint").objectReferenceValue;
+                    var model = (GameObject)PrefabUtility.InstantiatePrefab(prefab, scene);
+                    model.transform.SetPositionAndRotation(anchor.position, anchor.rotation);
+                    Physics.SyncTransforms();
+                    return model;
+                }
+
+                static Bounds BoundsOf(GameObject model) => model.GetComponentsInChildren<Renderer>()
+                    .Where(r => r.enabled && (r is MeshRenderer or SkinnedMeshRenderer)
+                        && !r.name.Contains("shadow", System.StringComparison.OrdinalIgnoreCase))
+                    .Select(r => r.bounds).Aggregate((a, b) => { a.Encapsulate(b); return a; });
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
 
         [Test]

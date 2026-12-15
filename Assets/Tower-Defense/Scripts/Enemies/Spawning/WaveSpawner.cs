@@ -58,6 +58,7 @@ public class WaveSpawner : MonoBehaviour
         [Tooltip("Use this to choose exact spawn points and enemy counts for this wave.")]
         public SpawnGroup[] spawnGroups;
         [Min(0)] public int coinReward = 50;
+        public float approachSpeedMultiplier = 1f;
     }
 
     public struct WavePreviewEntry
@@ -191,7 +192,7 @@ public class WaveSpawner : MonoBehaviour
         }
         var rewards = new int[WaveCount];
         for (int i = 0; i < rewards.Length; i++) rewards[i] = waves[i].coinReward;
-        session = new GameSession(rewards, wallet.AddCoins, RunSelection.TestSettings?.WaveIndex ?? 0);
+        session = new GameSession(rewards, wallet.AwardWave, RunSelection.TestSettings?.WaveIndex ?? 0);
         if (subscribedBase != null && !subscribedBase.IsAlive) Defeat();
         if (prewarmPerPrefab > 0 && spawnPoints != null && spawnPoints.Length > 0 && waves != null)
         {
@@ -465,7 +466,7 @@ public class WaveSpawner : MonoBehaviour
         var mob  = pool.Get(pos, point.rotation);
         if (mob.NavigationModifier is DefaultNav ground && mob.Agent != null)
         {
-            ground.SetApproachRoute(groundApproach, ordinal);
+            ground.SetApproachRoute(groundApproach, ordinal, NextWave?.approachSpeedMultiplier ?? 1f);
             mob.Agent.avoidancePriority = (mob.ProvidesCover ? 44 : 48) + ordinal % 11;
         }
         mob.ConfigureDifficulty(prefab.GetComponent<MobHealth>().MaxHealth * enemyHealthMultiplier,

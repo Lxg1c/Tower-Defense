@@ -43,7 +43,9 @@ namespace TowerDefense.Tests
                 Assert.That(model.localScale.y, Is.EqualTo(last.localScale.y));
 
                 float deadline = Time.realtimeSinceStartup + 4f;
-                while ((model.localScale != fullScale || last.localScale != fullScale) &&
+                // Vector3's != accepts near-equal poses during the final frames of easing.
+                // Wait for the same exact scale that the assertions below require.
+                while ((!model.localScale.Equals(fullScale) || !last.localScale.Equals(fullScale)) &&
                        Time.realtimeSinceStartup < deadline)
                     yield return null;
                 for (int i = 0; i < 3; i++)

@@ -111,6 +111,12 @@ internal static class LocalizationKeys
     internal const string StatHealth = "stat-health";
     internal const string StatDamage = "stat-damage";
     internal const string StatIncome = "stat-income";
+    internal const string StatRange = "stat-range";
+    internal const string BuildRange = "build-range";
+    internal const string BuildMineIncome = "build-mine-income";
+    internal const string CoreUnlocks = "core-unlocks";
+    internal const string WavePayout = "wave-payout";
+    internal const string WavePayoutMineLoss = "wave-payout-mine-loss";
     internal const string Mine = "mine";
     internal const string MineDesc = "mine-desc";
     internal const string Mortar = "mortar";

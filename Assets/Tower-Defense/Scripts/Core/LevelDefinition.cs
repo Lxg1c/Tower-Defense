@@ -33,6 +33,8 @@ public sealed class LevelDefinition : ScriptableObject
     public sealed class LevelWave
     {
         [Min(0)] public int coinReward = 4;
+        [Tooltip("Ground speed before the last approach segment. Combat and flying speed stay unchanged.")]
+        [Min(1f)] public float approachSpeedMultiplier = 1f;
         public LevelSpawnGroup[] spawnGroups;
     }
 
@@ -99,6 +101,8 @@ public sealed class LevelDefinition : ScriptableObject
             var wave = selectedWaves[w];
             if (wave == null || wave.coinReward < 0 || wave.spawnGroups == null || wave.spawnGroups.Length == 0)
                 throw new ArgumentException($"{name}, wave {w + 1}: assign spawn groups and a nonnegative reward.");
+            if (!float.IsFinite(wave.approachSpeedMultiplier) || wave.approachSpeedMultiplier < 1f)
+                throw new ArgumentException($"{name}, wave {w + 1}: approach speed multiplier must be finite and at least one.");
             foreach (var group in wave.spawnGroups)
             {
                 if (group == null || group.spawnPointIndex < 0 || group.spawnPointIndex >= spawnPointCount ||
@@ -136,7 +140,12 @@ public sealed class LevelDefinition : ScriptableObject
                     cloned[e] = new WaveSpawner.MobEntry { enemy = entries[e].enemy, count = entries[e].count, spawnInterval = entries[e].spawnInterval };
                 copy[g] = new WaveSpawner.SpawnGroup { spawnPointIndex = groups[g].spawnPointIndex, entries = cloned };
             }
-            result[w] = new WaveSpawner.Wave { coinReward = selectedWaves[w].coinReward, spawnGroups = copy };
+            result[w] = new WaveSpawner.Wave
+            {
+                coinReward = selectedWaves[w].coinReward,
+                approachSpeedMultiplier = selectedWaves[w].approachSpeedMultiplier,
+                spawnGroups = copy
+            };
         }
         return result;
     }

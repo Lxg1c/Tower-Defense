@@ -34,6 +34,7 @@ public class MobPool
         }
 
         instance.gameObject.SetActive(true);
+        instance.Health.PrepareDeathExplosion(parent);
         return instance;
     }
 

@@ -24,6 +24,21 @@ namespace TowerDefense.Tests
             }
         }
 
+        [TestCase("ru", "4,8 м")]
+        [TestCase("en", "4.8 m")]
+        public void PurchaseTemplatesUseSelectedLanguage(string language, string distance)
+        {
+            var table = AssetDatabase.LoadAssetAtPath<StringTable>($"{Directory}/Game UI_{language}.asset");
+            string Render(string key, object value) =>
+                string.Format(table.LocaleIdentifier.CultureInfo, table.GetEntry(key).LocalizedValue, value);
+            Assert.That(Render(LocalizationKeys.BuildRange, 4.8f), Does.Contain(distance));
+            Assert.That(Render(LocalizationKeys.BuildMineIncome, 3), Does.Contain("+3"));
+            Assert.That(Render(LocalizationKeys.CoreUnlocks, "A, B"), Does.Contain("A, B"));
+            string payout = string.Format(table.GetEntry(LocalizationKeys.WavePayout).LocalizedValue, 4, 1);
+            Assert.That(payout.Split('\n'), Is.EqualTo(language == "ru"
+                ? new[] { "Волна +4", "Шахты +1" } : new[] { "Wave +4", "Mines +1" }));
+        }
+
         [Test]
         public void FallbackUsesItsOwnLocaleForTheTemplate()
         {

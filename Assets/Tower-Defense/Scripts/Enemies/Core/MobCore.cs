@@ -35,6 +35,7 @@ public class MobCore : MonoBehaviour
     // Runtime
     public NavMeshAgent Agent   { get; private set; }
     public MobHealth    Health  { get; private set; }
+    internal MobAttackWindup Windup { get; private set; }
     public float DamageMultiplier { get; private set; } = 1f;
     private float authoredAgentSpeed;
 
@@ -89,6 +90,7 @@ public class MobCore : MonoBehaviour
             if (alliedGateArea >= 0) Agent.areaMask &= ~(1 << alliedGateArea);
         }
         Health = GetComponent<MobHealth>();
+        Windup = GetComponent<MobAttackWindup>();
 
         TargetSelector     = targetSelectorRef     as ITargetSelector;
         CombatBehavior     = combatBehaviorRef     as ICombatBehavior;
@@ -135,6 +137,7 @@ public class MobCore : MonoBehaviour
 
     private void OnDisable()
     {
+        Windup?.Cancel();
         SetAttackedCore(null);
         if (Health != null)
             Health.OnDeathHandled -= HandleDeath;
@@ -152,6 +155,7 @@ public class MobCore : MonoBehaviour
 
         // Per-frame combat tick (behavior handles cooldowns internally)
         if (Health.IsAlive && CurrentTarget != null && CurrentTarget.IsAlive && CombatBehavior != null &&
+            (Windup == null || (CurrentTarget.isActiveAndEnabled && CurrentTarget.IsTargetable)) &&
             (currentTargetGate == null || currentTargetGate.CanBeAttacked))
         {
             Vector3 targetPoint = GetTargetPoint(CurrentTarget);
@@ -163,6 +167,7 @@ public class MobCore : MonoBehaviour
                 return;
             }
         }
+        Windup?.Cancel();
         SetAttackedCore(null);
     }
 
@@ -202,6 +207,7 @@ public class MobCore : MonoBehaviour
 
         if (newTarget != CurrentTarget)
         {
+            Windup?.Cancel();
             SetAttackedCore(null);
             CurrentTarget = newTarget;
             currentTargetCollider = newTarget != null ? newTarget.GetComponentInChildren<Collider>() : null;
@@ -236,6 +242,7 @@ public class MobCore : MonoBehaviour
 
     private void HandleDeath(MobHealth _)
     {
+        Windup?.Cancel();
         SetAttackedCore(null);
         // Spawner/pool will observe this via MobHealth.OnDeathHandled too.
         // Core just stops acting; actual despawn is handled externally so pooling

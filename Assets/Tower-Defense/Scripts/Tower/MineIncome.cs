@@ -158,6 +158,6 @@ public class MineIncome : MonoBehaviour
             return;
 
         if (coinsPerWave > 0 && PlayerWallet.Instance != null)
-            PlayerWallet.Instance.AddCoins(coinsPerWave);
+            PlayerWallet.Instance.AwardMine(coinsPerWave);
     }
 }

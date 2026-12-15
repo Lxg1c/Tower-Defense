@@ -165,11 +165,23 @@ namespace TowerDefense.Tests
                     Assert.That(roots.SelectMany(r => r.GetComponentsInChildren<HealthBarManager>(true)).Count(), Is.EqualTo(1), path);
                     Assert.That(roots.SelectMany(r => r.GetComponentsInChildren<UnityEngine.UI.Button>(true)),
                         Is.Empty, path);
-                    var waveCue = data.FindProperty("waveStartAudio").objectReferenceValue as AudioSource;
-                    Assert.That(waveCue, Is.Not.Null, path);
-                    Assert.That(waveCue.clip, Is.Not.Null, path);
-                    Assert.That(waveCue.playOnAwake || waveCue.loop || waveCue.ignoreListenerVolume, Is.False, path);
-                    Assert.That(waveCue.spatialBlend, Is.Zero, path);
+                    // The city plays its alarm through six speakers on the combat event.
+                    var alarm = AssetDatabase.LoadAssetAtPath<AudioClip>("Assets/Tower-Defense/Audio/Combat/K7WaveAlarm.wav");
+                    Assert.That(alarm, Is.Not.Null);
+                    var start = ((WaveSpawner)data.FindProperty("spawner").objectReferenceValue).onCombatPhaseStarted;
+                    var speakers = Enumerable.Range(0, start.GetPersistentEventCount())
+                        .Where(i => start.GetPersistentMethodName(i) == nameof(AudioSource.Play) &&
+                            start.GetPersistentListenerState(i) != UnityEngine.Events.UnityEventCallState.Off)
+                        .Select(i => start.GetPersistentTarget(i)).OfType<AudioSource>()
+                        .Where(source => source.clip == alarm).ToArray();
+                    Assert.That(speakers.Length, Is.EqualTo(6), path);
+                    Assert.That(speakers, Is.Unique);
+                    foreach (var speaker in speakers)
+                    {
+                        Assert.That(speaker.enabled && speaker.gameObject.activeSelf, Is.True, speaker.name);
+                        Assert.That(speaker.playOnAwake || speaker.loop || speaker.ignoreListenerVolume, Is.False, speaker.name);
+                        Assert.That(speaker.spatialBlend, Is.GreaterThan(0f), speaker.name);
+                    }
                 }
                 finally { EditorSceneManager.ClosePreviewScene(scene); }
             }

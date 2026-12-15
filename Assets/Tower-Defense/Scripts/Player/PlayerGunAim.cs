@@ -35,18 +35,20 @@ public sealed class PlayerGunAim : MonoBehaviour
     {
         Damageable target = shooter.isActiveAndEnabled ? shooter.CurrentTarget : null;
         if (target != null && !target.IsTargetable) target = null;
-        Aim(firstGun, 0, target);
-        Aim(secondGun, 1, target);
-        Aim(head, 2, target);
+        Vector3? point = target != null
+            ? Projectile.GetTargetPoint(target, target.GetComponentInChildren<Collider>()) : null;
+        Aim(firstGun, 0, point);
+        Aim(secondGun, 1, point);
+        Aim(head, 2, point);
         poseApplied = true;
     }
 
-    private void Aim(Transform gun, int index, Damageable target)
+    private void Aim(Transform gun, int index, Vector3? point)
     {
         float desiredPitch = 0f;
-        if (target != null)
+        if (point.HasValue)
         {
-            Vector3 direction = target.transform.position - gun.position;
+            Vector3 direction = point.Value - gun.position;
             float horizontalDistance = new Vector2(direction.x, direction.z).magnitude;
             desiredPitch = -Mathf.Atan2(direction.y, horizontalDistance) * Mathf.Rad2Deg;
             desiredPitch = Mathf.Clamp(desiredPitch, -maxElevation, maxDepression);

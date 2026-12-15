@@ -17,16 +17,11 @@ public class TowerHealth : Damageable
     [Tooltip("Animator bool parameter set to true on death and false on revive. Leave empty to skip.")]
     [SerializeField] private string isDeadParam = "IsDead";
 
-    [Header("Destroyed particles")]
+    [Header("Destruction and restoration")]
     [Tooltip("One-shot explosion spawned immediately when the tower breaks.")]
     [SerializeField] private GameObject deathExplosionPrefab;
     [SerializeField] private Vector3 deathExplosionScale = Vector3.one;
     [SerializeField] private float deathExplosionLifetime = 2f;
-    [Tooltip("Delay before broken tower particles start after the explosion.")]
-    [SerializeField] private float destroyedParticlesDelay = 0.35f;
-    [Tooltip("Optional root for broken tower particles. If empty, TowerHealth searches children with names like DeathParticles, DestroyedParticles, BrokenParticles, Smoke or Fire.")]
-    [SerializeField] private GameObject destroyedParticlesRoot;
-    [SerializeField] private bool hideDestroyedParticlesOnRevive = true;
     [SerializeField] private bool reconstructAfterDestruction;
 
     [Header("Events")]
@@ -39,8 +34,6 @@ public class TowerHealth : Damageable
 
     private Animator           animator;
     private MonoBehaviour[]    autoCombat;   // cached when no explicit combatComponents are set
-    private ParticleSystem[]   destroyedParticles;
-    private Coroutine          destroyedParticlesRoutine;
     private readonly List<Renderer> hiddenModel = new();
     private Coroutine reconstruction;
     private Material restorationProjection;
@@ -57,8 +50,6 @@ public class TowerHealth : Damageable
     {
         base.Awake();
         animator = GetComponentInChildren<Animator>();
-        ResolveDestroyedParticles();
-        SetDestroyedParticles(false);
     }
 
     protected override void Start()
@@ -112,8 +103,6 @@ public class TowerHealth : Damageable
             }
             HideModel();
         }
-        else
-            StartDestroyedParticles();
     }
 
     private void OnWaveCompleted(int waveIndex, int reward)
@@ -134,9 +123,6 @@ public class TowerHealth : Damageable
         RestoreHealth(MaxHealth);  // heals past 0 without firing OnDeath
         EnableCombat();
         SetIsDeadParam(false);
-        if (hideDestroyedParticlesOnRevive)
-            SetDestroyedParticles(false);
-        StopDestroyedParticlesRoutine();
         if (reconstructAfterDestruction && hiddenModel.Count > 0)
         {
             powerArrival = Time.time;
@@ -186,60 +172,6 @@ public class TowerHealth : Damageable
         animator.SetBool(isDeadParam, dead);
     }
 
-    private void ResolveDestroyedParticles()
-    {
-        if (destroyedParticlesRoot == null)
-            destroyedParticlesRoot = FindDestroyedParticlesRoot();
-
-        destroyedParticles = destroyedParticlesRoot != null
-            ? destroyedParticlesRoot.GetComponentsInChildren<ParticleSystem>(true)
-            : System.Array.Empty<ParticleSystem>();
-    }
-
-    private GameObject FindDestroyedParticlesRoot()
-    {
-        Transform[] children = GetComponentsInChildren<Transform>(true);
-        for (int i = 0; i < children.Length; i++)
-        {
-            Transform child = children[i];
-            if (child == transform)
-                continue;
-
-            string childName = child.name.ToLowerInvariant();
-            bool looksLikeDestroyedParticles = childName.Contains("death")
-                || childName.Contains("destroy")
-                || childName.Contains("broken")
-                || childName.Contains("smoke")
-                || childName.Contains("fire");
-
-            if (looksLikeDestroyedParticles && child.GetComponentInChildren<ParticleSystem>(true) != null)
-                return child.gameObject;
-        }
-
-        return null;
-    }
-
-    private void SetDestroyedParticles(bool on)
-    {
-        if (destroyedParticlesRoot != null)
-            destroyedParticlesRoot.SetActive(on);
-
-        if (destroyedParticles == null)
-            return;
-
-        for (int i = 0; i < destroyedParticles.Length; i++)
-        {
-            ParticleSystem particles = destroyedParticles[i];
-            if (particles == null)
-                continue;
-
-            if (on)
-                particles.Play(true);
-            else
-                particles.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
-        }
-    }
-
     private void SpawnDeathExplosion()
     {
         if (deathExplosionPrefab == null)
@@ -255,39 +187,10 @@ public class TowerHealth : Damageable
 
     private Vector3 GetDeathVfxPosition()
     {
+        // WallCollision opens the breach before OnDeath, so the gate collider has empty bounds.
+        if (TryGetComponent(out WallGate gate)) return gate.BreachCenter;
         Collider col = GetComponentInChildren<Collider>();
         return col != null ? col.bounds.center : transform.position;
-    }
-
-    private void StartDestroyedParticles()
-    {
-        StopDestroyedParticlesRoutine();
-
-        if (destroyedParticlesDelay <= 0f)
-        {
-            SetDestroyedParticles(true);
-            return;
-        }
-
-        destroyedParticlesRoutine = StartCoroutine(ShowDestroyedParticlesAfterDelay());
-    }
-
-    private IEnumerator ShowDestroyedParticlesAfterDelay()
-    {
-        yield return new WaitForSeconds(destroyedParticlesDelay);
-        destroyedParticlesRoutine = null;
-
-        if (IsDestroyed)
-            SetDestroyedParticles(true);
-    }
-
-    private void StopDestroyedParticlesRoutine()
-    {
-        if (destroyedParticlesRoutine == null)
-            return;
-
-        StopCoroutine(destroyedParticlesRoutine);
-        destroyedParticlesRoutine = null;
     }
 
     private void EnableCombat()  => SetCombatEnabled(true);

@@ -9,9 +9,114 @@ using UnityEngine.TestTools;
 
 namespace TowerDefense.Tests
 {
-    public class CombatTests
+    public partial class CombatTests
     {
         private readonly List<GameObject> created = new();
+
+#if UNITY_EDITOR
+        [UnityTest]
+        public IEnumerator PooledBlastRestartsCleanlyAfterPauseAndReuse()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Tower-Defense/Prefabs/Effects/RobotDeathBlast.prefab");
+            var owner = NewObject("Blast pool owner");
+            var mob = NewObject("Pooled enemy").AddComponent<MobHealth>();
+            Set(mob, "deathExplosionPrefab", prefab);
+            Set(mob, "deathExplosionLifetime", .3f);
+            Set(mob, "deathExplosionScale", Vector3.one * 2f);
+            var gate = typeof(MobHealth).GetField("nextAllowedDeathExplosionSoundTime",
+                BindingFlags.NonPublic | BindingFlags.Static);
+            var originalGate = gate.GetValue(null);
+            var previousScale = Time.timeScale;
+            try
+            {
+                mob.PrepareDeathExplosion(owner.transform);
+                mob.PrepareDeathExplosion(owner.transform);
+                yield return null;
+                yield return null;
+                var source = owner.GetComponentsInChildren<AudioSource>(true).Single();
+                var root = source.gameObject;
+                var particles = root.GetComponentsInChildren<ParticleSystem>(true);
+                Assert.That(particles, Has.Length.EqualTo(6));
+                Assert.That(root.activeSelf || source.isPlaying, Is.False);
+                Assert.That(particles.All(p => p.particleCount == 0), Is.True);
+
+                gate.SetValue(null, double.PositiveInfinity);
+                mob.TakeDamage(mob.MaxHealth);
+                Assert.That(root.activeInHierarchy && source.mute, Is.True);
+                Assert.That(root.transform.localScale, Is.EqualTo(prefab.transform.localScale * 2));
+                yield return null;
+                Assert.That(particles.Any(p => p.particleCount > 0), Is.True);
+                Time.timeScale = 0;
+                yield return new WaitForSecondsRealtime(.35f);
+                Assert.That(root.activeSelf, Is.True);
+                Time.timeScale = 1;
+                yield return new WaitForSeconds(.35f);
+                Assert.That(root.activeSelf || source.isPlaying, Is.False);
+                Assert.That(particles.All(p => p.particleCount == 0), Is.True);
+
+                mob.gameObject.SetActive(false);
+                mob.transform.position = new Vector3(3, 5, 7);
+                Set(mob, "deathExplosionScale", Vector3.one);
+                mob.gameObject.SetActive(true);
+                gate.SetValue(null, 0d);
+                mob.TakeDamage(mob.MaxHealth);
+                Assert.That(root.activeInHierarchy, Is.True);
+                Assert.That(root.transform.position, Is.EqualTo(mob.transform.position));
+                Assert.That(root.transform.localScale, Is.EqualTo(prefab.transform.localScale));
+                Assert.That(source.mute, Is.False);
+                Assert.That((double)gate.GetValue(null), Is.GreaterThan(AudioSettings.dspTime));
+                yield return null;
+                Assert.That(particles.Any(p => p.particleCount > 0), Is.True);
+                Assert.That(owner.GetComponentsInChildren<AudioSource>(true).Single(), Is.SameAs(source));
+                Object.Destroy(owner);
+                yield return null;
+                Assert.That(root == null, Is.True);
+            }
+            finally
+            {
+                Time.timeScale = previousScale;
+                gate.SetValue(null, originalGate);
+            }
+        }
+#endif
+
+        [UnityTest]
+        public IEnumerator PooledBlastPreparesGraduallyAndNeverDropsAnOverflowDeath()
+        {
+            var owner = NewObject("Reserve owner");
+            var template = NewObject("Overflow test blast");
+            var mob = NewObject("Reserve enemy").AddComponent<MobHealth>();
+            Set(mob, "deathExplosionPrefab", template);
+            Set(mob, "deathExplosionLifetime", .5f);
+            Set(mob, "muteSkippedDeathExplosionSounds", false);
+            mob.PrepareDeathExplosion(owner.transform);
+            var reserve = owner.GetComponent<MobDeathBlastPool>();
+            for (int i = 0; i < MobDeathBlastPool.Capacity + 2; i++)
+                reserve.Reserve(template);
+            int Count() => owner.GetComponentsInChildren<Transform>(true).Count(
+                item => item.name == template.name + "(Clone)");
+            yield return null;
+            Assert.That(Count(), Is.LessThanOrEqualTo(1));
+            yield return null;
+            Assert.That(Count(), Is.InRange(1, 2));
+            for (int i = 0; i < MobDeathBlastPool.Capacity + 3; i++) yield return null;
+            Assert.That(Count(), Is.EqualTo(MobDeathBlastPool.Capacity));
+            for (int i = 0; i <= MobDeathBlastPool.Capacity; i++)
+            {
+                mob.gameObject.SetActive(false);
+                mob.gameObject.SetActive(true);
+                mob.TakeDamage(mob.MaxHealth);
+            }
+            var effects = Object.FindObjectsByType<Transform>(FindObjectsSortMode.None)
+                .Where(t => t.name == template.name + "(Clone)").ToArray();
+            foreach (var t in effects) if (t.parent == null) created.Add(t.gameObject);
+            Assert.That(effects.Length, Is.EqualTo(MobDeathBlastPool.Capacity + 1));
+            Assert.That(effects.Count(t => t.parent == null), Is.EqualTo(1));
+            yield return new WaitForSeconds(.6f);
+            Assert.That(effects.All(t => t == null || !t.gameObject.activeSelf), Is.True);
+            Assert.That(Count(), Is.EqualTo(MobDeathBlastPool.Capacity));
+        }
 
         [UnityTest]
         public IEnumerator ConsecutiveRobotDeathsWaitForThePreviousSound()
@@ -518,6 +623,7 @@ namespace TowerDefense.Tests
             towerObject.SetActive(true);
             Physics.SyncTransforms();
             yield return null;
+            Assert.That(pulse.LastHitCount, Is.EqualTo(targets.Count));
             foreach (var target in targets)
                 Assert.That(target.CurrentHealth, Is.EqualTo(target.MaxHealth - 10f));
         }
@@ -858,15 +964,20 @@ namespace TowerDefense.Tests
             var mine = health.gameObject.AddComponent<MineIncome>();
             mine.CoinsPerWave = 1;
             spawner.onCombatPhaseStarted.Invoke(0, 4, 4);
+            wallet.AwardWave(4);
             spawner.onWaveCompleted.Invoke(0, 4);
-            Assert.That(wallet.Coins, Is.EqualTo(1));
+            Assert.That(wallet.Coins, Is.EqualTo(5));
+            Assert.That(wallet.LastWaveReward, Is.EqualTo(4));
+            Assert.That(wallet.LastMineReward, Is.EqualTo(1));
 
             mine.CoinsPerWave = 2;
             spawner.onCombatPhaseStarted.Invoke(1, 4, 4);
             health.TakeDamage(health.MaxHealth);
             health.ResetToMaxHealth(); // Wave-end repair must not earn destroyed mines income.
+            wallet.AwardWave(4);
             spawner.onWaveCompleted.Invoke(1, 4);
-            Assert.That(wallet.Coins, Is.EqualTo(1));
+            Assert.That(wallet.Coins, Is.EqualTo(9));
+            Assert.That(wallet.LastMineReward, Is.Zero);
 
             for (int i = 0; i < 3; i++)
             {
@@ -874,8 +985,13 @@ namespace TowerDefense.Tests
                 mine.enabled = true;
             }
             spawner.onCombatPhaseStarted.Invoke(2, 4, 4);
+            wallet.AwardWave(4);
             spawner.onWaveCompleted.Invoke(2, 4);
-            Assert.That(wallet.Coins, Is.EqualTo(3), "Rebinding must not duplicate mine rewards.");
+            Assert.That(wallet.Coins, Is.EqualTo(15), "Rebinding must not duplicate mine rewards.");
+            Assert.That(wallet.LastMineReward, Is.EqualTo(2));
+            wallet.AddCoins(2); // Recovering a trap is not part of the wave payout.
+            Assert.That(wallet.LastMineReward, Is.EqualTo(2));
+            Assert.That(wallet.LastWaveReward, Is.EqualTo(4));
             yield return null;
         }
 

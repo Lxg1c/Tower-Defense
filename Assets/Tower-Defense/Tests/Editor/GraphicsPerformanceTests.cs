@@ -10,6 +10,36 @@ namespace TowerDefense.Tests
     public sealed class GraphicsPerformanceTests
     {
         [Test]
+        public void CourtyardDetailsStayInsideTheFloorAndDoNotAffectCombatOrNavigation()
+        {
+            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
+            try
+            {
+                var renderers = scene.GetRootGameObjects()
+                    .SelectMany(root => root.GetComponentsInChildren<MeshRenderer>(true)).ToArray();
+                var floor = renderers.Single(r => r.name == "Base courtyard").bounds;
+                var details = renderers.Single(r => r.name == "CourtyardDetails");
+                Assert.That(details.enabled && details.gameObject.activeSelf, Is.True);
+                Assert.That(details.bounds.min.y, Is.EqualTo(floor.max.y).Within(.002f));
+                Assert.That(details.bounds.min.x, Is.InRange(floor.min.x, floor.center.x - 22f));
+                Assert.That(details.bounds.max.x, Is.InRange(floor.center.x + 22f, floor.max.x));
+                Assert.That(details.bounds.min.z, Is.GreaterThan(floor.min.z));
+                Assert.That(details.bounds.max.z, Is.LessThan(floor.max.z));
+                var mesh = details.GetComponent<MeshFilter>().sharedMesh;
+                Assert.That(mesh.subMeshCount, Is.EqualTo(details.sharedMaterials.Length));
+                Assert.That(details.sharedMaterials.Distinct().Count(), Is.EqualTo(mesh.subMeshCount));
+                Assert.That(details.sharedMaterials.All(m => m != null), Is.True);
+                Assert.That(mesh.subMeshCount, Is.LessThanOrEqualTo(7));
+                Assert.That(details.GetComponentsInChildren<Renderer>(true), Has.Length.EqualTo(1));
+                Assert.That(details.GetComponentsInChildren<Collider>(true), Is.Empty);
+                Assert.That(details.GetComponentsInChildren<UnityEngine.AI.NavMeshObstacle>(true), Is.Empty);
+                Assert.That(details.GetComponentsInChildren<Light>(true), Is.Empty);
+                Assert.That(details.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off));
+            }
+            finally { EditorSceneManager.ClosePreviewScene(scene); }
+        }
+
+        [Test]
         public void LevelWiresPhaseLightingAndUsesASinglePoweredYardSurface()
         {
             var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");

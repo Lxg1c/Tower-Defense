@@ -21,6 +21,7 @@ MonoBehaviour:
   startingCoins: 8
   waves:
   - coinReward: 4
+    approachSpeedMultiplier: 1.5
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -28,6 +29,7 @@ MonoBehaviour:
         count: 6
         spawnInterval: 0.65
   - coinReward: 8
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -38,6 +40,7 @@ MonoBehaviour:
         count: 3
         spawnInterval: 0.55
   - coinReward: 4
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -51,6 +54,7 @@ MonoBehaviour:
         count: 5
         spawnInterval: 0.45
   - coinReward: 4
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -67,21 +71,22 @@ MonoBehaviour:
         count: 1
         spawnInterval: 0.35
   - coinReward: 4
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
       - enemy: {fileID: 11400000, guid: f62b95056a15e784495bece55b6204e5, type: 2}
         count: 48
-        spawnInterval: 0.25
+        spawnInterval: 0.35
       - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
         count: 7
-        spawnInterval: 0.25
+        spawnInterval: 0.35
       - enemy: {fileID: 11400000, guid: 6e5fc2eada2b1e648b5eb908d61b18be, type: 2}
         count: 9
-        spawnInterval: 0.25
+        spawnInterval: 0.35
       - enemy: {fileID: 11400000, guid: f95b8e55cd011eb48aa6e5173af7e84e, type: 2}
         count: 2
-        spawnInterval: 0.25
+        spawnInterval: 0.35
   additionalDifficulties:
   - startingCoins: 8
     moneyReward: 150
@@ -90,6 +95,7 @@ MonoBehaviour:
     enemySpeedMultiplier: 1.08
     waves:
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -97,6 +103,7 @@ MonoBehaviour:
           count: 6
           spawnInterval: 0.65
     - coinReward: 8
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -107,6 +114,7 @@ MonoBehaviour:
           count: 3
           spawnInterval: 0.55
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -120,6 +128,7 @@ MonoBehaviour:
           count: 5
           spawnInterval: 0.45
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -136,6 +145,7 @@ MonoBehaviour:
           count: 1
           spawnInterval: 0.35
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -158,6 +168,7 @@ MonoBehaviour:
     enemySpeedMultiplier: 1.16
     waves:
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -165,6 +176,7 @@ MonoBehaviour:
           count: 6
           spawnInterval: 0.65
     - coinReward: 8
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -175,6 +187,7 @@ MonoBehaviour:
           count: 3
           spawnInterval: 0.55
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -188,6 +201,7 @@ MonoBehaviour:
           count: 5
           spawnInterval: 0.45
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -204,6 +218,7 @@ MonoBehaviour:
           count: 1
           spawnInterval: 0.35
     - coinReward: 4
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:

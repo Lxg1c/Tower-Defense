@@ -2,6 +2,7 @@
   <ui:Style src="Gameplay.uss" />
   <ui:Style src="Motion.uss" />
   <ui:VisualElement name="gameRoot" class="game-root" picking-mode="Ignore">
+    <ui:VisualElement name="spawnPreview" class="spawn-preview is-hidden" picking-mode="Ignore" />
     <ui:VisualElement name="topBar" class="top-bar" picking-mode="Ignore">
       <ui:Button name="pauseButton" class="icon-button pause-button">
         <ui:VisualElement class="pause-bar pause-bar-left" picking-mode="Ignore" />
@@ -15,6 +16,11 @@
           <ui:Label name="waveTotalLabel" text="/ 05" class="wave-total-label" />
         </ui:VisualElement>
         <ui:VisualElement name="waveSteps" class="wave-steps" picking-mode="Ignore" />
+        <ui:Button name="forecastToggle" class="forecast-toggle is-hidden" focusable="false">
+          <ui:Label name="enemiesLabel" class="forecast-total" picking-mode="Ignore" />
+          <ui:VisualElement name="waveForecast" class="wave-forecast is-hidden" picking-mode="Ignore" />
+          <ui:VisualElement class="forecast-chevron" picking-mode="Ignore" />
+        </ui:Button>
       </ui:VisualElement>
       <ui:VisualElement class="economy-status" picking-mode="Ignore">
         <ui:VisualElement class="economy-icon" picking-mode="Ignore">
@@ -25,7 +31,6 @@
         <ui:Label name="incomeLabel" text="+2" class="income-label" />
       </ui:VisualElement>
       <ui:Label name="timerLabel" class="is-hidden" />
-      <ui:Label name="enemiesLabel" class="is-hidden" />
     </ui:VisualElement>
     <ui:VisualElement name="coreAlert" class="core-alert is-hidden" picking-mode="Ignore">
       <ui:VisualElement class="core-edge core-edge-top" picking-mode="Ignore" />
@@ -46,7 +51,6 @@
       <ui:Label name="benchmarkProgress" class="benchmark-progress" picking-mode="Ignore" />
       <ui:Button name="benchmarkExit" text="Отмена" class="screen-button l10n-cancel" />
     </ui:VisualElement>
-    <ui:VisualElement name="spawnPreview" class="spawn-preview is-hidden" picking-mode="Ignore" />
     <ui:Button name="startWaveButton" text="НАЧАТЬ ВОЛНУ" class="start-wave-button is-hidden l10n-start-wave">
       <ui:Label text="E" class="desktop-key start-wave-key" picking-mode="Ignore" />
     </ui:Button>

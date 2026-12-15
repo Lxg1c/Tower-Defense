@@ -7,6 +7,8 @@ public class PlayerWallet : MonoBehaviour
     public static PlayerWallet Instance { get; private set; }
 
     public int Coins { get; private set; }
+    internal int LastWaveReward { get; private set; }
+    internal int LastMineReward { get; private set; }
 
     public UnityEvent<int> onCoinsChanged = new();
     private bool initialized;
@@ -57,6 +59,20 @@ public class PlayerWallet : MonoBehaviour
         Coins -= amount;
         onCoinsChanged?.Invoke(Coins);
         return true;
+    }
+
+    // The session credits the wave first. Only surviving mines contribute to this receipt.
+    internal void AwardWave(int amount)
+    {
+        LastWaveReward = amount;
+        LastMineReward = 0;
+        AddCoins(amount);
+    }
+
+    internal void AwardMine(int amount)
+    {
+        LastMineReward += amount;
+        AddCoins(amount);
     }
 
     public void AddCoins(int amount)

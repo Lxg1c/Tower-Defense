@@ -61,7 +61,7 @@ internal sealed class FirstLevelTutorial
         }
         else
         {
-            next = !usedUltimate && ultimateReady ? Hint.Ultimate : Hint.None;
+            next = hasTarget && !usedUltimate && ultimateReady ? Hint.Ultimate : Hint.None;
         }
 
         if (next == active) return active;

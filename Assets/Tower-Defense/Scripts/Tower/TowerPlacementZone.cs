@@ -202,6 +202,15 @@ public class TowerPlacementZone : MonoBehaviour
             PrerequisiteBuilt && Slot.IsUnlocked(GetTownHallLevel());
     }
 
+    // Include previously unlocked types even if their pad is occupied.
+    internal void CollectBuildOptions(int coreLevel, Dictionary<GameObject, TowerOption> byPrefab)
+    {
+        if (!isActiveAndEnabled || (IsFirstLocation && unavailableOnFirstLocation) ||
+            !PrerequisiteBuilt || !Slot.IsUnlocked(coreLevel)) return;
+        foreach (var option in Slot.GetOptions(coreLevel))
+            byPrefab.TryAdd(option.prefab, option);
+    }
+
     private void SetVisualActive(bool on)
     {
         // LevelGrid points use this GameObject as visualRoot. Disabling it would
@@ -509,7 +518,7 @@ public class TowerPlacementZone : MonoBehaviour
         }
 
         GraphicsMaterialProfiles.Apply(building);
-        if (allowedType == BuildSlotType.Defense)
+        if (allowedType is BuildSlotType.Defense or BuildSlotType.Mine or BuildSlotType.Barracks)
             building.GetComponentInChildren<TowerHealth>()?.SetRestorationProjection(constructionProjection);
         if (allowedType == BuildSlotType.Wall && building.TryGetComponent(out WallGate gate))
         {

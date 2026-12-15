@@ -16,6 +16,19 @@ namespace TowerDefense.Tests
 
         [TearDown] public void Cleanup() => RunSelection.Clear();
 
+        [TestCase(1, 66, .35f)]
+        [TestCase(2, 67, .25f)]
+        [TestCase(3, 68, .25f)]
+        public void CityFinalePreservesEnemyCountAndDifficultyCadence(int difficulty, int count, float interval)
+        {
+            var waves = Level(1).CreateWaves(1, difficulty);
+            Assert.That(waves, Has.Length.EqualTo(5));
+            var entries = waves[4].spawnGroups.SelectMany(g => g.entries).ToArray();
+            Assert.That(entries.Sum(e => e.count), Is.EqualTo(count));
+            Assert.That(entries.Select(e => e.spawnInterval), Is.All.EqualTo(interval).Within(.0001f));
+            Assert.That(waves[4].coinReward, Is.EqualTo(4));
+        }
+
         [Test]
         public void WavePreviewCombinesEachEnemyTypePerSpawnPoint()
         {
@@ -89,6 +102,52 @@ namespace TowerDefense.Tests
                 UnityEngine.Object.DestroyImmediate(firstPoint);
                 UnityEngine.Object.DestroyImmediate(secondPoint);
             }
+        }
+
+        [TestCase(1)]
+        [TestCase(2)]
+        [TestCase(3)]
+        public void WavePreviewMatchesEveryAuthoredGroupOnEachDifficulty(int location)
+        {
+            var holder = new GameObject("Campaign wave preview");
+            holder.SetActive(false);
+            try
+            {
+                var spawner = holder.AddComponent<WaveSpawner>();
+                var settings = new SerializedObject(spawner);
+                var points = settings.FindProperty("spawnPoints");
+                points.arraySize = location;
+                for (int i = 0; i < location; i++)
+                {
+                    var point = new GameObject($"Spawn {i + 1}").transform;
+                    point.SetParent(holder.transform);
+                    points.GetArrayElementAtIndex(i).objectReferenceValue = point;
+                }
+                settings.FindProperty("enemyLoadout").objectReferenceValue =
+                    AssetDatabase.LoadAssetAtPath<EnemyLoadout>("Assets/Tower-Defense/Data/Loadouts/EnemyLoadout.asset");
+                settings.ApplyModifiedPropertiesWithoutUndo();
+                var preview = new List<WaveSpawner.WavePreviewEntry>();
+                var map = Level(location);
+                for (int difficulty = 1; difficulty <= 3; difficulty++)
+                {
+                    spawner.ConfigureLevel(map, difficulty);
+                    var waves = map.GetWaves(difficulty);
+                    for (int index = 0; index < waves.Length; index++)
+                    {
+                        spawner.GetWavePreviewEntries(index, preview);
+                        var expected = waves[index].spawnGroups.SelectMany(group =>
+                            group.entries.Select(entry => (point: group.spawnPointIndex + 1, entry)))
+                            .GroupBy(item => (item.point, item.entry.enemy))
+                            .Select(group => (group.Key.point, group.Key.enemy.prefab,
+                                group.Key.enemy.icon, group.Sum(item => item.entry.count)));
+                        Assert.That(preview.All(item => item.icon != null), Is.True);
+                        Assert.That(preview.Select(item => (spawner.GetSpawnPointNumber(item.spawnPoint),
+                            item.prefab, item.icon, item.count)), Is.EquivalentTo(expected),
+                            $"Level {location}, difficulty {difficulty}, wave {index + 1}");
+                    }
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(holder); }
         }
 
         [Test]
@@ -261,6 +320,28 @@ namespace TowerDefense.Tests
             Assert.That(Shots("EnemyDestoyer", 2), Is.GreaterThan(Shots("EnemyDestoyer", 1)));
             Assert.That(Shots("Bat", 1), Is.EqualTo(3));
             Assert.That(Shots("Bat", 2), Is.EqualTo(4));
+        }
+
+        [Test]
+        public void ApproachSpeedIsOptionalAndMustBeFiniteAndAtLeastOne()
+        {
+            var copy = UnityEngine.Object.Instantiate(Level(1));
+            try
+            {
+                Assert.That(new LevelDefinition.LevelWave().approachSpeedMultiplier, Is.EqualTo(1f));
+                copy.waves[0].approachSpeedMultiplier = 1.25f;
+                var runtime = copy.CreateWaves(1);
+                Assert.That(runtime[0].approachSpeedMultiplier, Is.EqualTo(1.25f));
+                Assert.That(runtime.Skip(1).All(wave => wave.approachSpeedMultiplier == 1f), Is.True);
+                foreach (var difficulty in new[] { 2, 3 })
+                    Assert.That(copy.CreateWaves(1, difficulty).All(wave => wave.approachSpeedMultiplier == 1f), Is.True);
+                foreach (float invalid in new[] { .9f, float.NaN, float.PositiveInfinity })
+                {
+                    copy.waves[0].approachSpeedMultiplier = invalid;
+                    Assert.Throws<ArgumentException>(() => copy.Validate());
+                }
+            }
+            finally { UnityEngine.Object.DestroyImmediate(copy); }
         }
 
         [Test]

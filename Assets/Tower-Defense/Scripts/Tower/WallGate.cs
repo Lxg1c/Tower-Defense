@@ -82,6 +82,8 @@ public sealed class WallGate : MonoBehaviour
     internal void SetRestorationProjection(Material projection) => restorationProjection = projection;
 
     internal TowerHealth Health { get; private set; }
+    internal Vector3 BreachCenter => leftLight != null && rightLight != null
+        ? (leftLight.bounds.center + rightLight.bounds.center) * .5f : transform.position;
     internal GateMode Mode { get; private set; }
     internal bool IsOpenPassageBarrier(Collider collider) => passageOpen && collider == body;
     internal bool CanBeAttacked => standing && body != null && !passageOpen && Mode != GateMode.LockedOpen;

@@ -14,6 +14,7 @@ using UnityEngine.AI;
 public class FlyingNav : MonoBehaviour, INavigationModifier
 {
     [SerializeField] private float speed         = 4f;
+    internal float CruiseSpeed => speed;
     public float SpeedMultiplier { get; set; } = 1f;
     [SerializeField] private float rotationSpeed = 8f;
     [Tooltip("Vertical offset above the target's hit point.")]

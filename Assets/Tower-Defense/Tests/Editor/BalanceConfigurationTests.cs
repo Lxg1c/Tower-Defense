@@ -34,18 +34,19 @@ namespace TowerDefense.Tests
                 var zones = scene.GetRootGameObjects()
                     .SelectMany(root => root.GetComponentsInChildren<TowerPlacementZone>(true))
                     .Select(zone => new SerializedObject(zone))
+                    .Where(data => !data.FindProperty("unavailableOnFirstLocation").boolValue)
                     .Select(data => (
                         Type: (BuildSlotType)data.FindProperty("allowedType").enumValueIndex,
                         Level: data.FindProperty("requiredTownHallLevel").intValue))
                     .ToArray();
-                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Mine), Is.EqualTo(4));
-                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Defense), Is.EqualTo(5));
-                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Barracks), Is.Zero);
-                Assert.That(zones.Count(zone => zone.Level <= 1 && zone.Type == BuildSlotType.Wall), Is.Zero);
-                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Mine), Is.EqualTo(8));
-                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Defense), Is.EqualTo(10));
-                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Barracks), Is.EqualTo(1));
-                Assert.That(zones.Count(zone => zone.Level <= 2 && zone.Type == BuildSlotType.Wall), Is.EqualTo(1));
+                void CheckLevels(BuildSlotType type, params int[] expected) =>
+                    Assert.That(zones.Where(zone => zone.Type == type).Select(zone => zone.Level),
+                        Is.EquivalentTo(expected), type.ToString());
+                CheckLevels(BuildSlotType.TownHall, 0);
+                CheckLevels(BuildSlotType.Mine, 1, 1, 2, 2, 3, 3);
+                CheckLevels(BuildSlotType.Defense, 1, 1, 2, 2, 3, 3);
+                CheckLevels(BuildSlotType.Barracks, 2, 3);
+                CheckLevels(BuildSlotType.Wall, 2);
             }
             finally { EditorSceneManager.ClosePreviewScene(scene); }
         }
@@ -113,13 +114,14 @@ namespace TowerDefense.Tests
                 var span = instance.GetComponent<WallSpan>();
                 span.Configure(4, 3f);
                 float width = instance.GetComponent<BoxCollider>().size.x;
-                Assert.That(width, Is.EqualTo(12f).Within(0.001f));
+                float scale = Mathf.Abs(instance.transform.lossyScale.x);
+                Assert.That(width * scale, Is.EqualTo(12f).Within(0.001f));
                 Assert.That(instance.GetComponent<UnityEngine.AI.NavMeshObstacle>().size.x,
                     Is.EqualTo(width).Within(0.001f));
                 Assert.That(span.LengthCells, Is.EqualTo(4));
 
                 var model = (Transform)new SerializedObject(span).FindProperty("model").objectReferenceValue;
-                Assert.That(model.localScale.x * 2.66f / 2.2f, Is.EqualTo(3f).Within(0.001f));
+                Assert.That(model.localScale.x * scale * 2.66f / 2.2f, Is.EqualTo(3f).Within(0.001f));
                 Assert.That(model.localScale.y, Is.GreaterThan(2.2f));
                 Assert.That(instance.GetComponent<BoxCollider>().size.y, Is.GreaterThan(1.55f));
                 Assert.That(instance.GetComponent<UnityEngine.AI.NavMeshObstacle>().size.y,
@@ -128,7 +130,7 @@ namespace TowerDefense.Tests
                 {
                     Transform segment = i == 0 ? model : instance.transform.Find($"Wall segment {i + 1}");
                     Assert.That(segment, Is.Not.Null, $"Missing section for cell {i}.");
-                    Assert.That(segment.localPosition.x, Is.EqualTo((i - 1.5f) * 3f).Within(0.001f));
+                    Assert.That(segment.localPosition.x * scale, Is.EqualTo((i - 1.5f) * 3f).Within(0.001f));
                     Assert.That(segment.localScale, Is.EqualTo(model.localScale));
                 }
 

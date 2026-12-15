@@ -33,6 +33,13 @@ footprints, and creates static collisions with stationary NavMesh carving. It
 does not generate geometry at runtime or overwrite the floor/NavMesh asset.
 Stacked barrels, individual tanks and open cages are excluded from the bake.
 
+The `CourtyardDetails` prefab sits at the top centre of the base floor in Level.
+The Editor command **Tools → Tower Defense → Rebuild Courtyard Details** bakes
+the approach markings, K-7 stencil and service kit from `Level1DesktopApproach`
+into one mesh grouped by shared material. It preserves the mesh GUID. The prefab
+has no lights, colliders, navigation obstacles or runtime scripts. The floor,
+power conduits and construction zones remain separate.
+
 The `Level1DesktopApproach` prefab adds the front gate beacons, service channels,
 node junctions, and local lighting to the Level 1 scene. `DesktopLevelArt` uses the
 same build-target check as the desktop HUD to activate this visual layer.
@@ -128,13 +135,24 @@ Difficulty variants can set enemy health, damage and movement-speed multipliers.
 `WaveSpawner` applies them to each spawned or reused mob; the prefab remains the
 source of base health, attack damage and movement speed. Level 1 uses 1.5x/2x
 health and 1.08x/1.16x movement speed on Hard/Nightmare, while damage stays 1x.
-`MobSlow` preserves the selected speed multiplier when a temporary slow expires.
+`LevelDefinition.LevelWave.approachSpeedMultiplier` defaults to 1. Level 1
+uses 1.5 for the opening stretch of the first wave on Normal only.
+`DefaultNav` applies it once, after difficulty scaling, when the agent gets
+a valid waypoint before the last segment. It restores combat speed on the
+last segment, on leaving the route for combat, at the first navigation refresh
+after taking damage, or on disable. A new route resets the previous march.
+`MobSlowEffect` ends the march before capturing the speed to restore after a
+pulse. Flying enemies use their own navigation and ignore this setting.
 The shared Level 1 scene
 uses `LevelSetup.IsFirstLocation` to select first-location building rules.
 `TowerPlacementZone` may hide a point there or use a location-specific loadout
 without removing the point or its general options from later levels.
 
 `MineIncome` tracks active surviving mines for income and the Bat target selector.
+`PlayerWallet.AwardWave` records the base reward and resets the mine subtotal.
+Surviving mines credit the same wallet through `AwardMine` during wave completion.
+The next build phase displays both actual amounts for five seconds. Purchases
+and trap refunds leave this breakdown intact.
 Bat chooses the nearest surviving mine, then the base; Destroyer uses the
 base-only selector. Spider and Shooter still use nearest-threat selection.
 `PulseTower` excludes the Flying tag, grows its overlap buffer when crowded,
@@ -197,7 +215,13 @@ Scene view Gizmos turned off. **Place building zones** at the top of the Inspect
 focuses the Scene view and starts placing zones. Placement first fixes the
 future building footprint, then restricts the interaction marker
 to adjacent free cells. The connected `TowerBuildZone` prefab keeps its spawn
-point at the building center and its marker at the selected side. Existing
+point at the building anchor and its marker at the selected side.
+`LevelGrid.GetPlacementCenter` offsets anchors touching the left, right or rear
+edge by the grid's optional `perimeterInset`. The courtyard uses 1.55 m at
+the sides and 1.20 m at the rear to clear the wall built along the floor edge.
+The floor, power seams, cell indices and separate gate grid stay fixed.
+The inspector's Align command updates saved transforms after inset changes.
+Existing
 building footprints and markers block occupied cells. Runtime purchase
 and interaction rules remain in `TowerPlacementZone` and `BuildingSlot`.
 Grid-created zones carry `LevelGridPlacedZone` authoring metadata so clicking
@@ -246,8 +270,14 @@ authored progression remain available after construction. The separate
 opening cannot submit a transaction after the panel is closed or repopulated.
 
 `BuildingLevelList` reads prefab stats and every authored upgrade without spawning
-objects. The UI Toolkit build panel shows a building's role and price, or current
-and next-level health, damage and mine income for an upgrade.
+objects. Cannon and mortar ranges come from `DetectionZone`, pulse range from
+`PulseTower`. Every range multiplier applies to the original radius. The build
+panel shows the radius or the surviving mine's income before purchase, then
+compares current and next-level stats. A separate UI Toolkit element draws
+each upgrade arrow between the values, independent of the localized font.
+For a core upgrade, `GameplayToolkitView`
+compares the options available at both core levels via `TowerPlacementZone`.
+It removes existing types by prefab and respects location and prerequisite checks.
 `MortarTower` uses `DetectionZone` to choose a target position, while
 `MortarShell` owns the arc and one-hit-per-enemy splash at that position.
 `GroundTrapPlacement` validates the ground below the hero and spends credits
@@ -312,11 +342,38 @@ the level is loaded, so the player cannot stand on mobs. `PlayerHealth` restores
 only collisions it temporarily changed during ghost state. `HealthBarManager`
 projects HP into UI Toolkit from scene anchors and owns binding lifetimes.
 
-`FirstLevelTutorial` stores which first-level hints have appeared. `GameplayToolkitView`
+`FirstLevelTutorial` stores which first-level hints have appeared. The ultimate hint
+waits for a target and a ready ability after the auto-fire hint. Losing the target
+hides the prompt. The hint does not restrict ability input. `GameplayToolkitView`
 supplies the current build offer, phase and combat context. The settings screen queues
 a replay in local preferences and the next first-level entry consumes it. The main menu
 builds the guide from `TowerLoadout` previews and the localized unit entries saved in
 MainMenu. It tracks discovery of the Pulse tower independently of run state.
+
+On its first checkout from `MobPool`, each enemy requests one death effect
+from the shared `MobDeathBlastPool` on its spawner or benchmark container.
+The reserve builds one inactive clone per frame up to 48 per owner. Separate
+prefab queues preserve effect identity. Each checkout restores the authored
+scale times the current enemy multiplier and applies the sound gate before
+activation. Expiry uses scaled time. Recycling clears particles, stops audio
+and resets mute flags. The prefab's pitch randomizer runs once per clone.
+Overflow and standalone deaths still instantiate an independent effect.
+The owner and its reserve leave the scene together.
+
+`FlyerExhaust` on Bat measures world displacement in LateUpdate against
+`FlyingNav.CruiseSpeed` and scaled frame time. Both nozzles use a shared
+four-triangle mesh and the existing additive flight material. A stopped
+flyer hides the renderer, pause preserves the last pose, and death or pool
+return hides both plumes. On checkout, the component samples the new spawn
+position before measuring travel. It never writes to the navigation transform.
+
+`MobAttackWindup` is assigned only to the Destroyer and Shooter prefabs.
+`MobCore` cancels preparation on target changes, loss of range, an inaccessible
+gate, death or deactivation. The combat behavior commits the hit or projectile
+after the scaled delay. The shooter checks cover at both ends of preparation.
+The next cycle starts one attack interval after the previous start. The
+component animates the assigned joint after the animator runs and restores
+the renderer's previous property block when the warning ends.
 
 Enemy combat behaviors report attacks on the core through `MobCore`. The core
 keeps attackers registered between strikes and releases them when they leave
@@ -383,6 +440,14 @@ are preserved.
 Use **Window > General > Test Runner** to run `TowerDefense.EditMode.Tests` and
 `TowerDefense.PlayMode.Tests`. See the README for commands and coverage limits.
 
+The explicit `LevelTempoTests.GateImpact` scenarios share the fifth-wave setup
+with `FinalWave` through `PrepareGate`. Movie runs step the simulation at 30 Hz
+and read the Game View. Timing runs use the editor's variable frame step and
+buffer damage and frame data until combat ends. `GateImpactBurst` and
+`GateImpactNoBlast` inject 48 lethal hits two seconds after the breach.
+The control clears the death effect reference on each live instance for
+the duration of the hit and restores it in a `finally` block.
+
 With Unity outside Play mode, **Tools > Tower Defense > Run Architecture Checks**
 also runs the original regression sweep. It uses a temporary preview scene and
 closes it afterward without saving.
@@ -404,6 +469,15 @@ and drops dead/out-of-range cached targets. `Shooter` picks the nearest enemy
 with a clear projectile path and checks each muzzle again before firing,
 including delayed shots in a volley. Tower range upgrades change the radius;
 vertical reach is configured separately. See `Docs/Balance.md` for tuning targets.
+
+On the cannon, `Shooter.LateUpdate` asks `Tower.Track` to aim the turret and
+barrel after the Animator has sampled its pose. The base stays fixed. The muzzle
+is a child of the barrel bone and follows the end of the visible mesh. Both
+axes must settle before firing. Acquisition checks cover from the turret axis
+at barrel height, then launch checks the actual muzzle path. When an enemy
+overlaps the barrel and its center is behind the tip, launch starts just before
+the center to prevent a backwards shot. `PlayerGunAim` uses the same collider
+center as the projectile for the robot's vertical aim, with its own joint limits.
 
 ## Session ownership
 
@@ -481,12 +555,24 @@ copy of each shared conduit segment, and draws the animated network in one mesh.
 The trunk ends at a lit junction near the middle of the yard. After power
 reaches the junction, branches run from it to purchased buildings, including
 the gate. Endpoints within a rail's half-width of its axis are aligned with the
-seam to avoid short sideways turns. When a building breaks, only its unshared segments retract. For gun, pulse,
-and mortar turrets, `TowerHealth` plays the destruction prefab, hides the model,
-then shows the existing construction projection when the restored branch
-reaches the turret after the wave.
+seam to avoid short sideways turns. When a building breaks, only its unshared
+segments retract. For all three turrets, mines and both barracks, `TowerHealth`
+plays `TowerDeathBlast`, hides the model and waits for power to reach it after
+the wave. `TowerPlacementZone` supplies the construction material for the
+restoration pass. `WallGate` keeps the perimeter standing and projects only
+the two leaves after the breach closes. The base is terminal. Its death event
+disables the base and pauses gameplay, so its independent blast uses unscaled
+particle time and destroys itself on completion.
 Moving a placement in the editor supplies the branch's new destination on the
 next run.
+
+`PlayerRecoveryView` subscribes to `PlayerHealth` and reuses one instance of
+`R07Recovery` per player. `PlayerRecoveryEffect` scatters nine pieces at the
+death location while the energy core follows the player. During the last 40%
+of healing, `BuildingProjection` takes its progress and height from the moving
+player. Respawning restores the original renderers and materials. The effect
+owns no hitboxes, combat state or respawn timer.
+
 Ground enemies follow the authored right-angle street waypoints to the base
 entrance. Player aggro and defenders in attack range can interrupt the approach.
 During preparation, `EnemyRoutePreview` validates those same straight legs on
@@ -497,12 +583,25 @@ gate blocks navigation. Arrows fade near the turns.
 The seeded-wave prototype and inline scene waves have been removed. WaveSpawner
 holds only a runtime copy of the selected level's waves. Missing level setup
 stops the spawner with a configuration error instead of creating an empty session.
-During Build, `GameplayToolkitView` asks the spawner for the next wave's preview.
-The spawner combines counts by spawn transform and enemy prefab. The view projects
-the actual spawn position onto its panel. Visible points show an
-icon and count for each enemy type; off-screen points collapse to one circular
-badge with the total count and an arrow toward the spawn. The preview is
-cleared at the start of Combat.
+During preparation, `GameplayToolkitView` builds the wave forecast from the
+same `WaveSpawner.GetWavePreviewEntries` snapshot as the map markers. The
+spawner combines counts by spawn transform and enemy prefab. Each numbered exit
+has one row under the wave card. Only present enemy types take space, in their
+authored order. One button below the wave heading contains the localized
+enemy count and the list. Expanding it replaces the count with the first
+row in place. Subsequent rows extend downward. The list closes on
+a second click, Escape, opening another panel, or a phase change.
+Map badges remain visible while the forecast is collapsed. Off-screen points
+show the exit number, direction and distance. Both touch and desktop layouts
+reserve space for the start button below the distance label.
+
+`CampaignSketchTests` uses temporary spawn transforms and the actual
+`WaveSpawner.SpawnSequence` to populate `Tools/CampaignSketch.html` in
+`TestResults/Preview`. It reads both speed settings from the Level scene.
+The proposed lanes and building anchors live only in the editor test.
+The sketch checks centre lines against a landmark and building points.
+NavMesh, projectile clearance and gate operation still need playable layouts.
+
 LevelDefinitionTests covers asset validity, runtime-copy isolation, restart,
 scene isolation and rejected configuration. LevelSetupTests checks actual
 Awake/Start ordering, initial coins and wave configuration across recreated
@@ -517,6 +616,11 @@ and an explicit reward operation. It owns the phase and next-wave index, rejects
 duplicate or out-of-order completion, and treats victory and defeat as terminal.
 Completion commits its state before notifying the wallet, preventing a wallet
 listener from awarding the same wave again.
+
+`GameplayToolkitView` snapshots projected mine income at combat start.
+The five-second build-phase receipt uses the wallet's actual payout and
+includes the starting forecast when mines have missed a payment. Repaired
+mines and purchases during that receipt affect the next forecast only.
 
 `WaveSpawner` adapts those rules to Unity coroutines and existing phase events.
 It observes base creation/removal because the town hall is built during play;

@@ -39,6 +39,7 @@ public class StandardAttack : MonoBehaviour, ICombatBehavior
 
     public void OnTargetChanged(MobCore mob, Damageable newTarget)
     {
+        if (mob.Windup != null) return;
         // Small delay on acquiring a new target so mobs don't "teleport-hit"
         // the instant they arrive in range.
         cooldown = Mathf.Max(cooldown, 0.2f);
@@ -46,16 +47,27 @@ public class StandardAttack : MonoBehaviour, ICombatBehavior
 
     public void Tick(MobCore mob, Damageable target)
     {
-        cooldown -= Time.deltaTime;
-        if (cooldown > 0f) return;
-        if (target == null || !target.IsAlive) return;
+        float interval = 1f / Mathf.Max(.01f, attackRate);
+        var warning = mob.Windup;
+        if (warning == null)
+        {
+            cooldown -= Time.deltaTime;
+            if (cooldown > 0f || target == null || !target.IsAlive) return;
+            if (_animator != null) _animator.SetTrigger(attackTriggerName);
+            cooldown = interval;
+        }
+        else if (!warning.IsPreparing)
+        {
+            if (!warning.CanStart) return;
+            warning.Begin(target);
+            if (_animator != null) _animator.SetTrigger(attackTriggerName);
+            return;
+        }
+        else if (!warning.TryComplete(target, interval)) return;
 
-        if (_animator != null) _animator.SetTrigger(attackTriggerName);
         float finalDamage = damage * mob.DamageMultiplier * GetMultiplierFor(target);
         if (finalDamage > 0f) mob.ReportAttack(target);
         target.TakeDamage(finalDamage);
-
-        cooldown = 1f / Mathf.Max(0.01f, attackRate);
     }
 
     private float GetMultiplierFor(Damageable target)
