@@ -97,6 +97,12 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
             float stopRange = breaching && mob.CombatBehavior is StandardAttack
                 ? Mathf.Min(attackRange * 0.9f, agent.radius * 1.15f)
                 : attackRange * 0.9f;
+            // A pillar can occlude a tower even after the gate is down. Let the agent
+            // walk through the opening until its next refresh finds a clear shot.
+            if (mob.CombatBehavior is RangedAttack ranged &&
+                (mob.transform.position - targetPoint).sqrMagnitude <= attackRange * attackRange &&
+                !ranged.HasFiringLine(mob, target))
+                stopRange = agent.radius;
             agent.stoppingDistance = Mathf.Max(0f, stopRange - navMeshGap);
         }
         agent.isStopped = false;

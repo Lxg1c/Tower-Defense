@@ -108,6 +108,14 @@ internal static class LocalizationKeys
     internal const string Melee = "melee";
     internal const string MenuQuestion = "menu-question";
     internal const string OutcomeWaves = "outcome-waves";
+    internal const string OutcomePlayHarder = "outcome-play-harder";
+    internal const string OutcomeWaveLoss = "outcome-wave-loss";
+    internal const string OutcomeRetryMine = "outcome-retry-mine";
+    internal const string OutcomeRetryCore = "outcome-retry-core";
+    internal const string OutcomeStartMine = "outcome-start-mine";
+    internal const string OutcomeStartCannon = "outcome-start-cannon";
+    internal const string OutcomeOpeningMine = "outcome-opening-mine";
+    internal const string OutcomeOpeningCannon = "outcome-opening-cannon";
     internal const string StatHealth = "stat-health";
     internal const string StatDamage = "stat-damage";
     internal const string StatIncome = "stat-income";

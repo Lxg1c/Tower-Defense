@@ -25,12 +25,21 @@ public sealed class LevelSetup : MonoBehaviour
     internal float DamageTaken { get; private set; }
     internal int EnemiesDestroyed { get; private set; }
 
+    internal enum Opening { Other, Mine, Cannon }
+    internal Opening FirstWaveOpening { get; private set; }
+    internal int MineIncomeAtWaveStart { get; private set; }
+    internal int LostIncome { get; private set; }
+    internal int IncomeLossWave { get; private set; }
+    internal int FirstCoreHitWave { get; private set; }
+
     private void OnEnable()
     {
         if (spawner != null)
         {
             spawner.onAllWavesCompleted.AddListener(AwardVictory);
             spawner.onDefeated.AddListener(AwardDefeat);
+            spawner.onCombatPhaseStarted.AddListener(RecordOpening);
+            spawner.onBuildPhaseStarted.AddListener(RecordPayout);
         }
         Damageable.DamageApplied += RecordDamage;
     }
@@ -41,8 +50,35 @@ public sealed class LevelSetup : MonoBehaviour
         {
             spawner.onAllWavesCompleted.RemoveListener(AwardVictory);
             spawner.onDefeated.RemoveListener(AwardDefeat);
+            spawner.onCombatPhaseStarted.RemoveListener(RecordOpening);
+            spawner.onBuildPhaseStarted.RemoveListener(RecordPayout);
         }
         Damageable.DamageApplied -= RecordDamage;
+    }
+
+    private void RecordOpening(int index, int total, int reward)
+    {
+        MineIncomeAtWaveStart = MineIncome.TotalCoinsPerWave;
+        if (index != 0 || !IsFirstLocation || RunSelection.IsPerformanceBenchmark) return;
+        if (MineIncomeAtWaveStart > 0)
+        {
+            FirstWaveOpening = Opening.Mine;
+            return;
+        }
+        foreach (var zone in FindObjectsByType<TowerPlacementZone>(FindObjectsSortMode.None))
+            if (zone.gameObject.scene == gameObject.scene && zone.HasCannon)
+            {
+                FirstWaveOpening = Opening.Cannon;
+                break;
+            }
+    }
+
+    private void RecordPayout(int index, int total, int reward)
+    {
+        // The build phase starts after all mines have paid. Never count the wave lost in combat.
+        if (index <= 0 || MineIncomeAtWaveStart <= wallet.LastMineReward) return;
+        LostIncome = MineIncomeAtWaveStart - wallet.LastMineReward;
+        IncomeLossWave = index;
     }
 
     private void RecordDamage(Damageable target, float damage, bool lethal)
@@ -59,6 +95,8 @@ public sealed class LevelSetup : MonoBehaviour
         else
         {
             DamageTaken += damage;
+            if (target is Base && damage > 0 && FirstCoreHitWave == 0)
+                FirstCoreHitWave = spawner.DisplayWaveNumber;
         }
     }
 
@@ -73,6 +111,10 @@ public sealed class LevelSetup : MonoBehaviour
                 !PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, difficulty))
                 throw new ArgumentException($"Difficulty {difficulty} is locked for {level.displayName}.");
             GamePerformanceSettings.ApplyAndroidQuality();
+#if UNITY_EDITOR
+            if (RunSelection.TestSettings.HasValue && level == CampaignPlaytest.Selected)
+                CampaignPrototype.Prepare(spawner, level);
+#endif
             spawner.ConfigureLevel(level, difficulty);
             wallet.ConfigureStartingCoins(RunSelection.TestSettings?.Credits ?? level.GetStartingCoins(difficulty));
             CurrentLevel = level;

@@ -610,7 +610,12 @@ player. Respawning restores the original renderers and materials. The effect
 owns no hitboxes, combat state or respawn timer.
 
 Ground enemies follow the authored right-angle street waypoints to the base
-entrance. Player aggro and defenders in attack range can interrupt the approach.
+entrance. A spawn point can provide its own `SpawnApproach` waypoints. The
+spawner validates the list and uses it for the initial lane offset and navigation.
+Unmarked entrances use the common approach. Player aggro and defenders in attack
+range can interrupt the approach. Ground shooters check projectile clearance when
+updating their stopping distance and during windup. A blocked shooter continues
+toward the target until it has a firing line.
 During preparation, `EnemyRoutePreview` validates those same straight legs on
 the NavMesh and projects them as separate strips in a single mesh. The visual
 projection continues to the authored entrance threshold, including when a closed
@@ -634,9 +639,21 @@ reserve space for the start button below the distance label.
 `CampaignSketchTests` uses temporary spawn transforms and the actual
 `WaveSpawner.SpawnSequence` to populate `Tools/CampaignSketch.html` in
 `TestResults/Preview`. It reads both speed settings from the Level scene.
-The proposed lanes and building anchors live only in the editor test.
-The sketch checks centre lines against a landmark and building points.
-NavMesh, projectile clearance and gate operation still need playable layouts.
+`CampaignLayouts` shares the lane coordinates, gates, yard and building anchors
+between that test and the Editor-only campaign playtest. `CampaignPlaytest`
+selects a test run and temporarily assigns Level as the Play Mode start scene.
+For this selection only, `LevelSetup` calls `CampaignPrototype` before configuring
+the spawner. It deactivates the city templates in memory, keeps the wave alarms
+active, clones placement zones and assigns a separate `SpawnApproach` and route
+preview to each entrance. `CampaignTerrain` builds the playground and navigation
+data from the same shapes. Only the three central cells of each seven-cell
+wall span are walkable in the baked mesh. On purchase the gate replaces the
+two temporary side sections and owns their collision even after a breach.
+The city and the campaign share `WallSpan.BuildSectionModels`. The prototype
+reads the wall prefab from the city grid, aligns its sections at the corners
+and keeps one collider per straight run. Only the purchased spans have gates
+and health. The prototype removes its NavMesh instance and temporary melee
+catalog on unload. Player builds exclude these prototypes.
 
 LevelDefinitionTests covers asset validity, runtime-copy isolation, restart,
 scene isolation and rejected configuration. LevelSetupTests checks actual
@@ -653,7 +670,7 @@ duplicate or out-of-order completion, and treats victory and defeat as terminal.
 Completion commits its state before notifying the wallet, preventing a wallet
 listener from awarding the same wave again.
 
-`GameplayToolkitView` snapshots projected mine income at combat start.
+`LevelSetup` snapshots projected mine income at combat start.
 The five-second build-phase receipt uses the wallet's actual payout and
 includes the starting forecast when mines have missed a payment. Repaired
 mines and purchases during that receipt affect the next forecast only.
@@ -744,12 +761,23 @@ to scale all of these sources.
 
 PauseMenu keeps gameplay paused while its UI Toolkit audio panel is open.
 `GameplayToolkitView` binds the same GameAudioSettings preferences as the home menu.
-Outcome screens offer Main Menu; VictoryScreen additionally offers Next Level only
-after a completed session with an assigned LevelDefinition.nextLevel. LevelSetup
-exposes the resolved CurrentLevel, including direct Editor entry. Next Level selects
-the next asset and reloads the shared scene; the last level has no successor.
-The authored chain is Level1 -> Level2 -> Level3. Main-menu transitions clear the
-selection and restore time scale. Defeat exposes only Main Menu.
+Both outcome screens offer replay and the main menu. On victory, an authored
+`LevelDefinition.nextLevel` takes priority. The demo city has no assigned successor.
+After a campaign win the player can start the same map at the next unlocked
+difficulty, up to Nightmare. Test sessions never unlock progression. Main-menu
+transitions clear the selection and restore time scale.
+
+`LevelSetup` records the first-wave opening in the city, the first wave with core
+damage and the last confirmed shortfall between expected and paid mine income.
+The build-phase event follows mine payments. A failed wave cannot create a missed
+payment. The HUD uses the same forecast for its five-second receipt. Outcome
+text is computed once per result and refreshed on language changes. The hints
+do not modify rewards or write to the profile.
+
+Both allied squads inherit the RobotDeathBlast effect from Ally Soldier. The
+yard power network routes the wall branch to the fixed section beside the
+gate. Opening the gate leaves the power connection in place.
+
 PlayerGunAim now also pitches the explicitly assigned head bone, restoring its
 animated pose before each frame and on disable, just like both weapon bones.
 
@@ -768,7 +796,10 @@ and (for direct shots) its intended damage target. Projectile checks cover befor
 applying contact damage, including when a fast shot crosses its whole path in
 one frame. Shooter, RangedAttack and AllySoldier supply the firing transform.
 ChargeOrbProjectile uses a physical collision radius separate from blast radius
-and explodes on scenery as well as enemies. MortarShell subdivides its parabolic
+and explodes on scenery as well as enemies. The orb corrects its direction
+toward a flyer locked at launch while it remains targetable and ahead. Death
+clears the lock before reuse from the pool. Ground shots keep their direction.
+MortarShell subdivides its parabolic
 path and detonates at the first obstruction. Both splash paths check cover before
 damage. Bullets use the short ProjectileImpact effect. MortarTower turns its
 upper rig toward the target and launches along the muzzle angle. MortarShell

@@ -66,7 +66,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private Label coinsLabel;
     private Label incomeLabel;
     private float showPayoutUntil;
-    private int mineIncomeAtWaveStart;
+    private bool outcomeShown;
     private int displayedIncome = -1;
     private bool displayingPayout;
     private VisualElement tutorialPanel;
@@ -339,6 +339,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private void RefreshLanguage()
     {
         GameLocalization.ApplyTo(root);
+        outcomeShown = false;
         displayedIncome = -1;
         if (bound) UpdateRallyAction();
         if (!benchmarkMode) RefreshBuildCards();
@@ -521,19 +522,10 @@ public sealed class GameplayToolkitView : MonoBehaviour
         string chargeText = $"{Mathf.FloorToInt(energy * 100f)}%";
         SetText(mobileUltimateCharge, chargeText);
         SetText(desktopUltimateCharge, chargeText);
-        root.Q<Button>("nextLevelButton").EnableInClassList("is-hidden", !victory.CanPlayNextLevel);
-        root.Q<Button>("victoryPrimaryReplay").EnableInClassList("is-hidden", victory.CanPlayNextLevel);
-        root.Q<Button>("replayButton").EnableInClassList("is-hidden", !victory.CanPlayNextLevel);
-        if (won)
+        if ((won || lost) && !outcomeShown)
         {
-            SetText(root.Q<Label>("victoryCopy"), GameLocalization.Format(LocalizationKeys.OutcomeWaves, totalWaves));
-            SetText(root.Q<Label>("victoryReward"), $"+{levelSetup.VictoryMoneyReward}");
-            UpdateOutcomeStats(victoryPanel);
-        }
-        if (lost)
-        {
-            SetText(defeatReward, $"+{levelSetup.DefeatMoneyReward}");
-            UpdateOutcomeStats(defeatPanel);
+            ShowOutcome(won, totalWaves);
+            outcomeShown = true;
         }
         if (buildModal.IsOpen && buildModal.Revision != lastModalRevision) RefreshBuildCards();
         if (desktop)
@@ -645,8 +637,53 @@ public sealed class GameplayToolkitView : MonoBehaviour
             AllyCommand.ToggleFollowPlayer();
     }
 
-    private void UpdateOutcomeStats(VisualElement panel)
+    private void ShowOutcome(bool won, int totalWaves)
     {
+        var panel = won ? victoryPanel : defeatPanel;
+        string hint = null;
+        if (won)
+        {
+            bool harder = victory.CanRaiseDifficulty;
+            bool advance = harder || victory.CanPlayNextLevel;
+            var next = panel.Q<Button>("nextLevelButton");
+            next.EnableInClassList("is-hidden", !advance);
+            panel.Q<Button>("victoryPrimaryReplay").EnableInClassList("is-hidden", advance);
+            panel.Q<Button>("replayButton").EnableInClassList("is-hidden", !advance);
+            if (harder)
+            {
+                string difficulty = levelSetup.CurrentDifficulty == 1 ? LocalizationKeys.Hard : LocalizationKeys.Nightmare;
+                next.text = GameLocalization.Format(LocalizationKeys.OutcomePlayHarder,
+                    GameLocalization.Text(difficulty).ToUpperInvariant());
+            }
+            string summary = LocalizationKeys.OutcomeWaves;
+            switch (levelSetup.FirstWaveOpening)
+            {
+                case LevelSetup.Opening.Mine:
+                    summary = LocalizationKeys.OutcomeOpeningMine;
+                    hint = GameLocalization.Text(LocalizationKeys.OutcomeStartCannon);
+                    break;
+                case LevelSetup.Opening.Cannon:
+                    summary = LocalizationKeys.OutcomeOpeningCannon;
+                    hint = GameLocalization.Text(LocalizationKeys.OutcomeStartMine);
+                    break;
+            }
+            SetText(panel.Q<Label>("victoryCopy"), GameLocalization.Format(summary, totalWaves));
+            SetText(panel.Q<Label>("victoryReward"), $"+{levelSetup.VictoryMoneyReward}");
+        }
+        else
+        {
+            SetText(defeatReward, $"+{levelSetup.DefeatMoneyReward}");
+            SetText(panel.Q<Label>("defeatCopy"), GameLocalization.Format(LocalizationKeys.OutcomeWaveLoss,
+                spawner.DisplayWaveNumber, spawner.NextWaveIndex, totalWaves));
+            if (levelSetup.LostIncome > 0)
+                hint = GameLocalization.Format(LocalizationKeys.OutcomeRetryMine,
+                    levelSetup.IncomeLossWave, levelSetup.LostIncome);
+            else if (levelSetup.FirstCoreHitWave > 0)
+                hint = GameLocalization.Format(LocalizationKeys.OutcomeRetryCore, levelSetup.FirstCoreHitWave);
+        }
+        var tip = panel.Q<Label>("replayHint");
+        tip.EnableInClassList("is-hidden", hint == null);
+        if (hint != null) SetText(tip, hint);
         SetText(panel.Q<Label>("damageDealt"), levelSetup.DamageDealt.ToString("0"));
         SetText(panel.Q<Label>("damageTaken"), levelSetup.DamageTaken.ToString("0"));
         SetText(panel.Q<Label>("enemiesDestroyed"), levelSetup.EnemiesDestroyed.ToString());
@@ -773,7 +810,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
 
     private void ShowPayout(int nextWaveIndex, int totalWaves, int nextReward)
     {
-        if (wallet.LastWaveReward == 0 && wallet.LastMineReward == 0 && mineIncomeAtWaveStart == 0) return;
+        if (wallet.LastWaveReward == 0 && wallet.LastMineReward == 0 && levelSetup.MineIncomeAtWaveStart == 0) return;
         showPayoutUntil = Time.time + 5f;
         displayedIncome = -1;
     }
@@ -788,17 +825,15 @@ public sealed class GameplayToolkitView : MonoBehaviour
         incomeLabel.EnableInClassList("wave-payout", showReceipt);
         if (!showReceipt)
             SetText(incomeLabel, $"+{income}");
-        else if (income < mineIncomeAtWaveStart)
+        else if (income < levelSetup.MineIncomeAtWaveStart)
             SetText(incomeLabel, GameLocalization.Format(LocalizationKeys.WavePayoutMineLoss,
-                wallet.LastWaveReward, income, mineIncomeAtWaveStart));
+                wallet.LastWaveReward, income, levelSetup.MineIncomeAtWaveStart));
         else
             SetText(incomeLabel, GameLocalization.Format(LocalizationKeys.WavePayout, wallet.LastWaveReward, income));
     }
 
     private void PlayWaveStart(int waveIndex, int totalWaves, int reward)
     {
-        // Repairs run before the next build phase. Keep the forecast from before any mine was hit.
-        mineIncomeAtWaveStart = MineIncome.TotalCoinsPerWave;
         showPayoutUntil = 0f;
         if (waveStartAudio != null) waveStartAudio.Play();
     }
@@ -1276,6 +1311,32 @@ public sealed class GameplayToolkitView : MonoBehaviour
         return names;
     }
 
+    private static VisualElement GateSymbol(WallGate.GateMode mode)
+    {
+        var (width, color) = mode switch
+        {
+            WallGate.GateMode.LockedOpen => (4, new Color(.54f, .95f, .62f)),
+            WallGate.GateMode.LockedClosed => (12, new Color(1f, .52f, .46f)),
+            _ => (8, new Color(.43f, .9f, .96f))
+        };
+        var icon = new VisualElement { name = "gateSymbol", pickingMode = PickingMode.Ignore };
+        icon.style.width = 25;
+        icon.style.height = 20;
+        icon.style.marginRight = 9;
+        for (int side = 0; side < 2; side++)
+        {
+            var leaf = new VisualElement { pickingMode = PickingMode.Ignore };
+            leaf.style.position = Position.Absolute;
+            leaf.style.backgroundColor = color;
+            leaf.style.height = 18;
+            leaf.style.width = width;
+            leaf.style.top = 1;
+            leaf.style.left = side == 0 ? 0 : 25 - width;
+            icon.Add(leaf);
+        }
+        return icon;
+    }
+
     private Button CreateBuildAction(TowerSelectionModal.BuildOffer source, int shortcut)
     {
         var action = new Button(source.Activate) { tooltip = source.ActionText };
@@ -1287,6 +1348,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
             key.AddToClassList("build-key");
             action.Add(key);
         }
+        if (source.Mode.HasValue) action.Add(GateSymbol(source.Mode.Value));
         var label = new Label(source.ActionText);
         label.AddToClassList("build-action-label");
         action.Add(label);

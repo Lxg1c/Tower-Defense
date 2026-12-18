@@ -1,84 +1,48 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Collections.Generic;
+using UnityEngine.AI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
 using Object = UnityEngine.Object;
+using static CampaignLayouts;
 
 namespace TowerDefense.Tests
 {
-    // Design study only. Coordinates are metres on a top-down sketch, not scene transforms.
     public sealed class CampaignSketchTests
     {
-        [Serializable] private struct Lane { public Vector2[] path; public Vector2 intercept; }
-        [Serializable] private struct Spawn { public int point; public string enemy; }
-        [Serializable] private struct Wave { public int reward; public Spawn[] order; }
-        [Serializable] private struct Variant { public int credits; public Wave[] waves; }
-        [Serializable] private class Map
-        {
-            public int location;
-            public Lane[] lanes;
-            public Vector2[] gates, towers, mines, barracks;
-            public Vector2 core;
-            public Rect landmark;
-            public Variant[] variants;
-        }
-        [Serializable] private struct Study { public Map[] maps; public float speed, buildMultiplier; }
-
-        private static Lane Approach(Vector2 intercept, params Vector2[] path) =>
-            new Lane { path = path, intercept = intercept };
-
-        private static Map Factory()
-        {
-            var core = new Vector2(50, 66);
-            var west = new Vector2(28, 48);
-            var east = new Vector2(72, 48);
-            return new Map
-            {
-                location = 2, core = core, gates = new[] { west, east },
-                lanes = new[]
-                {
-                    Approach(west, new(8, 7), new(8, 22), new(28, 22), west, new(28, 66), core),
-                    Approach(east, new(92, 7), new(92, 32), new(72, 32), east, new(72, 66), core)
-                },
-                landmark = new Rect(39, 18, 22, 20),
-                towers = new Vector2[] { new(21, 39), new(35, 54), new(65, 54), new(79, 39) },
-                mines = new Vector2[] { new(12, 64), new(88, 64) },
-                barracks = new Vector2[] { new(43, 55), new(57, 55) }
-            };
-        }
-
-        private static Map ServerRoom()
-        {
-            var core = new Vector2(50, 68);
-            var hub = new Vector2(50, 48);
-            var west = new Vector2(32, 48);
-            var east = new Vector2(68, 48);
-            var gate = new Vector2(50, 57);
-            return new Map
-            {
-                location = 3, core = core, gates = new[] { gate },
-                lanes = new[]
-                {
-                    Approach(west, new(6, 7), new(6, 30), new(32, 30), west, hub, gate, core),
-                    Approach(hub, new(50, 7), new(50, 17), new(42, 17), new(42, 36), new(50, 36), hub, gate, core),
-                    Approach(east, new(94, 7), new(94, 30), new(68, 30), east, hub, gate, core)
-                },
-                landmark = new Rect(55, 11, 20, 14),
-                towers = new Vector2[] { new(25, 39), new(75, 39), new(39, 42), new(61, 42), new(43, 55), new(57, 55) },
-                mines = new Vector2[] { new(12, 57), new(88, 57), new(28, 68) },
-                barracks = new Vector2[] { new(32, 57), new(68, 57) }
-            };
-        }
-
         private static void CheckLayout(Map map)
         {
-            var anchors = map.towers.Concat(map.mines).Concat(map.barracks).ToArray();
+            var anchors = map.towers.Concat(map.mortars).Concat(map.mines).Concat(map.barracks).ToArray();
             Assert.That(map.lanes, Has.Length.EqualTo(map.location));
-            if (map.location == 3)
-                foreach (var lane in map.lanes) Assert.That(lane.path, Does.Contain(map.lanes[1].intercept));
+            Assert.That(map.gates, Has.Length.EqualTo(map.location));
+            Assert.That(map.lanes.Select(l => l.intercept), Is.EqualTo(map.gates));
+            Assert.That(map.mines, Has.Length.EqualTo(6));
+            Assert.That(anchors.Length + map.gates.Length + 1, Is.EqualTo(map.location == 2 ? 21 : 28));
+            Assert.That(map.barracks.Length, Is.EqualTo(map.gates.Length));
+            var plots = anchors.Append(map.core).Select(p =>
+            {
+                var size = Vector2.one * (map.barracks.Contains(p) || p == map.core ? Cell * 2 : Cell);
+                return new Rect(p - size / 2, size);
+            }).ToArray();
+            foreach (var plot in plots)
+                Assert.That(plots.Count(other => other.Overlaps(plot)), Is.EqualTo(1), plot.ToString());
+            foreach (var lot in map.lots)
+            {
+                Assert.That(lot.rect.Overlaps(map.yard), Is.False, lot.model);
+                Assert.That(map.lots.Count(other => other.rect.Overlaps(lot.rect)), Is.EqualTo(1));
+                foreach (var plot in plots)
+                    Assert.That(lot.rect.Overlaps(plot), Is.False, lot.model);
+            }
+            foreach (var mine in map.mines)
+            {
+                var yard = map.yard;
+                Assert.That(mine.x, Is.InRange(yard.xMin + 5, yard.xMax - 5));
+                Assert.That(mine.y, Is.InRange(yard.yMin + 5, yard.yMax - 5));
+            }
             Assert.That(map.lanes.Select(l => l.path[0]).Distinct().Count(), Is.EqualTo(map.location));
             foreach (var gate in map.gates) Assert.That(map.lanes.Any(l => l.path.Contains(gate)), Is.True);
             foreach (var lane in map.lanes)
@@ -89,9 +53,9 @@ namespace TowerDefense.Tests
                 for (int i = 1; i < lane.path.Length; i++)
                     CheckSegment(lane.path[i - 1], lane.path[i]);
             }
-            CheckSegment(map.lanes.First().intercept, map.lanes.Last().intercept);
+            if (map.location == 2) CheckSegment(map.lanes.First().intercept, map.lanes.Last().intercept);
             foreach (var anchor in anchors)
-                Assert.That(anchors.Count(p => Vector2.Distance(p, anchor) < 7f), Is.EqualTo(1));
+                Assert.That(anchors.Count(p => Vector2.Distance(p, anchor) < 6f), Is.EqualTo(1));
 
             void CheckSegment(Vector2 a, Vector2 b)
             {
@@ -99,8 +63,61 @@ namespace TowerDefense.Tests
                 var min = Vector2.Min(a, b) - Vector2.one * 3f;
                 var max = Vector2.Max(a, b) + Vector2.one * 3f;
                 var corridor = Rect.MinMaxRect(min.x, min.y, max.x, max.y);
-                Assert.That(corridor.Overlaps(map.landmark), Is.False, $"Landmark on {a} to {b}");
+                foreach (var lot in map.lots)
+                    Assert.That(corridor.Overlaps(lot.rect), Is.False, $"{lot.model} on {a} to {b}");
                 Assert.That(anchors.Any(p => corridor.Contains(p)), Is.False, $"Building on {a} to {b}");
+            }
+        }
+
+        private static Vector3 World(Vector2 point) => new(point.x, 0, point.y);
+
+        [TestCase(2)]
+        [TestCase(3)]
+        public void CampaignCorridorsSupportIndependentPathsAndInterception(int location)
+        {
+            var map = location == 2 ? Factory() : ServerRoom();
+            CheckLayout(map);
+            var roads = new List<NavMeshBuildSource>();
+            void Road(Vector2 a, Vector2 b)
+            {
+                var size = Vector2.Max(a, b) - Vector2.Min(a, b);
+                roads.Add(new NavMeshBuildSource
+                {
+                    shape = NavMeshBuildSourceShape.Box,
+                    transform = Matrix4x4.Translate(World((a + b) / 2f) + Vector3.down * .5f),
+                    size = new Vector3(size.x + 6, 1, size.y + 6)
+                });
+            }
+
+            foreach (var lane in map.lanes)
+                for (int i = 1; i < lane.path.Length; i++) Road(lane.path[i-1], lane.path[i]);
+            Road(map.lanes.First().intercept, map.lanes.Last().intercept);
+            // Keep the temporary mesh far from any open scene's navigation data.
+            var origin = new Vector3(1000, 1000, 1000);
+            var settings = NavMesh.GetSettingsByIndex(0);
+            var data = NavMeshBuilder.BuildNavMeshData(settings, roads,
+                new Bounds(new Vector3(50, 0, 40), new Vector3(112, 12, 88)), Vector3.zero, Quaternion.identity);
+            Assert.That(data, Is.Not.Null);
+            var instance = NavMesh.AddNavMeshData(data, origin, Quaternion.identity);
+            try
+            {
+                Assert.That(instance.valid, Is.True);
+                var path = new NavMeshPath();
+                var filter = new NavMeshQueryFilter { agentTypeID = settings.agentTypeID, areaMask = NavMesh.AllAreas };
+                void CheckLeg(Vector2 a, Vector2 b)
+                {
+                    Assert.That(NavMesh.CalculatePath(origin + World(a), origin + World(b), filter, path), Is.True);
+                    Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete), $"{a} to {b}");
+                    Assert.That(NavMesh.Raycast(origin + World(a), origin + World(b), out _, filter), Is.False);
+                }
+                foreach (var lane in map.lanes)
+                    for (int i = 1; i < lane.path.Length; i++) CheckLeg(lane.path[i-1], lane.path[i]);
+                CheckLeg(map.lanes.First().intercept, map.lanes.Last().intercept);
+            }
+            finally
+            {
+                if (instance.valid) instance.Remove();
+                Object.DestroyImmediate(data);
             }
         }
 
@@ -119,6 +136,20 @@ namespace TowerDefense.Tests
                 {
                     var point = new GameObject($"Entrance {i + 1}").transform;
                     point.SetParent(root.transform);
+                    var path = map.lanes[i].path;
+                    point.position = World(path[0]);
+                    using var route = new SerializedObject(point.gameObject.AddComponent<SpawnApproach>());
+                    var markers = route.FindProperty("waypoints");
+                    markers.arraySize = path.Length - 1;
+                    for (int j = 1; j < path.Length; ++j)
+                    {
+                        var marker = new GameObject($"Turn {j}").transform;
+                        marker.SetParent(point);
+                        marker.position = World(path[j]);
+                        markers.GetArrayElementAtIndex(j - 1).objectReferenceValue = marker;
+                    }
+                    route.ApplyModifiedPropertiesWithoutUndo();
+                    point.GetComponent<SpawnApproach>().ValidateRoute();
                     points.GetArrayElementAtIndex(i).objectReferenceValue = point;
                 }
                 settings.ApplyModifiedPropertiesWithoutUndo();
@@ -129,6 +160,12 @@ namespace TowerDefense.Tests
                     credits = asset.GetStartingCoins(d),
                     waves = asset.CreateWaves(map.lanes.Length, d).Select(w =>
                     {
+                        foreach (var entrance in spawner.SpawnSequence(w).Select(item => item.point).Distinct())
+                        {
+                            var lane = map.lanes[spawner.GetSpawnPointNumber(entrance) - 1];
+                            Assert.That(spawner.ApproachFor(entrance).Select(t => t.position),
+                                Is.EqualTo(lane.path.Skip(1).Select(World)));
+                        }
                         var order = spawner.SpawnSequence(w).Select(item => new Spawn
                         {
                             point = spawner.GetSpawnPointNumber(item.point), enemy = item.entry.enemy.displayName

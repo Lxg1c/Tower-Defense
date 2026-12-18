@@ -221,10 +221,12 @@ public sealed class YardPowerNetwork : MonoBehaviour
             ? placement.BuildingCells
             : null;
         Vector3 target = zone.BuildingPosition;
-        if (zone.BuildingType == BuildSlotType.Wall && !footprint.HasValue)
+        if (zone.BuildingType == BuildSlotType.Wall)
         {
-            float side = Mathf.Sign(grid.transform.InverseTransformPoint(target).z);
-            target -= side * grid.transform.forward * YardPowerRoutes.RailHalfWidth;
+            // The interaction pad sits in the passage. Route to the fixed wall section
+            // instead, including when a destroyed branch is rebuilt for retraction.
+            target = zone.BuiltObject.GetComponent<WallGate>().PowerConnection;
+            footprint = null;
         }
         return routes.TryConnect(target, footprint, branch, out terminal);
     }

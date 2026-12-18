@@ -111,7 +111,7 @@ public sealed class EnemyRoutePreview : MonoBehaviour
         displayPath.Clear();
         if (!NavMesh.SamplePosition(streetExit.position, out NavMeshHit start, 1.5f, filter)) return false;
         displayPath.Add(start.position);
-        var waypoints = spawner.GroundApproach;
+        var waypoints = spawner.ApproachFor(spawnPoint);
         if (waypoints != null)
             foreach (Transform waypoint in waypoints)
                 if (!AppendLeg(waypoint, filter)) return false;

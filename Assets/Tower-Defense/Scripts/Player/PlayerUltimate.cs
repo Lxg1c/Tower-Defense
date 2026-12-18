@@ -212,50 +212,31 @@ public class PlayerUltimate : MonoBehaviour
     }
 
     private void Launch(float chargeNorm)
-{
-    float damage = Mathf.Lerp(minDamage, maxDamage, chargeNorm);
-
-    Vector3 origin = firePoint.position;
-    Vector3 dir;
-    
-    if (normalShooter != null && normalShooter.HasTarget && normalShooter.CurrentTarget != null)
-    {
-        Vector3 aimPoint = GetAimPoint(normalShooter.CurrentTarget);
-        Vector3 toTarget = aimPoint - origin;
-        dir = toTarget.sqrMagnitude > 0.001f ? toTarget.normalized : GetFallbackLaunchDirection();
-    }
-    else
-    {
-        dir = GetFallbackLaunchDirection();
-    }
-
-    if (activeOrb == null)
     {
         StopChargeAudio();
-        return;
-    }
+        if (activeOrb == null) return;
 
-    StopChargeAudio();
-    PlayFireAudio(chargeNorm);
-    
-    activeOrb.transform.SetParent(null, true);
-    activeOrb.transform.rotation = Quaternion.LookRotation(dir);
+        var target = normalShooter != null && normalShooter.HasTarget ? normalShooter.CurrentTarget : null;
+        Vector3 offset = target != null ? GetAimPoint(target) - activeOrb.transform.position : Vector3.zero;
+        Vector3 dir = offset.sqrMagnitude > .001f ? offset.normalized : GetFallbackLaunchDirection();
+        PlayFireAudio(chargeNorm);
+        activeOrb.transform.SetParent(null, true);
+        activeOrb.transform.rotation = Quaternion.LookRotation(dir);
 
-    var projectile = activeOrb.GetComponent<ChargeOrbProjectile>();
-    if (projectile == null) projectile = activeOrb.AddComponent<ChargeOrbProjectile>();
-
-    projectile.Init(
-        direction: dir,
-        speed: projectileSpeed,
-        fullDamage: damage,       
-        lifetime: projectileLifetime,
-        explosionRadius: hitRadius,
-        hitMask: hitMask,
-        obstacleMask: obstacleMask,
-        owner: ownerDamageable,
-        explosionPrefab: explosionPrefab,
-        explosionLifetime: explosionLifetime);
-
+        var projectile = activeOrb.GetComponent<ChargeOrbProjectile>();
+        if (projectile == null) projectile = activeOrb.AddComponent<ChargeOrbProjectile>();
+        projectile.Init(
+            direction: dir,
+            speed: projectileSpeed,
+            fullDamage: Mathf.Lerp(minDamage, maxDamage, chargeNorm),
+            lifetime: projectileLifetime,
+            explosionRadius: hitRadius,
+            hitMask: hitMask,
+            obstacleMask: obstacleMask,
+            owner: ownerDamageable,
+            explosionPrefab: explosionPrefab,
+            explosionLifetime: explosionLifetime);
+        projectile.TrackFlyer(target);
         activeOrb = null;
     }
 

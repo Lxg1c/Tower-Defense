@@ -200,6 +200,88 @@ namespace TowerDefense.Tests
         }
 
         [UnityTest]
+        public IEnumerator CampaignRetryAfterDefeatKeepsRewardsAndResetsConstruction()
+        {
+            const string key = "TowerDefense.Progression.v2";
+            var previousSave = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;
+            var cache = typeof(PlayerProgression).GetField("state", BindingFlags.Static | BindingFlags.NonPublic);
+            var previousProfile = cache.GetValue(null);
+            cache.SetValue(null, new SkillTreeState());
+            try
+            {
+                level.moneyReward = 100;
+                level.waves = new[] { level.waves[0], level.waves[0] };
+                level.additionalDifficulties = new[] {
+                    new LevelDefinition.DifficultyVariant { waves = level.waves, startingCoins = 17, moneyReward = 150 },
+                    new LevelDefinition.DifficultyVariant { waves = level.waves, startingCoins = 17, moneyReward = 225 }
+                };
+                RunSelection.Select(level, SceneManager.GetActiveScene().name);
+                int[] rewards = { 50, 100, 100, 150, 225 };
+                int balance = 0;
+                for (int attempt = 0; attempt < rewards.Length; attempt++)
+                {
+                    CreateSceneObjects();
+                    root.SetActive(true);
+                    yield return null;
+                    var wallet = root.GetComponentInChildren<PlayerWallet>();
+                    var spawner = root.GetComponentInChildren<WaveSpawner>();
+                    var setup = root.GetComponent<LevelSetup>();
+                    Assert.That(wallet.Coins, Is.EqualTo(17));
+                    Assert.That(spawner.NextWaveIndex, Is.Zero);
+                    Assert.That(setup.EnemiesDestroyed, Is.Zero);
+                    Assert.That(wallet.TrySpend(5), Is.True);
+                    var session = new GameSession(new[] { 6, 6 }, wallet.AddCoins);
+                    Set(spawner, "session", session);
+                    Assert.That(session.TryStartWave(true, false) && session.TryCompleteWave(0), Is.True);
+                    Assert.That(session.TryStartWave(true, false), Is.True);
+                    if (attempt == 0)
+                    {
+                        Assert.That(session.TryDefeat(), Is.True);
+                        spawner.onDefeated.Invoke();
+                        spawner.onDefeated.Invoke();
+                        Assert.That(setup.DefeatMoneyReward, Is.EqualTo(50));
+                        Assert.That(setup.TryAwardVictory(), Is.False);
+                    }
+                    else
+                    {
+                        Assert.That(session.TryCompleteWave(1), Is.True);
+                        spawner.onAllWavesCompleted.Invoke();
+                        spawner.onAllWavesCompleted.Invoke();
+                        Assert.That(setup.VictoryMoneyReward, Is.EqualTo(rewards[attempt]));
+                        Assert.That(setup.TryAwardDefeat(), Is.False);
+                    }
+                    var screenObject = new GameObject("Continuation");
+                    screenObject.transform.SetParent(root.transform);
+                    screenObject.SetActive(false);
+                    var screen = screenObject.AddComponent<VictoryScreen>();
+                    Set(screen, "levelSetup", setup);
+                    Set(screen, "spawner", spawner);
+                    // Defeat, win, repeat, advance to Hard, then finish Nightmare.
+                    bool canAdvance = attempt > 0 && attempt < 4;
+                    Assert.That(screen.CanRaiseDifficulty, Is.EqualTo(canAdvance));
+                    if (attempt != 1)
+                    {
+                        Assert.That(screen.TrySelectContinuation(root.scene.name), Is.EqualTo(canAdvance));
+                        Assert.That(RunSelection.Difficulty, Is.EqualTo(Mathf.Clamp(attempt, 1, 3)));
+                    }
+                    Object.Destroy(root);
+                    yield return null;
+                    cache.SetValue(null, null);
+                    balance += rewards[attempt];
+                    Assert.That(PlayerProgression.State.Money, Is.EqualTo(balance));
+                    Assert.That(PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, 2), Is.EqualTo(attempt > 0));
+                }
+            }
+            finally
+            {
+                cache.SetValue(null, previousProfile);
+                if (previousSave == null) PlayerPrefs.DeleteKey(key);
+                else PlayerPrefs.SetString(key, previousSave);
+                PlayerPrefs.Save();
+            }
+        }
+
+        [UnityTest]
         public IEnumerator RunStatsCountActualCombatDamageAndLethalHits()
         {
             CreateSceneObjects();

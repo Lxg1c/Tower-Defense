@@ -80,6 +80,9 @@ public class WaveSpawner : MonoBehaviour
     [Tooltip("Optional centerline of the street route for ground enemies.")]
     [SerializeField] private Transform[] groundApproach;
     internal System.Collections.Generic.IReadOnlyList<Transform> GroundApproach => groundApproach;
+
+    internal Transform[] ApproachFor(Transform point) =>
+        point.TryGetComponent(out SpawnApproach route) ? route.Waypoints : groundApproach;
     // Runtime copy supplied by LevelSetup; authored waves belong to LevelDefinition assets.
     private Wave[] waves;
     [Tooltip("Prewarm this many instances per prefab at startup. 0 = no prewarm.")]
@@ -219,6 +222,8 @@ public class WaveSpawner : MonoBehaviour
         if (level == null) throw new System.ArgumentNullException(nameof(level));
         if (spawnPoints == null || spawnPoints.Length == 0 || System.Array.Exists(spawnPoints, p => p == null))
             throw new System.ArgumentException("Assign every spawn point before configuring the level.");
+        foreach (var point in spawnPoints)
+            if (point.TryGetComponent(out SpawnApproach route)) route.ValidateRoute();
         var configuredWaves = level.CreateWaves(spawnPoints.Length, difficulty);
         if (enemyLoadout == null) throw new System.ArgumentException("Assign EnemyLoadout to the spawner.");
         enemyLoadout.Validate();
@@ -440,6 +445,7 @@ public class WaveSpawner : MonoBehaviour
         }
 
         Vector3 pos = point.position;
+        Transform[] approach = null;
         int ordinal = 0;
 
         if (prefab.TryGetComponent(out FlyingNav flight))
@@ -449,13 +455,14 @@ public class WaveSpawner : MonoBehaviour
         }
         else if (prefab.TryGetComponent(out NavMeshAgent template))
         {
+            approach = ApproachFor(point);
             ordinal = groundSpawnOrdinal++;
             var filter = new NavMeshQueryFilter { agentTypeID = template.agentTypeID, areaMask = template.areaMask };
             if (NavMesh.SamplePosition(pos, out NavMeshHit hit, 2f, filter))
             {
-                Vector3 forward = groundApproach != null && groundApproach.Length > 1 &&
-                    groundApproach[0] != null && groundApproach[1] != null
-                    ? groundApproach[1].position - groundApproach[0].position : point.forward;
+                Vector3 forward = approach != null && approach.Length > 1 &&
+                    approach[0] != null && approach[1] != null
+                    ? approach[1].position - approach[0].position : point.forward;
                 forward.y = 0f;
                 Vector3 side = Vector3.Cross(Vector3.up, forward.normalized);
                 pos = DefaultNav.SampleLane(hit.position, side * (0.65f * DefaultNav.LaneOffset(ordinal)), filter);
@@ -466,7 +473,7 @@ public class WaveSpawner : MonoBehaviour
         var mob  = pool.Get(pos, point.rotation);
         if (mob.NavigationModifier is DefaultNav ground && mob.Agent != null)
         {
-            ground.SetApproachRoute(groundApproach, ordinal, NextWave?.approachSpeedMultiplier ?? 1f);
+            ground.SetApproachRoute(approach, ordinal, NextWave?.approachSpeedMultiplier ?? 1f);
             mob.Agent.avoidancePriority = (mob.ProvidesCover ? 44 : 48) + ordinal % 11;
         }
         mob.ConfigureDifficulty(prefab.GetComponent<MobHealth>().MaxHealth * enemyHealthMultiplier,

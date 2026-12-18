@@ -45,6 +45,7 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
     private int attackTriggerHash;
     private bool hasAttackTrigger;
     private float cooldown;
+    private Projectile projectile;
 
     public float AttackRange => attackRange;
 
@@ -55,6 +56,7 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
 
     private void Awake()
     {
+        if (projectilePrefab != null) projectilePrefab.TryGetComponent(out projectile);
         animator = GetComponentInChildren<Animator>();
         attackTriggerHash = Animator.StringToHash(attackTriggerName);
         hasAttackTrigger = HasAnimatorTrigger(attackTriggerName);
@@ -65,6 +67,17 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
         if (mob.Windup != null) return;
         // Small wind-up on target acquisition so they don't insta-fire.
         cooldown = Mathf.Max(cooldown, 0.3f);
+    }
+
+    // Ground shooters must account for the same cover, target centre and projectile radius
+    // as the actual shot. Called on destination refresh and at the ends of the windup.
+    internal bool HasFiringLine(MobCore mob, Damageable target)
+    {
+        if (projectile == null) return true;
+        var origin = firePoint != null ? firePoint.position : mob.transform.position;
+        var collider = target.GetComponentInChildren<Collider>();
+        return projectile.CanReach(origin, target, collider, Projectile.GetTargetPoint(target, collider),
+            mob.transform, obstacleMask);
     }
 
     public void Tick(MobCore mob, Damageable target)
@@ -80,19 +93,21 @@ public class RangedAttack : MonoBehaviour, ICombatBehavior
 
         Vector3 origin = firePoint != null ? firePoint.position : mob.transform.position;
 
-        // Optional LoS check
-        if (obstacleMask != 0)
+        bool blocked = false;
+        if (mob.NavigationModifier is DefaultNav)
+            blocked = !HasFiringLine(mob, target);
+        else if (obstacleMask != 0)
         {
             Vector3 to = mob.GetTargetPoint(target) - origin;
             float dist = to.magnitude;
-            if (dist > 0.01f &&
-                Physics.Raycast(origin, to.normalized, dist, obstacleMask, QueryTriggerInteraction.Ignore))
-            {
-                // Blocked — wait a bit before retrying so we don't raycast every frame for nothing.
-                warning?.Cancel();
-                cooldown = 0.2f;
-                return;
-            }
+            blocked = dist > 0.01f &&
+                Physics.Raycast(origin, to.normalized, dist, obstacleMask, QueryTriggerInteraction.Ignore);
+        }
+        if (blocked)
+        {
+            warning?.Cancel();
+            cooldown = 0.2f;
+            return;
         }
 
         float interval = 1f / Mathf.Max(.01f, fireRate);

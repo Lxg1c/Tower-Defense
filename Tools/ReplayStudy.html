@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ru"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Рубеж К‑7 · Повторный забег</title>
+<style>
+*{box-sizing:border-box}
+body{margin:auto;max-width:1230px;padding:24px clamp(14px,3vw,42px);background:#07141e;color:#edf6fb;font:16px/1.5 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums}
+header,nav,.row,.grid{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.row{justify-content:space-between}
+header{border-bottom:1px solid #274452;padding-bottom:16px}
+strong,h3,a{color:#7aede3}
+h1{font-size:clamp(28px,4vw,47px);letter-spacing:-.03em;line-height:1.13;margin:28px 0 10px}
+h2{font-size:23px;margin:0 0 14px}
+h3{font-size:14px;letter-spacing:.07em;margin:0}
+p,small,th{color:#b4cfde}p{margin:8px 0 18px;max-width:80ch}
+section{margin:24px 0;padding:clamp(14px,2vw,24px);background:#102635;border:1px solid #28485a;border-radius:14px}
+button,select{background:#112e40;border:1px solid #537689;color:inherit;font:inherit;border-radius:8px;padding:8px 12px;cursor:pointer}
+button[aria-pressed=true],button:hover{background:#81ebe2;color:#092332;border-color:#81ebe2}
+button:focus-visible,select:focus-visible{outline:2px solid #ffda73}
+a{font-weight:600}a:hover{text-decoration:none}
+figure{margin:16px 0 0}img{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#091622;border-radius:8px}figcaption{margin-top:8px;color:#b4cfde}
+.grid{align-items:stretch}.grid>*{flex:1 1 190px;background:#0a1c29;border-radius:9px;padding:14px}
+b,output{color:#ffda73}output{font-weight:700;font-size:23px}
+label{display:block;margin-top:8px}input{accent-color:#7aede3;width:18px;height:18px;vertical-align:middle}
+.scroll{overflow:auto}table{width:100%;border-collapse:collapse;white-space:nowrap}th,td{text-align:left;padding:7px;border-bottom:1px solid #274452}
+td select{font-size:15px;width:100%}select:disabled{opacity:.55}
+[hidden]{display:none}
+</style></head>
+<body>
+<header><h3>РУБЕЖ К‑7 &nbsp; / &nbsp; ИССЛЕДОВАНИЕ</h3><nav><a href="#review">Итоги боя</a><a href="#economy">Цена решения</a><a href="#study">Плейтест</a></nav></header>
+<h1>Что попробовать в следующем забеге?</h1>
+<p>Идея для проверки — после боя показать один момент, когда игрок мог повлиять на результат. Первую карту можно переиграть с другой покупкой или на следующей сложности.</p>
+<section id="review">
+<div class="row"><h2>Кадры из Unity</h2><nav id="version"><button aria-pressed="false">До</button><button aria-pressed="true">После</button></nav></div>
+<nav id="topic"><button aria-pressed="true">Поражение</button><button aria-pressed="false">Победа</button><button aria-pressed="false">Ворота</button><button aria-pressed="false">Ночь</button></nav>
+<figure><a id="zoom"><img id="frame" alt="Экран поражения"></a><figcaption id="caption"></figcaption></figure>
+<small id="missing" hidden>Если кадры ещё не созданы, запустите сценарии Unity из <a href="../README.md">раздела «Тесты»</a>. Таблица и расчёт работают отдельно.</small>
+<small>Вариант ночного света остался в превью. Для старых итогов использованы примерные числа. Новые итоги сняты в ускоренных тестах интерфейса. Победа проверена с принудительной гибелью врагов, поражение — в тестовом режиме без выплат.</small>
+<p>Посмотрите также, куда уходит линия питания при <a href="../TestResults/Tempo/wall-LockedOpen.png">открытых</a> и <a href="../TestResults/Tempo/wall-LockedClosed.png">закрытых воротах</a>, и как взрываются бойцы <a href="../TestResults/Tempo/Ally%20Soldier(Clone).png">ближнего</a> и <a href="../TestResults/Tempo/Ally%20Ranged(Clone).png">дальнего боя</a>.</p>
+</section>
+<section id="economy"><h2>Hard · Хватит ли на отряд?</h2>
+<p>После покупки узла и шахты остался 1 кредит. За первые две волны пришло ещё 12, на первую пушку ушло 3. Измените доход шахты и посмотрите, останутся ли 5 кредитов на казарму перед четвёртой волной.</p>
+<div class="grid">
+<div><h3>ВЫПЛАТЫ ШАХТЫ</h3>
+<label><input type="checkbox" checked> Волна 1 &nbsp; +1</label>
+<label><input type="checkbox" checked> Волна 2 &nbsp; +1</label>
+<label><input type="checkbox"> Волна 3 &nbsp; +1</label></div>
+<div><h3>ПЕРЕД ВОЛНОЙ 3</h3><output id="third"></output>
+<p>Вторая пушка и узел II обходятся в 8. Ещё 3 кредита можно вложить в тыловую пушку.</p>
+<label><input type="checkbox" checked> Купить тыловую пушку</label></div>
+<div aria-live="polite"><h3>ПЕРЕД ВОЛНОЙ 4</h3><output id="fourth"></output><p id="choice"></p></div>
+</div>
+<small>Расчёт предполагает, что игрок пережил третью волну и получил за неё 4 кредита. При отказе от пушки оборона слабеет. Исход боя здесь не моделируется.</small>
+</section>
+<section id="study"><div class="row"><h2>Наблюдения за игроками</h2><button id="export">Скачать CSV</button></div>
+<p>Отмечайте фактический запуск первой волны во втором забеге без подсказки наблюдателя. Досрочный выход учитывается отдельно. Оставляйте «Неизвестно», если нет ответа о следующем дне.</p>
+<div class="grid" id="metrics" aria-live="polite"></div>
+<p id="status"></p>
+<div class="scroll"><table><thead><tr><th>№</th><th>Первый исход</th><th>Повтор</th><th>Что изменил</th><th>Возврат на следующий день</th></tr></thead><tbody id="players"></tbody></table></div>
+<p>Анонимные отметки хранятся только в этой вкладке до её перезагрузки. Скачайте таблицу перед закрытием. Для новой группы откройте отдельную вкладку.</p>
+</section>
+<script>
+const byId=id=>document.getElementById(id);
+const subjects=['loss','win','gate','night'];
+const captions=[
+'На какой волне пал узел и что можно сделать иначе? Показывать потерю дохода только при подтверждённой недоплате.',
+'Предложить другой старт и переход на доступную сложность. Обычный повтор остаётся рядом.',
+'Меняется форма створок и цвет. Проверить, отличает ли игрок автоматический режим от открытого.',
+'Более холодный свет и усиление существующих точечных ламп. Сравнить силуэт Р‑07 и видимость пути до ворот.'
+];
+let topic=0,proposed=1;
+byId('frame').onerror=()=>{byId('missing').hidden=false};
+byId('frame').onload=()=>{byId('missing').hidden=true};
+function render(){
+ const variant=byId('version').children[1];
+ variant.textContent=topic===3?'Вариант света':'После';
+ const name=subjects[topic]+'-'+(proposed?'proposed':'current');
+ const src=proposed&&topic<2?'Tempo/'+(topic?'victory':'defeat')+'-replay':'Preview/Replay/'+name;
+ byId('zoom').href=byId('frame').src='../TestResults/'+src+'.png';
+ byId('frame').alt=byId('topic').children[topic].textContent+' · '+byId('version').children[proposed].textContent;
+ byId('caption').textContent=captions[topic];
+}
+for(const id of ['version','topic']){
+ const group=byId(id);
+ Array.from(group.children).forEach((button,index)=>button.onclick=()=>{
+  for(const item of group.children)item.setAttribute('aria-pressed',String(item===button));
+  if(id==='topic')topic=index;else proposed=index;render();
+ });
+}
+render();
+const inputs=Array.from(document.querySelectorAll('#economy input'));
+function calculate(){
+ const [first,second,third,cannon]=inputs.map(i=>Number(i.checked));
+ const before=10+first+second,available=before-8-cannon*3+4+third;
+ byId('third').value=before+' кр.';
+ byId('fourth').value=available+' кр.';
+ byId('choice').textContent=available>=5?'Можно нанять отряд. После покупки останется '+(available-5)+' кр.':'До казармы не хватает '+(5-available)+' кр.';
+}
+inputs.forEach(i=>i.onchange=calculate);calculate();
+const rows=[];
+function update(){
+ const active=rows.filter(r=>r[0].selectedIndex);
+ const ended=active.filter(r=>r[0].selectedIndex<=2);
+ const again=ended.filter(r=>r[1].selectedIndex===1);
+ const count=(list,i,value)=>list.filter(r=>r[i].selectedIndex===value).length;
+ const known=active.filter(r=>r[3].selectedIndex);
+ const values=[['Повтор после победы',count(again,0,1),count(ended,0,1)],['Повтор после поражения',count(again,0,2),count(ended,0,2)],['Сменили план',again.filter(r=>r[2].selectedIndex>1).length,again.length],['Вернулись из опрошенных',count(known,3,1),known.length]];
+ byId('metrics').innerHTML=values.map(([k,a,b])=>'<div>'+k+'<br><output>'+(b?a+' / '+b:'—')+'</output></div>').join('');
+ byId('status').textContent='Участников — '+active.length+'. Досрочных выходов — '+(active.length-ended.length)+'. Без ответа о следующем дне — '+(active.length-known.length)+'.';
+}
+for(let n=1;n<=15;n++){
+ const tr=byId('players').insertRow();tr.insertCell().textContent=n;
+ const row=['—|Победа|Поражение|Вышел раньше','—|Да|Нет','Неизвестно|Тот же план|Старт|Постройки|Позицию|Приказ|Сложность','Неизвестно|Да|Нет'].map((list,i)=>{
+  const select=document.createElement('select');select.setAttribute('aria-label',n+' '+document.querySelectorAll('th')[i+1].textContent);
+  for(const label of list.split('|'))select.add(new Option(label,label));
+  tr.insertCell().append(select);return select;
+ });
+ rows.push(row);
+ function sync(){
+  row[1].disabled=![1,2].includes(row[0].selectedIndex);
+  row[3].disabled=!row[0].selectedIndex;
+  if(row[1].disabled)row[1].selectedIndex=0;
+  row[2].disabled=row[1].selectedIndex!==1;
+  for(const s of row)if(s.disabled)s.selectedIndex=0;
+  update();
+ }
+ row.forEach(s=>s.onchange=sync);sync();
+}
+byId('export').onclick=()=>{
+ const lines=[Array.from(document.querySelectorAll('th'),h=>h.textContent).join(';')];
+ rows.forEach((r,i)=>{if(r[0].selectedIndex)lines.push([i+1,...r.map(s=>s.disabled?'':s.value)].join(';'))});
+ const link=document.createElement('a');
+ link.download='K7-playtest.csv';link.href=URL.createObjectURL(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+ link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);
+};
+</script></body></html>

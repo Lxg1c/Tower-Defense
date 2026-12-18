@@ -83,7 +83,6 @@ MonoBehaviour:
   enemyMask:
     serializedVersion: 2
     m_Bits: 128
-  awarenessRadius: 32
   maxTargets: 24
   combatType: 0
   damage: 10
@@ -94,7 +93,7 @@ MonoBehaviour:
   hitAudioSource: {fileID: 0}
   hitAudioClip: {fileID: 0}
   hitAudioVolume: 1
-  deathExplosionPrefab: {fileID: 5515657585928804110, guid: 2bb9c756b3538af4ab965b6a652a8472, type: 3}
+  deathExplosionPrefab: {fileID: 6777402882933522881, guid: a1ca17bdc6f6f6a4aa674aea13bf9166, type: 3}
   deathExplosionScale: {x: 1, y: 1, z: 1}
   deathExplosionLifetime: 2
   destinationRefreshInterval: 0.2

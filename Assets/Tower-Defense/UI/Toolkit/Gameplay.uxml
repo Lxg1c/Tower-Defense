@@ -253,6 +253,7 @@
             <ui:Label name="enemiesDestroyed" class="outcome-stat-value" />
           </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label name="replayHint" class="outcome-copy replay-hint is-hidden" picking-mode="Ignore" />
         <ui:Button name="nextLevelButton" text="СЛЕДУЮЩИЙ УРОВЕНЬ" class="outcome-button outcome-primary l10n-next-level" />
         <ui:Button name="victoryPrimaryReplay" text="СЫГРАТЬ СНОВА" class="outcome-button outcome-primary l10n-replay is-hidden" />
         <ui:VisualElement class="outcome-row">
@@ -264,7 +265,7 @@
       <ui:VisualElement name="defeatPanel" class="screen-panel outcome-panel outcome-defeat is-hidden" picking-mode="Position">
         <ui:VisualElement class="outcome-heading">
           <ui:Label text="ОБОРОНА ПРОРВАНА" class="outcome-title l10n-defeat" />
-          <ui:Label text="Центральный узел уничтожен" class="outcome-copy l10n-outcome-core-destroyed" />
+          <ui:Label name="defeatCopy" text="Центральный узел уничтожен" class="outcome-copy l10n-outcome-core-destroyed" />
         </ui:VisualElement>
         <ui:VisualElement class="outcome-reward">
           <ui:VisualElement class="outcome-credit"><ui:VisualElement class="outcome-credit-center" /></ui:VisualElement>
@@ -285,6 +286,7 @@
             <ui:Label name="enemiesDestroyed" class="outcome-stat-value" />
           </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label name="replayHint" class="outcome-copy replay-hint is-hidden" picking-mode="Ignore" />
         <ui:Button name="defeatReplay" text="СЫГРАТЬ СНОВА" class="outcome-button outcome-primary l10n-replay" />
         <ui:Button name="defeatMenu" text="ГЛАВНОЕ МЕНЮ" class="outcome-button outcome-secondary l10n-main-menu-button" />
       </ui:VisualElement>

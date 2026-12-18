@@ -56,6 +56,7 @@ public class TowerPlacementZone : MonoBehaviour
     public TowerUpgrade BuiltTower => Slot.BuiltTower;
     public BaseUpgrade BuiltBase => Slot.BuiltBase;
     internal GameObject BuiltObject => slot?.BuiltObject;
+    internal bool HasCannon => IsBuilt && slot.BuiltOption?.displayName == "Cannon Turret";
     internal Vector3 BuildingPosition => spawnPoint != null ? spawnPoint.position : transform.position;
     internal BuildSlotType BuildingType => allowedType;
     /// <summary>True after the player has used this zone (built or upgraded) in the current build phase.</summary>

@@ -115,7 +115,7 @@ namespace TowerDefense.Tests
                 "PreLateUpdate.ScriptRunBehaviourLateUpdate") : default;
             var timings = exhaust.HasValue ? new List<(long editor, long player, long gc, long late, int collections)>(10000) : null;
             long Sample(ProfilerRecorder recorder) => recorder.Valid && recorder.Count > 0 ? recorder.LastValue : -1;
-            float contact = -1, breach = -1, stress = -1;
+            float contact = -1, breach = -1, stress = -1, lastDamage = 0;
             const int fps = 30;
             float previous = Time.captureDeltaTime;
             var endOfFrame = new WaitForEndOfFrame();
@@ -132,6 +132,9 @@ namespace TowerDefense.Tests
             }
             void Hit(Damageable target, float damage, bool lethal)
             {
+                if (damage > 0) lastDamage = Now();
+                if (target is not MobHealth && target != gate.Health)
+                    events.Add((Now(), target.name, Mathf.RoundToInt(target.CurrentHealth)));
                 if (target == gate.Health)
                 {
                     if (contact < 0) contact = Now();
@@ -165,7 +168,7 @@ namespace TowerDefense.Tests
 
                 waves.StartNextWave();
                 bool cooldown = false;
-                while (waves.IsCombatPhase && Now() < 65f)
+                while (waves.IsCombatPhase && Now() < Mathf.Clamp(lastDamage + 15f, 65f, 125f))
                 {
                     yield return movie ? endOfFrame : null;
                     int alive = waves.AliveMobCount;
@@ -198,7 +201,9 @@ namespace TowerDefense.Tests
                     profile.Tick(Time.unscaledDeltaTime, 5, true, alive);
                     frames.Add((Now(), Time.unscaledDeltaTime * 1000f));
                     timings?.Add((Sample(editor), Sample(player), Sample(gc), Sample(late), System.GC.CollectionCount(0)));
-                    if (!burst || stress >= 0 || breach < 0 || Now() < breach + 2f) continue;
+                    // The faster march can break the gate before 50 enemies have arrived.
+                    // Measure both variants at the same minimum density before removing 48 targets.
+                    if (!burst || stress >= 0 || breach < 0 || Now() < breach + 2f || alive < 50) continue;
                     stress = Now();
                     // Snapshot before damage. A death removes the mob from the active set.
                     foreach (var mob in MobHealth.Active)
@@ -253,7 +258,27 @@ namespace TowerDefense.Tests
                 File.WriteAllLines(Path.Combine(output, "frames.csv"), new[] { "seconds,ms" }.Concat(
                     frames.Select(f => System.FormattableString.Invariant($"{f.time:F4},{f.ms:F3}"))));
                 File.AppendAllText(Path.Combine(output, "impact.txt"), "\n" + profile.Report());
-                Assert.That(waves.IsCombatPhase, Is.False);
+                if (waves.IsCombatPhase)
+                {
+                    var alive = MobHealth.Active.Where(m => m.IsAlive && m.gameObject.scene == level)
+                        .Select(m => m.GetComponent<MobCore>())
+                        .Select(m =>
+                        {
+                            var victim = m.CurrentTarget;
+                            if (victim == null) return $"{m.name} at {m.transform.position}, no target";
+                            var point = m.GetTargetPoint(victim);
+                            var aim = Projectile.GetTargetPoint(victim, victim.GetComponentInChildren<Collider>());
+                            var shot = m.GetComponent<RangedAttack>();
+                            var muzzle = shot == null ? null : (Transform)new UnityEditor.SerializedObject(shot)
+                                .FindProperty("firePoint").objectReferenceValue;
+                            var from = muzzle != null ? muzzle.position : m.transform.position;
+                            ProjectileObstacles.Cast(from, .05f, (aim-from).normalized, (aim-from).magnitude, m.transform,
+                                victim.transform, null, out _, out var blocker, false);
+                            return $"{m.name} at {m.transform.position}, target {victim.name} at {victim.transform.position}, " +
+                                $"hp {victim.CurrentHealth}, range {Vector3.Distance(point,m.transform.position)}, blocker {blocker?.name}";
+                        });
+                    Assert.Fail($"Combat at {Now():F1}s, last damage {lastDamage:F1}s. {string.Join(", ", alive)}");
+                }
                 if (burst)
                 {
                     Assert.That(stress, Is.GreaterThan(breach));

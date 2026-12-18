@@ -190,28 +190,37 @@ public sealed class WallSpan : MonoBehaviour
         BuildRun("Rear perimeter", new Vector3((left + right) * 0.5f, 0f, rear), 0f, right - left, cellSize, Quaternion.identity);
     }
 
+    // Both the city enclosure and independent campaign walls use this prefab's
+    // section dimensions. A prefab has no configured gate or captured originals.
+    internal void BuildSectionModels(Transform run, float length, float cellSize, Quaternion facade)
+    {
+        float worldLength = run.TransformVector(Vector3.right * length).magnitude;
+        int count = Mathf.Max(1, Mathf.RoundToInt(worldLength / cellSize));
+        float width = length / count;
+        Vector3 origin = capturedOriginals ? originalModelPosition : model.localPosition;
+        Quaternion rotation = capturedOriginals ? originalModelRotation : model.localRotation;
+        Vector3 scale = capturedOriginals ? originalModelScale : model.localScale;
+        scale.x *= width / oneCellVisualWidth;
+        scale.y *= heightMultiplier;
+        for (int i = 0; i < count; i++)
+        {
+            var segment = Instantiate(model, run);
+            segment.name = $"Wall section {i + 1}";
+            segment.gameObject.hideFlags = run.gameObject.hideFlags;
+            Vector3 position = origin + Vector3.right * ((i + 0.5f) * width - length * 0.5f);
+            segment.SetLocalPositionAndRotation(position, rotation * facade);
+            segment.localScale = scale;
+            if (segment.TryGetComponent(out MeshRenderer renderer))
+                renderer.enabled = true;
+        }
+    }
+
     private void BuildRun(string name, Vector3 center, float yaw, float length, float cellSize, Quaternion facade)
     {
         var run = new GameObject(name) { hideFlags = gameObject.hideFlags, layer = gameObject.layer };
         run.transform.SetParent(perimeterRoot.transform, false);
         run.transform.SetLocalPositionAndRotation(center, Quaternion.Euler(0f, yaw, 0f));
-        float worldLength = transform.TransformVector(run.transform.localRotation * Vector3.right * length).magnitude;
-        int count = Mathf.Max(1, Mathf.RoundToInt(worldLength / cellSize));
-        float width = length / count;
-        Vector3 scale = originalModelScale;
-        scale.x *= width / oneCellVisualWidth;
-        scale.y *= heightMultiplier;
-        for (int i = 0; i < count; i++)
-        {
-            var segment = Instantiate(model, run.transform);
-            segment.name = $"Wall section {i + 1}";
-            segment.gameObject.hideFlags = gameObject.hideFlags;
-            Vector3 position = originalModelPosition + Vector3.right * ((i + 0.5f) * width - length * 0.5f);
-            segment.SetLocalPositionAndRotation(position, originalModelRotation * facade);
-            segment.localScale = scale;
-            if (segment.TryGetComponent(out MeshRenderer renderer))
-                renderer.enabled = true;
-        }
+        BuildSectionModels(run.transform, length, cellSize, facade);
 
         if (!Application.isPlaying) return;
         // The extra colliders resolve damage to the enclosing wall's shared TowerHealth.

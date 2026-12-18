@@ -25,6 +25,7 @@ public sealed class TowerSelectionModal : MonoBehaviour
         private readonly string actionText;
         public bool Available { get; }
         public bool Selected { get; }
+        internal WallGate.GateMode? Mode { get; set; }
         private readonly Action activate;
 
         public BuildOffer(TowerOption option, int currentLevel, int? cost, string actionText,
@@ -140,7 +141,7 @@ public sealed class TowerSelectionModal : MonoBehaviour
             offers.Add(new BuildOffer(null, 0, null, label, true, () =>
             {
                 if (isOpen && revision == cardRevision && owner.TrySetGateMode(gate, player, mode)) Close();
-            }, gate.Mode == mode));
+            }, gate.Mode == mode) { Mode = mode });
         }
     }
 

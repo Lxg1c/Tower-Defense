@@ -26,6 +26,25 @@ public class ChargeOrbProjectile : MonoBehaviour
     private static readonly Collider[] buffer = new Collider[32];
     private static readonly RaycastHit[] hitBuffer = new RaycastHit[32];
     private bool hasExploded;
+    private MobHealth airborneTarget;
+    private Collider airborneCollider;
+
+    internal void TrackFlyer(Damageable target)
+    {
+        if (target is not MobHealth mob || !mob.IsTargetable || !mob.TryGetComponent<FlyingNav>(out _)) return;
+        airborneTarget = mob;
+        airborneCollider = mob.GetComponentInChildren<Collider>();
+        mob.onDied.AddListener(ReleaseTarget);
+    }
+
+    private void OnDisable() => ReleaseTarget();
+
+    private void ReleaseTarget()
+    {
+        if (airborneTarget != null) airborneTarget.onDied.RemoveListener(ReleaseTarget);
+        airborneTarget = null;
+        airborneCollider = null;
+    }
 
     public void Init(Vector3 direction,
                      float speed,
@@ -52,12 +71,26 @@ public class ChargeOrbProjectile : MonoBehaviour
 
     private void Update()
     {
-        if (hasExploded) return;
+        if (hasExploded || Time.deltaTime <= 0f) return;
         age += Time.deltaTime;
         if (age >= lifetime)
         {
             Destroy(gameObject);
             return;
+        }
+
+        // Only the flyer locked at launch can steer the shot. Keep the original swept
+        // collision, so the first enemy or obstruction in its path still wins.
+        if (airborneTarget != null)
+        {
+            Vector3 offset = Projectile.GetTargetPoint(airborneTarget, airborneCollider) - transform.position;
+            if (!airborneTarget.isActiveAndEnabled || !airborneTarget.IsTargetable || Vector3.Dot(direction, offset) <= 0)
+                ReleaseTarget();
+            else
+            {
+                direction = offset.normalized;
+                transform.rotation = Quaternion.LookRotation(direction);
+            }
         }
 
         float moveDistance = speed * Time.deltaTime;

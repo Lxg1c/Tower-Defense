@@ -1231,6 +1231,38 @@ MonoBehaviour:
     m_Key: wave-payout-mine-loss
     m_Metadata:
       m_Items: []
+  - m_Id: 12957680531398656
+    m_Key: outcome-play-harder
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924608
+    m_Key: outcome-wave-loss
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924609
+    m_Key: outcome-retry-mine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924610
+    m_Key: outcome-retry-core
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924611
+    m_Key: outcome-start-mine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924612
+    m_Key: outcome-start-cannon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924613
+    m_Key: outcome-opening-mine
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924614
+    m_Key: outcome-opening-cannon
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

@@ -41,9 +41,11 @@ namespace TowerDefense.Tests
             Progress.SetValue(null, new SkillTreeState());
             Time.timeScale = 1;
             var scenario = TestContext.CurrentContext.Test.Name;
-            var map = AssetDatabase.LoadAssetAtPath<LevelDefinition>("Assets/Tower-Defense/Levels/Level1.asset");
+            int location = scenario.StartsWith("CampaignFactory", System.StringComparison.Ordinal) ? 2 :
+                scenario.StartsWith("CampaignControl", System.StringComparison.Ordinal) ? 3 : 1;
+            var map = AssetDatabase.LoadAssetAtPath<LevelDefinition>($"Assets/Tower-Defense/Levels/Level{location}.asset");
             bool recovery = scenario is nameof(BuildingRecoveryWithMeleeSquad) or nameof(BuildingRecoveryWithRangedSquad)
-                or nameof(BuildingRecoveryScreenshots);
+                or nameof(BuildingRecoveryScreenshots) or nameof(RetentionFixAllyBlast) or nameof(AllyEffectsPictures);
             if (recovery)
             {
                 // Use the full catalog on the existing single-entrance layout without editing campaign data.
@@ -51,9 +53,17 @@ namespace TowerDefense.Tests
                 buildingMap.progressionId = "building-recovery";
                 map = buildingMap;
             }
+            if (scenario is nameof(RetentionWinMine) or nameof(RetentionWinCannon))
+            {
+                buildingMap = Object.Instantiate(map);
+                map = buildingMap;
+                map.waves = new[] { map.waves[0] };
+            }
             bool defenseStudy = scenario.StartsWith("StageTwo", System.StringComparison.Ordinal);
             int difficulty = scenario switch
             {
+                _ when location > 1 && scenario.Contains("Hard") => 2,
+                _ when location > 1 && scenario.Contains("Nightmare") => 3,
                 _ when defenseStudy && scenario.Contains("Hard") => 2,
                 _ when defenseStudy && scenario.Contains("Nightmare") => 3,
                 nameof(HardCannon) or nameof(HardMine) => 2,
@@ -76,7 +86,8 @@ namespace TowerDefense.Tests
             {
                 nameof(ForecastShowsOnlyPresentEnemiesAndClosesOnCombat) or nameof(ForecastCourtyardScreenshots) or
                     nameof(ActiveGateControl) or nameof(ActiveGateForward) or nameof(ActiveGateReach) or
-                    nameof(CitySupportSide) or nameof(CitySupportFront) or
+                    nameof(CitySupportSide) or nameof(CitySupportFront) or nameof(ReplayStudyPreview) or
+                    nameof(ShooterAdvancesPastCoverAfterGateBreach) or nameof(RetentionFixWallPower) or nameof(WallPowerPictures) or
                     nameof(GateCombatHudStudy) or nameof(GateImpactMovie) or nameof(GateImpactOppositeMovie) or
                     nameof(GateImpactProfile) or nameof(GateImpactBurst) or nameof(GateImpactNoBlast) or nameof(FlyerAtWall) or
                     nameof(GateExhaustOn) or nameof(GateExhaustOff) or
@@ -90,7 +101,14 @@ namespace TowerDefense.Tests
             int budget = map.GetStartingCoins(difficulty) + map.GetWaves(difficulty).Take(start).Sum(w => w.coinReward)
                 - (start > 0 ? 10 : 0);
             int initialBase = recovery ? 3 : start > 0 ? 2 : 0;
-            RunSelection.SelectTest(map, "Level", difficulty, new TestRunSettings(budget, initialBase, start));
+            if (location > 1 && scenario.Contains("FullYard"))
+            {
+                budget = 200;
+                initialBase = 3;
+            }
+            var run = new TestRunSettings(budget, initialBase, start);
+            if (location > 1) CampaignPlaytest.Select(location, difficulty, run);
+            else RunSelection.SelectTest(map, "Level", difficulty, run);
             yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
             level = SceneManager.GetSceneByName("Level");
             SceneManager.SetActiveScene(level);
@@ -100,7 +118,7 @@ namespace TowerDefense.Tests
             if (initialBase > 0) SceneManager.MoveGameObjectToScene(Base.Instance.transform.root.gameObject, level);
             hero = PlayerWallet.Instance.GetComponent<Rigidbody>();
             zones = level.GetRootGameObjects().SelectMany(root =>
-                root.GetComponentsInChildren<TowerPlacementZone>()).ToArray();
+                root.GetComponentsInChildren<TowerPlacementZone>()).Where(z => z.isActiveAndEnabled).ToArray();
             Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(budget));
             Assert.That(waves.NextWaveIndex, Is.EqualTo(start));
         }

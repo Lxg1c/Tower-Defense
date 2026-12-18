@@ -50,6 +50,12 @@ namespace TowerDefense.Tests
 
         private enum Plan { Standard, Cannon, Squad, Mortar, EarlySquad, TwoSquads, MixedSquads, Upgrades }
 
+        [UnityTest, Explicit("Verify the Hard squad plan without permanent upgrades"), Timeout(420000)]
+        public IEnumerator StageTwoRosterHardBaseSkills() => DefenseStudy(false, true, Plan.Squad);
+
+        [UnityTest, Explicit("Verify the Nightmare squad plan without permanent upgrades"), Timeout(420000)]
+        public IEnumerator StageTwoBudgetNightmareBaseSkills() => DefenseStudy(false, true, Plan.TwoSquads);
+
         [UnityTest, Explicit("Test two melee squads on the campaign construction budget"), Timeout(420000)]
         public IEnumerator StageTwoBudgetNightmareMeleeTrained() => DefenseStudy(false, true, Plan.TwoSquads);
 

@@ -434,6 +434,7 @@
 .outcome-title { color: #eaf7fd; font-size: 40px; -unity-font-style: bold; margin: 0; padding: 0; white-space: normal; }
 .outcome-defeat .outcome-title { font-size: 36px; }
 .outcome-copy { color: #afcbd8; font-size: 18px; margin: 5px 0 0; padding: 0; white-space: normal; }
+.replay-hint { color: #80e8e0; margin: 0 0 14px; }
 .outcome-reward { flex-direction: row; align-items: center; background-color: #162e3e; border-radius: 10px; height: 54px; padding: 0 18px; margin-bottom: 18px; }
 .outcome-credit { width: 18px; height: 18px; border-radius: 3px; background-color: #ffda73; justify-content: center; align-items: center; margin-right: 12px; }
 .outcome-credit-center { width: 7px; height: 7px; border-radius: 1px; background-color: #162e3e; }

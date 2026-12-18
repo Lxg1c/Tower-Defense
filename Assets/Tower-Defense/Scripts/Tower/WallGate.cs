@@ -88,6 +88,7 @@ public sealed class WallGate : MonoBehaviour
     internal bool IsOpenPassageBarrier(Collider collider) => passageOpen && collider == body;
     internal bool CanBeAttacked => standing && body != null && !passageOpen && Mode != GateMode.LockedOpen;
     internal float OpeningWidthRatio => openingWidthRatio;
+    internal Vector3 PowerConnection => rightWallSection.bounds.center;
     internal bool HasWallSections => mount != null && mount.parent == transform &&
         visual != null && visual.parent == mount && leftDoor != null && rightDoor != null &&
         leftDoor != rightDoor && leftDoor.IsChildOf(visual) && rightDoor.IsChildOf(visual) &&

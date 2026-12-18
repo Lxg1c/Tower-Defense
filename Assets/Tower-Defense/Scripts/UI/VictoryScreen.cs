@@ -18,11 +18,23 @@ public class VictoryScreen : MenuScreenBase
         levelSetup != null && levelSetup.CurrentLevel != null &&
         levelSetup.CurrentLevel.nextLevel != null;
 
+    internal bool CanRaiseDifficulty => levelSetup != null && levelSetup.HasAwardedVictory &&
+        levelSetup.CurrentLevel.nextLevel == null && !RunSelection.TestSettings.HasValue &&
+        PlayerProgression.State.IsDifficultyUnlocked(levelSetup.CurrentLevel.progressionId,
+            levelSetup.CurrentDifficulty + 1);
+
+    internal bool TrySelectContinuation(string scene)
+    {
+        if (CanPlayNextLevel) return RunSelection.TrySelectNext(levelSetup.CurrentLevel, scene);
+        if (!CanRaiseDifficulty) return false;
+        RunSelection.Select(levelSetup.CurrentLevel, scene, levelSetup.CurrentDifficulty + 1);
+        return true;
+    }
+
     public void PlayNextLevel()
     {
-        if (!CanPlayNextLevel) return;
         string scene = gameObject.scene.name;
-        if (!RunSelection.TrySelectNext(levelSetup.CurrentLevel, scene)) return;
+        if (!TrySelectContinuation(scene)) return;
         Time.timeScale = 1f;
         UnityEngine.SceneManagement.SceneManager.LoadScene(scene);
     }

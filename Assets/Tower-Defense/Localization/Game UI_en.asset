@@ -1260,6 +1260,39 @@ MonoBehaviour:
       Mines +{1} of {2}'
     m_Metadata:
       m_Items: []
+  - m_Id: 12957680531398656
+    m_Localized: PLAY ON {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924608
+    m_Localized: Core lost on wave {0}. Cleared {1} of {2}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924609
+    m_Localized: "Wave {0} \xB7 Mine income lost \u2014 {1}. Try returning to base
+      earlier."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924610
+    m_Localized: "Wave {0} \xB7 The core took damage. Keep R-07 closer to base."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924611
+    m_Localized: Try a mine first and intercept the first wave with R-07.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924612
+    m_Localized: Try opening with a cannon and winning without a mine.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924613
+    m_Localized: "Cleared {0} of {0} waves  \xB7  Mine opening"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 12957680585924614
+    m_Localized: "Cleared {0} of {0} waves  \xB7  Cannon opening"
+    m_Metadata:
+      m_Items: []
   references:
     version: 2
     RefIds: []
