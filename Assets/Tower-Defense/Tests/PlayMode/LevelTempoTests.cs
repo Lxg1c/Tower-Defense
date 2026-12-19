@@ -633,6 +633,74 @@ namespace TowerDefense.Tests
             yield return new WaitForSeconds(1f);
         }
 
+        private static AudioSource UltimateSound(PlayerUltimate weapon, string property)
+        {
+            var data = new SerializedObject(weapon);
+            var source = (AudioSource)data.FindProperty(property).objectReferenceValue;
+            Assert.That(source, Is.Not.Null, property);
+            Assert.That(source.clip, Is.Not.Null, property);
+            return source;
+        }
+
+        [UnityTest, Explicit("Play the actual charge, launch and impact with audio enabled")]
+        public IEnumerator HeroSoundAuditLaunch()
+        {
+            var weapon = hero.GetComponentInChildren<PlayerUltimate>();
+            var data = new SerializedObject(weapon);
+            var charge = UltimateSound(weapon, "chargeAudioSource");
+            var launch = UltimateSound(weapon, "fireAudioSource");
+            Assert.That(launch, Is.Not.SameAs(charge));
+            var effect = (GameObject)data.FindProperty("explosionPrefab").objectReferenceValue;
+            var blast = effect.GetComponentsInChildren<AudioSource>(true)
+                .First(s => s.clip != null && s.playOnAwake);
+            float duration = data.FindProperty("maxChargeTime").floatValue *
+                data.FindProperty("autoChargeLevel").floatValue;
+            float start = Time.time;
+            weapon.BeginCharge();
+            Assert.That(weapon.IsCharging, Is.True);
+            Assert.That(charge.clip.length / charge.pitch, Is.EqualTo(duration).Within(.02f));
+            yield return new WaitForSeconds(.15f);
+            Assert.That(charge.isPlaying, Is.True, charge.clip.name);
+            Assert.That(launch.isPlaying, Is.False);
+            while (weapon.IsCharging && Time.time - start < duration + 1f) yield return null;
+            float fired = Time.time - start;
+            Assert.That(fired, Is.EqualTo(duration).Within(.17f));
+            Assert.That(charge.isPlaying, Is.False);
+            Assert.That(launch.isPlaying, Is.True, launch.clip.name);
+            Assert.That(weapon.IsOnCooldown, Is.True);
+            float end = Time.time + data.FindProperty("projectileLifetime").floatValue + .5f;
+            while (Time.time < end)
+            {
+                var sound = Object.FindObjectsByType<AudioSource>(FindObjectsSortMode.None)
+                    .FirstOrDefault(s => s.clip == blast.clip && s.gameObject.scene == level && s.isPlaying);
+                if (sound != null)
+                {
+                    Debug.Log($"K7Sound target {duration:F3}, launch {fired:F3}, explosion {Time.time - start:F3}");
+                    yield break;
+                }
+                yield return null;
+            }
+            Assert.Fail($"Missing impact sound {blast.clip.name}");
+        }
+
+        [UnityTest, Explicit("Check that death cancels a real charge with audio enabled")]
+        public IEnumerator HeroSoundAuditCancel()
+        {
+            var weapon = hero.GetComponentInChildren<PlayerUltimate>();
+            var health = hero.GetComponent<PlayerHealth>();
+            var charge = UltimateSound(weapon, "chargeAudioSource");
+            var launch = UltimateSound(weapon, "fireAudioSource");
+            weapon.BeginCharge();
+            yield return new WaitForSeconds(.3f);
+            Assert.That(charge.isPlaying, Is.True);
+            health.TakeDamage(health.MaxHealth);
+            yield return null;
+            Assert.That(health.IsGhost, Is.True);
+            Assert.That(weapon.IsCharging, Is.False);
+            Assert.That(weapon.IsOnCooldown, Is.False);
+            Assert.That(charge.isPlaying || launch.isPlaying, Is.False);
+        }
+
         [UnityTest]
         public IEnumerator CityLightsTrackTheCoreAndPowerDownOnDefeat()
         {
