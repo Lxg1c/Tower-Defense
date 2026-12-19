@@ -32,5 +32,12 @@ public sealed class LevelGridPlacedZone : MonoBehaviour
         previewPrefab = buildingPreview;
     }
 
+    internal void ConfigureGate(int cells, float passageWidth)
+    {
+        wallGateCells = cells;
+        wallPassageWidth = passageWidth;
+        wallPerimeterFloor = null;
+    }
+
     public bool ContainsCell(RectInt cell) => buildingCells.Overlaps(cell) || zoneCell.Overlaps(cell);
 }

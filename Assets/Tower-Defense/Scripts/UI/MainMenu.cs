@@ -44,7 +44,8 @@ public class MainMenu : MonoBehaviour
     {
         if (!enabled || difficulty < 1 || difficulty > 3) return;
         var level = levels[selectedIndex];
-        if (level == null || !PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, difficulty)) return;
+        if (level == null || !level.IsUnlocked(PlayerProgression.State) ||
+            !PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, difficulty)) return;
         selectedDifficulty = difficulty;
         RefreshSelection();
     }
@@ -54,7 +55,8 @@ public class MainMenu : MonoBehaviour
         int index = selectedIndex;
         canStartSelected = false;
         var level = levels[index];
-        if (level == null) return;
+        if (level == null || !level.IsUnlocked(PlayerProgression.State) ||
+            !PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, selectedDifficulty)) return;
         try
         {
             level.Validate(difficulty: selectedDifficulty);
@@ -66,7 +68,9 @@ public class MainMenu : MonoBehaviour
 
     internal void StartGame(PanelSettings panel, VisualTreeAsset loadingScreen, VisualElement menuRoot, string title)
     {
-        if (!enabled || !canStartSelected || LevelLoadingScreen.IsLoading) return;
+        if (!enabled || LevelLoadingScreen.IsLoading) return;
+        RefreshSelection();
+        if (!canStartSelected) return;
         var level = levels[selectedIndex];
         const string scene = LevelSceneName;
         if (!Application.CanStreamedLevelBeLoaded(scene))

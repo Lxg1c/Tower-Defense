@@ -6,7 +6,6 @@ using UnityEngine;
 // A one-shot Editor launch. Restart keeps the selected test run, main menu clears it.
 internal static class CampaignPlaytest
 {
-    internal static LevelDefinition Selected { get; private set; }
     private const string Menu = "Tools/Tower Defense/Campaign playtest/";
     private const string Pending = "TowerDefense.CampaignPlaytest.Level";
     private const string Previous = "TowerDefense.CampaignPlaytest.PreviousStartScene";
@@ -51,7 +50,6 @@ internal static class CampaignPlaytest
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void SelectMap()
     {
-        Selected = null;
         int selected = SessionState.GetInt(Pending, 0);
         if (selected == 0) return;
         Select(selected / 10, selected % 10);
@@ -63,7 +61,6 @@ internal static class CampaignPlaytest
             $"Assets/Tower-Defense/Levels/Level{location}.asset");
         RunSelection.SelectTest(level, "Level", difficulty,
             settings ?? new TestRunSettings(level.GetStartingCoins(difficulty), 0, 0));
-        Selected = level;
     }
 }
 #endif

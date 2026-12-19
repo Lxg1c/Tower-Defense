@@ -22,6 +22,8 @@ svg text{font-weight:600;fill:#d7e5ef;text-anchor:middle;dominant-baseline:centr
 figcaption{display:flex;gap:7px 15px;justify-content:center;flex-wrap:wrap;font-size:13px;color:#b8cbd6;margin-top:8px}
 b{color:#8ee9dc}figcaption b{font-size:17px}
 aside{display:grid;align-content:start;gap:14px;min-width:0}
+#plans p{margin-top:10px}
+#plans [role=group]{display:flex;flex-wrap:wrap;gap:7px}
 #waves{display:flex;gap:6px;margin:13px 0 15px}
 #waves button{flex:1;min-width:0;padding:6px 0;font-weight:600}
 #groups{display:grid;gap:8px;margin-top:14px}
@@ -47,13 +49,21 @@ footer{padding-top:15px;font-size:13px}
 <header>
 <div><div class="kicker">РУБЕЖ К-7 &nbsp; / &nbsp; ЭСКИЗ КАМПАНИИ</div><h1 id="title"></h1></div>
 <nav aria-label="Локация и сложность">
-<button id="factory">02 · Цеха</button><button id="server">03 · Серверная</button>
+<button id="factory">02 · Промзона</button><button id="server">03 · Центр управления</button>
 <select aria-label="Сложность" id="difficulty"><option>Normal</option><option>Hard</option><option>Nightmare</option></select>
 </nav></header>
 <main>
 <figure><svg id="map" viewBox="0 0 100 82" role="img" aria-label="План наземных маршрутов, точек перехвата и гнёзд"></svg>
 <figcaption><span><b>М</b> Мортира</span><span><b>▰</b> Ворота</span><span><b>Т</b> Башня</span><span><b>Ш</b> Шахта</span><span><b>К</b> Казарма</span><span><b>К-7</b> Узел</span></figcaption></figure>
 <aside>
+<section id="plans" hidden>
+<div class="line"><h3>Первые две шахты</h3>
+<div role="group" aria-label="Расположение шахт">
+<button id="original">А · Было</button><button id="flanks">Б · В игре</button>
+</div></div>
+<p id="planInfo" aria-live="polite"></p>
+<p class="muted">Золотым отмечены шахты, доступные при узле I. Меняется только схема. Сравните, какой отряд успеет к шахте после прорыва.</p>
+</section>
 <section>
 <div class="line"><h2 id="waveTitle"></h2><span id="reward"></span></div>
 <div id="waves" role="group" aria-label="Номер волны"></div>
@@ -72,9 +82,10 @@ footer{padding-top:15px;font-size:13px}
 </aside>
 </main>
 <section id="overview"><div class="line"><h2>Все волны</h2><p id="total"></p></div><table id="matrix"></table></section>
-<footer>Черновая планировка. Состав и очередь взяты из Unity. Длительность перебежки рассчитана по прямой при полной скорости. Маршруты показаны для наземных врагов. Летуны могут выбрать шахту. Проверка проходимости в игре ещё предстоит.</footer>
+<footer>Состав и очередь взяты из Unity. Длительность перебежки рассчитана по прямой при полной скорости. Маршруты показаны для наземных врагов. Летуны могут выбрать шахту.</footer>
 <script>
 const data=__CAMPAIGN_DATA__
+const originalMines=__ORIGINAL_MINES__
 const el=id=>document.getElementById(id)
 const palette=['#ffb35a','#6ce5d8','#c7a2ff']
 const types={Spider:'Паук',Bat:'Летун',Shooter:'Стрелок',Destroyer:'Крушитель'}
@@ -86,7 +97,19 @@ function units(group){
   for(const s of group)counts.set(s.enemy,(counts.get(s.enemy)||0)+1)
   return Array.from(counts,([k,v])=>types[k]+' × '+v).join(' · ')
 }
-let locationIndex=0, waveIndex=0
+let locationIndex=0, waveIndex=0, flanks=true
+function showPlan(m){
+  el('plans').hidden=m.location!==3
+  if(m.location!==3)return m
+  el('original').setAttribute('aria-pressed',!flanks)
+  el('flanks').setAttribute('aria-pressed',flanks)
+  const mines=flanks?m.mines:originalMines.concat(m.mines.slice(2))
+  const distance=p=>num(Math.hypot(p.x-mines[0].x,p.y-mines[0].y))
+  const shift=Math.abs(m.mines[0].x-originalMines[0].x)
+  el('planInfo').textContent=(flanks?'Каждая шахта на '+num(shift)+' м ближе к своему флангу. ':'Обе шахты за узлом. ')+
+    'До узла по прямой '+distance(m.core)+' м, до боковых ворот '+distance(m.gates[0])+' м.'
+  return {...m,mines}
+}
 function drawMap(m,w) {
   const pos=p=>p.x+','+(82-p.y)
   function symbol(p,shape,label,ink='#9fe8e3'){
@@ -114,7 +137,17 @@ function drawMap(m,w) {
   })
   for(const p of m.gates)svg+=symbol(p,'<rect transform="rotate('+(p.y===yard.y?0:90)+')" x="-4" y="-.9" width="8" height="1.8" rx=".5" fill="#83d8d5"/>','','#cefffa')
   for(const [key,label] of [['towers','Т'],['mines','Ш'],['barracks','К'],['mortars','М']])
-    for(const p of m[key])svg+=symbol(p,key==='barracks'?'<rect x="-4" y="-4" width="8" height="8" rx=".7"/>':'<rect x="-2" y="-2" width="4" height="4" rx=".3"/>',label)
+    m[key].forEach((p,i)=>{
+      const mine=m.location===3 && key==='mines' && i<2
+      if(mine && flanks){
+        const old=originalMines[i]
+        svg+=route([old,p])+' fill="none" stroke="#ffd574" stroke-width=".34" stroke-dasharray=".8 .65"/>'+
+          '<rect x="'+(old.x-2)+'" y="'+(80-old.y)+'" width="4" height="4" rx=".3" stroke="#ffd574" stroke-width=".22" fill="none" opacity=".6"/>'
+      }
+      const shape=key==='barracks'?'<rect x="-4" y="-4" width="8" height="8" rx=".7"/>':
+        '<rect x="-2" y="-2" width="4" height="4" rx=".3"'+(mine?' fill="#684919"':'')+'/>'
+      svg+=symbol(p,shape,label,mine?'#ffd574':undefined)
+    })
   svg+=symbol(m.core,'<rect x="-4" y="-4" width="8" height="8" rx="1.4" fill="#26465c"/>','К-7','#ffffff')
   svg+='<path d="M1 2V3H11V2" fill="none" stroke="#a5c1cf" stroke-width=".4"/><text x="15" y="3">10 м</text>'
   el('map').innerHTML=svg
@@ -140,7 +173,7 @@ function show() {
     active===2?'Проверьте перебежку между двумя активными направлениями.':
     'Какие ворота поручить отрядам и где нужен Р-07?')
   if(flights)el('objective').textContent+=' Летуны угрожают шахтам.'
-  drawMap(m,w)
+  drawMap(showPlan(m),w)
   const dist=m.lanes.at(-1).intercept.x-m.lanes[0].intercept.x
   el('travel').textContent='По прямой от ворот до ворот · '+dist+' м · '+num(dist/data.speed)+' с в бою · '+num(dist/(data.speed*data.buildMultiplier))+' с до боя'
   el('detail').textContent=locationIndex===0?'Прямой проход за цехом связывает двое ворот. Проверьте, успеваете ли вы сменить фланг до прорыва.':'Между боковыми воротами придётся объехать узел. От южных ворот до боковых по прямой около 38,4 м.'
@@ -165,10 +198,12 @@ function show() {
 el('factory').onclick=()=>{locationIndex=0;waveIndex=data.maps[0].variants[0].waves.length-1;show()}
 el('server').onclick=()=>{locationIndex=1;waveIndex=data.maps[1].variants[0].waves.length-1;show()}
 el('difficulty').onchange=show
+el('original').onclick=()=>{flanks=false;show()}
+el('flanks').onclick=()=>{flanks=true;show()}
 el('sequence').onclick=event=>{
   if(event.target.dataset.index===undefined)return
   el('ordinal').value=Number(event.target.dataset.index)+1
   el('ordinal').oninput()
 }
-el('factory').click()
+el(location.hash==='#control'?'server':'factory').click()
 </script></body></html>

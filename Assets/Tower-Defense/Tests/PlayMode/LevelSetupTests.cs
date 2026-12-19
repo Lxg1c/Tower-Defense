@@ -334,6 +334,26 @@ namespace TowerDefense.Tests
         }
 
         [UnityTest]
+        public IEnumerator LockedMapCannotBeStartedBySkippingTheMenu()
+        {
+            var previous = ScriptableObject.CreateInstance<LevelDefinition>();
+            try
+            {
+                previous.progressionId = "uncleared-prerequisite";
+                level.unlockAfter = previous;
+                CreateSceneObjects();
+                root.GetComponentInChildren<PlayerWallet>(true).ConfigureStartingCoins(0);
+                RunSelection.Select(level, root.scene.name);
+                LogAssert.Expect(LogType.Error, "[LevelSetup] Location Test Level is locked.");
+                root.SetActive(true);
+                yield return null;
+                Assert.That(root.GetComponentInChildren<WaveSpawner>().enabled, Is.False);
+                Assert.That(root.GetComponent<LevelSetup>().CurrentLevel, Is.Null);
+            }
+            finally { Object.Destroy(previous); }
+        }
+
+        [UnityTest]
         public IEnumerator InvalidSpawnPointStopsSessionInsteadOfChoosingAnotherPoint()
         {
             level.waves[0].spawnGroups[0].spawnPointIndex = 1;

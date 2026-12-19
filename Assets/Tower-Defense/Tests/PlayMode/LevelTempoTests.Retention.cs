@@ -170,9 +170,9 @@ namespace TowerDefense.Tests
                 yield return new WaitForSecondsRealtime(.55f);
                 var panel = Object.FindFirstObjectByType<GameplayToolkitView>().GetComponent<UIDocument>()
                     .rootVisualElement.Q("victoryPanel");
-                Assert.That(panel.Q<Button>("nextLevelButton").text, Is.EqualTo(
-                    GameLocalization.Format(LocalizationKeys.OutcomePlayHarder,
-                        GameLocalization.Text(LocalizationKeys.Hard).ToUpperInvariant())));
+                Assert.That(panel.Q<Button>("nextLevelButton").text,
+                    Is.EqualTo(GameLocalization.Text(LocalizationKeys.NextLevel)));
+                Assert.That(Object.FindFirstObjectByType<VictoryScreen>().CanPlayNextLevel, Is.True);
                 Assert.That(panel.Q("nextLevelButton").ClassListContains("is-hidden"), Is.False);
                 Assert.That(panel.Q("replayButton").ClassListContains("is-hidden"), Is.False);
                 Assert.That(panel.Q("victoryPrimaryReplay").ClassListContains("is-hidden"), Is.True);

@@ -9,7 +9,7 @@ public class EnemyOption : ScriptableObject
     [Tooltip("Name shown in editor and optional UI.")]
     public string displayName;
 
-    [Tooltip("Icon shown in wave direction preview.")]
+    [Tooltip("Shared icon for wave previews and the unit guide.")]
     public Sprite icon;
 
 }

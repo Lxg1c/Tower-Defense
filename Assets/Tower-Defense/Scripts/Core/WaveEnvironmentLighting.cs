@@ -27,6 +27,7 @@ public class WaveEnvironmentLighting : MonoBehaviour
     private Bloom bloom;
     private MaterialPropertyBlock glowProperties;
     private float nightBlend;
+    private CourtyardLighting courtyard;
 
     private void Awake()
     {
@@ -52,6 +53,8 @@ public class WaveEnvironmentLighting : MonoBehaviour
         }
 
         if (groundGlow != null) glowProperties = new MaterialPropertyBlock();
+        courtyard = FindFirstObjectByType<CourtyardLighting>();
+        if (courtyard != null && courtyard.gameObject.scene != gameObject.scene) courtyard = null;
     }
 
     private void OnEnable()
@@ -170,11 +173,14 @@ public class WaveEnvironmentLighting : MonoBehaviour
         RenderSettings.ambientLight = Color.Lerp(buildAmbientColor, combatAmbientColor, blend);
         RenderSettings.ambientIntensity = Mathf.Max(0f, Mathf.Lerp(buildAmbientIntensity, combatAmbientIntensity, blend));
 
+        bool city = courtyard != null && courtyard.isActiveAndEnabled;
+        if (city) courtyard.SetNightBlend(blend);
         if (directionalLight != null)
         {
             directionalLight.color = Color.Lerp(dayLightColor, new Color(0.67f, 0.79f, 1f), blend);
-            directionalLight.intensity = dayLightIntensity * Mathf.Lerp(1f, 0.66f, blend);
-            directionalLight.shadowStrength = dayShadowStrength * Mathf.Lerp(1f, 0.8f, blend);
+            directionalLight.intensity = dayLightIntensity * Mathf.Lerp(1f, city ? .7656f : .66f, blend);
+            float shadow = dayShadowStrength * Mathf.Lerp(1f, .8f, blend);
+            directionalLight.shadowStrength = city ? Mathf.Min(.98f, shadow * 1.12f) : shadow;
         }
 
         if (bloom != null)

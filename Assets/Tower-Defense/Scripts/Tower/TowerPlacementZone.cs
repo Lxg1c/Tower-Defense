@@ -197,6 +197,15 @@ public class TowerPlacementZone : MonoBehaviour
         SetVisualActive(MarkerAvailable);
     }
 
+    internal void ConfigurePlacement(Vector3 position, Vector3 outward, TowerLoadout catalog, int requiredLevel)
+    {
+        spawnPoint.position = position;
+        if (outward != Vector3.zero) spawnPoint.rotation = Quaternion.LookRotation(outward);
+        if (catalog != null) loadout = catalog;
+        requiredBuiltZone = null;
+        requiredTownHallLevel = requiredLevel;
+    }
+
     public bool IsUnlocked()
     {
         return !(IsFirstLocation && unavailableOnFirstLocation) &&

@@ -1263,6 +1263,10 @@ MonoBehaviour:
     m_Key: outcome-opening-cannon
     m_Metadata:
       m_Items: []
+  - m_Id: 13412205939646464
+    m_Key: level-locked
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

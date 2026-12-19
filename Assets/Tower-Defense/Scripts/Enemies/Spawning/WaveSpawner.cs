@@ -35,11 +35,9 @@ public class WaveSpawner : MonoBehaviour
         public MobCore prefab;
         [Min(1)] public int count = 5;
         [Min(0f)] public float spawnInterval = 0.5f;
-        [Tooltip("Legacy icon fallback. Used when Enemy has no icon.")]
-        public Sprite previewIcon;
 
         public MobCore Prefab => enemy != null && enemy.prefab != null ? enemy.prefab : prefab;
-        public Sprite PreviewIcon => enemy != null && enemy.icon != null ? enemy.icon : previewIcon;
+        public Sprite PreviewIcon => enemy != null ? enemy.icon : null;
     }
 
     [System.Serializable]
@@ -215,6 +213,8 @@ public class WaveSpawner : MonoBehaviour
     }
 
     // ── Public API ─────────────────────────────────────────────────────────────
+
+    internal void SetSpawnPoints(Transform[] points) => spawnPoints = points;
 
     public void ConfigureLevel(LevelDefinition level, int difficulty = 1)
     {

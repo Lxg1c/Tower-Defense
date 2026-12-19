@@ -363,11 +363,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1584390230
-    m_Localized: Multiple approaches. Flying enemies
+    m_Localized: "Industrial zone \xB7 2 entrances"
     m_Metadata:
       m_Items: []
   - m_Id: 1584390231
-    m_Localized: Armored enemies
+    m_Localized: "Control center \xB7 3 entrances"
     m_Metadata:
       m_Items: []
   - m_Id: 1584390232
@@ -1291,6 +1291,10 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 12957680585924614
     m_Localized: "Cleared {0} of {0} waves  \xB7  Cannon opening"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 13412205939646464
+    m_Localized: Beat the previous level on Normal
     m_Metadata:
       m_Items: []
   references:

@@ -1,33 +1,31 @@
-#if UNITY_EDITOR
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
 using static CampaignLayouts;
 
-// Preview-only dressing from existing city meshes, with matching box footprints.
+// Shared city meshes, with matching box footprints for navigation and collisions.
 internal sealed class CampaignTerrain
 {
     private readonly Transform root;
     private readonly WallSpan wall;
-    private readonly MeshFilter[] sources;
     private readonly Mesh tile;
     private readonly Material ground, asphalt, threshold;
     private readonly List<NavMeshBuildSource> shapes = new();
     private readonly Dictionary<Vector2, (GameObject left, GameObject right)> gateSides = new();
 
-    internal CampaignTerrain(Transform parent, Transform city, WallSpan wall)
+    private readonly CampaignAssets assets;
+
+    internal CampaignTerrain(Transform parent, WallSpan wall, CampaignAssets assets)
     {
+        this.assets = assets;
         root = parent;
         this.wall = wall;
-        sources = city.GetComponentsInChildren<MeshFilter>(true);
-        var road = sources.Single(m => m.name == "Cross street");
-        tile = road.sharedMesh;
-        asphalt = road.GetComponent<Renderer>().sharedMaterial;
-        ground = sources.Single(m => m.name == "Base courtyard").GetComponent<Renderer>().sharedMaterial;
-        threshold = sources.Single(m => m.name == "Entrance threshold").GetComponent<Renderer>().sharedMaterial;
+        tile = assets.tile;
+        asphalt = assets.asphalt;
+        ground = assets.ground;
+        threshold = assets.threshold;
     }
 
     private GameObject Panel(string name, Vector3 center, Vector3 size, Material material)
@@ -41,26 +39,21 @@ internal sealed class CampaignTerrain
         return panel;
     }
 
-    private const string Kit = "Assets/Tower-Defense/Art/Environment/HighTech/";
-    private static Material Paint(string name) =>
-        AssetDatabase.LoadAssetAtPath<Material>(Kit + "Generated/" + name + ".mat");
-
     // Roof-mounted props never add collision or navigation geometry on the streets.
     private void Roof(Lot lot, float height)
     {
         if (lot.facade) return;
         bool power = lot.model == "PowerSubstation";
         bool office = lot.model == "K7CornerOffice";
-        string model = office ? "satelliteDish_detailed" : power ? "machine_generatorLarge" : "machine_wireless";
-        var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(Kit + "KenneySpaceKit/" + model + ".fbx");
+        var prefab = office ? assets.dish : power ? assets.generator : assets.wireless;
         int count = lot.rect.width > 20 ? 3 : 1;
         float width = count == 3 ? 5 : 3.8f;
         for (int i = 0; i < count; i++)
         {
             Vector3 p = Position(lot.rect.center) + Vector3.up * height + Vector3.right * (7 * (i - count / 2));
-            Panel("Equipment plinth", p - Vector3.up * .32f, new Vector3(width + .7f, .8f, width + .7f), Paint("Frame"));
+            Panel("Equipment plinth", p - Vector3.up * .32f, new Vector3(width + .7f, .8f, width + .7f), assets.frame);
             Panel("Roof stripe", p + new Vector3(0, .1f, width * .5f), new Vector3(width, .05f, .25f),
-                Paint(power || office ? "Cyan" : "Amber"));
+                power || office ? assets.cyan : assets.amber);
             var unit = UnityEngine.Object.Instantiate(prefab, root);
             var renderers = unit.GetComponentsInChildren<Renderer>();
             var neutral = new MaterialPropertyBlock();
@@ -89,12 +82,8 @@ internal sealed class CampaignTerrain
     {
         var rect = lot.rect;
         string model = lot.model;
-        var source = lot.facade ? AssetDatabase.LoadAssetAtPath<GameObject>(
-            $"Assets/Tower-Defense/Art/Environment/Level1/Desktop/District/BaseFrontage/{model}.prefab")
-            ?.GetComponentInChildren<MeshFilter>(true) : Array.Find(sources, f => f.sharedMesh != null &&
-                f.sharedMesh.name.StartsWith(model, StringComparison.Ordinal));
-        if (source == null || source.sharedMesh == null) throw new ArgumentException($"Missing model {model}.");
-        var mesh = source.sharedMesh;
+        var source = assets.GetBuilding(model);
+        var mesh = source.mesh;
         var center = Position(rect.center);
         var height = Mathf.Min(8, rect.width * mesh.bounds.size.y / mesh.bounds.size.x);
         Roof(lot, height);
@@ -109,7 +98,7 @@ internal sealed class CampaignTerrain
         var visual = new GameObject("Facade");
         visual.transform.SetParent(obj.transform, false);
         visual.AddComponent<MeshFilter>().sharedMesh = mesh;
-        visual.AddComponent<MeshRenderer>().sharedMaterials = source.GetComponent<Renderer>().sharedMaterials;
+        visual.AddComponent<MeshRenderer>().sharedMaterials = source.materials;
         var extents = mesh.bounds.size;
         var scale = new Vector3(size.x / extents.x, size.y / extents.y, size.z / extents.z);
         visual.transform.localScale = scale;
@@ -304,7 +293,7 @@ internal sealed class CampaignTerrain
         var obj = new GameObject(mesh.name);
         obj.transform.SetParent(root, false);
         obj.AddComponent<MeshFilter>().sharedMesh = mesh;
-        obj.AddComponent<MeshRenderer>().sharedMaterials = new[] { Paint("Marking"), Paint("Amber"), Paint("Cyan") };
+        obj.AddComponent<MeshRenderer>().sharedMaterials = new[] { assets.marking, assets.amber, assets.cyan };
         return mesh;
     }
 
@@ -312,8 +301,7 @@ internal sealed class CampaignTerrain
     {
         var data = NavMeshBuilder.BuildNavMeshData(NavMesh.GetSettingsByIndex(0), shapes,
             new Bounds(Vector3.zero, new Vector3(110, 22, 86)), Vector3.zero, Quaternion.identity);
-        if (data == null) throw new ArgumentException("Cannot bake campaign prototype.");
+        if (data == null) throw new ArgumentException("Cannot bake the campaign NavMesh.");
         return data;
     }
 }
-#endif

@@ -33,6 +33,13 @@ public sealed class LevelGrid : MonoBehaviour
     public BuildSlotType SelectedType => selectedType;
     public bool ShowPlacedModels => showPlacedModels;
 
+    internal void Configure(Vector2Int size, float spacing)
+    {
+        columns = size.x;
+        rows = size.y;
+        cellSize = spacing;
+    }
+
     public Vector2Int GetFootprint(BuildSlotType type)
     {
         Vector2Int size = type switch

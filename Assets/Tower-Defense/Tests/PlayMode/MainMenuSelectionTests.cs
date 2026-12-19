@@ -1,4 +1,5 @@
 using System.Collections;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -15,6 +16,103 @@ namespace TowerDefense.Tests
 
         private static void Set(object owner, string name, object value) => owner.GetType()
             .GetField(name, BindingFlags.Instance | BindingFlags.NonPublic).SetValue(owner, value);
+
+        [UnityTest]
+        public IEnumerator GuideRowsAndPortraitsUseWaveIcons() => CheckEnemyGuide(false);
+
+        [UnityTest, Explicit("Capture the four in-game enemy guide cards in the current Game View")]
+        public IEnumerator EnemyGuideScreenshots() => CheckEnemyGuide(true);
+
+        private IEnumerator CheckEnemyGuide(bool capture)
+        {
+            yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+            menuScene = SceneManager.GetSceneByName("MainMenu");
+            yield return null;
+
+            var roots = menuScene.GetRootGameObjects();
+            var menu = roots.SelectMany(root => root.GetComponentsInChildren<MainMenu>()).Single();
+            var ui = roots.SelectMany(root => root.GetComponentsInChildren<UIDocument>()).Single().rootVisualElement;
+            var enemies = menu.GetLevel(0).CreateWaves(1).SelectMany(wave => wave.spawnGroups)
+                .SelectMany(group => group.entries).Select(entry => entry.enemy).Distinct().ToArray();
+            Assert.That(enemies.Length, Is.EqualTo(4));
+            Submit(ui.Q<Button>("guideButton"));
+            yield return new WaitForSecondsRealtime(.4f);
+
+            var list = ui.Q<ScrollView>("guideEntries");
+            foreach (var enemy in enemies)
+            {
+                string key = "guide-enemy-" + enemy.displayName.ToLowerInvariant();
+                var row = list.Q<Button>(key);
+                Assert.That(row, Is.Not.Null, key);
+                list.ScrollTo(row);
+                yield return null;
+                yield return null;
+                float scroll = list.scrollOffset.y;
+                float top = row.worldBound.yMin;
+                Assert.That(enemy.icon, Is.Not.Null, key);
+                Assert.That(row.Q<Image>().sprite, Is.SameAs(enemy.icon), key);
+                Submit(row);
+                yield return null;
+                yield return new WaitForSecondsRealtime(.35f);
+                Assert.That(ui.Q<Image>("guideArt").sprite, Is.SameAs(enemy.icon), key);
+                var selected = list.Q<Button>(key);
+                Assert.That(selected.ClassListContains("is-selected"), Is.True, key);
+                Assert.That(list.Query<Button>(className: "is-selected").ToList().Count, Is.EqualTo(1));
+                Assert.That(list.scrollOffset.y, Is.EqualTo(scroll).Within(1f), key);
+                Assert.That(selected.worldBound.yMin, Is.EqualTo(top).Within(1f), key);
+                Assert.That(selected, Is.SameAs(row), $"Lost input target for {key}");
+                if (!capture) continue;
+
+                Assert.That(selected.worldBound.Overlaps(list.contentViewport.worldBound), Is.True,
+                    $"{key} at {selected.worldBound} outside {list.contentViewport.worldBound}");
+                string folder = $"TestResults/Preview/{Screen.width}x{Screen.height}";
+                Directory.CreateDirectory(folder);
+                ScreenCapture.CaptureScreenshot(Path.Combine(folder, key + ".png"));
+                yield return new WaitForEndOfFrame();
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator ReadingPulseClearsBothBadgesAndKeepsTheSelectedRow()
+        {
+            const string key = "TowerDefense.BuildingGuide.Pulse";
+            int? saved = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetInt(key) : (int?)null;
+            try
+            {
+                PlayerPrefs.SetInt(key, 1);
+                yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+                menuScene = SceneManager.GetSceneByName("MainMenu");
+                yield return null;
+                var ui = menuScene.GetRootGameObjects().SelectMany(root =>
+                    root.GetComponentsInChildren<UIDocument>()).Single().rootVisualElement;
+                Submit(ui.Q<Button>("guideButton"));
+                yield return new WaitForSecondsRealtime(.4f);
+                var list = ui.Q<ScrollView>("guideEntries");
+                var row = list.Q<Button>("Pulse");
+                var badge = ui.Q("guideNewBadge");
+                Assert.That(badge.ClassListContains("is-hidden"), Is.False);
+                Assert.That(row.Q(className: "guide-badge"), Is.Not.Null);
+                Submit(row);
+                yield return null;
+                Assert.That(list.Q<Button>("Pulse"), Is.SameAs(row));
+                Assert.That(row.Q(className: "guide-badge"), Is.Null);
+                Assert.That(badge.ClassListContains("is-hidden"), Is.True);
+                Assert.That(BuildingGuide.PulseIsNew, Is.False);
+                Assert.That(BuildingGuide.PulseDiscovered, Is.True);
+                Assert.That(ui.Q("guideCostRow").ClassListContains("is-hidden"), Is.False);
+                Submit(list.Q<Button>("guide-enemy-bat"));
+                Assert.That(ui.Q("guideCostRow").ClassListContains("is-hidden"), Is.True);
+                Submit(row);
+                Assert.That(row.ClassListContains("is-selected"), Is.True);
+                Assert.That(ui.Q("guideCostRow").ClassListContains("is-hidden"), Is.False);
+            }
+            finally
+            {
+                if (saved.HasValue) PlayerPrefs.SetInt(key, saved.Value);
+                else PlayerPrefs.DeleteKey(key);
+                PlayerPrefs.Save();
+            }
+        }
 
         [UnityTest]
         public IEnumerator DifficultyButtonsExplainLocksAndSelectEachUnlockedDifficulty()
@@ -69,6 +167,67 @@ namespace TowerDefense.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator CampaignCardsRequireThePreviousNormalAndLoadBothRealLayouts()
+        {
+            var cache = typeof(PlayerProgression).GetField("state", BindingFlags.Static | BindingFlags.NonPublic);
+            var saved = cache.GetValue(null);
+            var profile = new SkillTreeState();
+            cache.SetValue(null, profile);
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+                menuScene = SceneManager.GetSceneByName("MainMenu");
+                yield return null;
+                var roots = menuScene.GetRootGameObjects();
+                var menu = roots.SelectMany(root => root.GetComponentsInChildren<MainMenu>()).Single();
+                var ui = roots.SelectMany(root => root.GetComponentsInChildren<UIDocument>()).Single().rootVisualElement;
+                var start = ui.Q<Button>("startButton");
+                var next = ui.Q<Button>("nextLevelButton");
+                var previous = ui.Q<Button>("previousLevelButton");
+                for (int i = 1; i < 3; i++)
+                {
+                    Submit(next);
+                    yield return new WaitForSecondsRealtime(.5f);
+                    Assert.That(menu.SelectedIndex, Is.EqualTo(i));
+                    Assert.That(start.enabledInHierarchy || menu.CanStartSelected, Is.False);
+                    Assert.That(ui.Q<Label>("levelAvailability").text, Is.EqualTo(GameLocalization.Text(LocalizationKeys.LevelLocked)));
+                    Assert.That(RunSelection.TrySelectNext(menu.GetLevel(i - 1), "Level"), Is.False);
+                    Submit(previous);
+                    yield return new WaitForSecondsRealtime(.5f);
+                    profile.RecordVictory(menu.GetLevel(i - 1).progressionId, 1, 100);
+                    Submit(next);
+                    yield return new WaitForSecondsRealtime(.5f);
+                    Assert.That(start.enabledInHierarchy && menu.CanStartSelected, Is.True);
+                    menu.SelectDifficulty(2);
+                    Assert.That(menu.SelectedDifficulty, Is.EqualTo(1));
+                    Assert.That(RunSelection.TrySelectNext(menu.GetLevel(i - 1), "Level"), Is.True);
+                    Assert.That(RunSelection.Difficulty, Is.EqualTo(1));
+                    Assert.That(RunSelection.TestSettings.HasValue, Is.False);
+                    yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
+                    campaignScene = SceneManager.GetSceneByName("Level");
+                    yield return null;
+                    var objects = campaignScene.GetRootGameObjects();
+                    var setup = objects.SelectMany(r => r.GetComponentsInChildren<LevelSetup>()).Single();
+                    Assert.That(setup.CurrentLevel, Is.EqualTo(menu.GetLevel(i)));
+                    Assert.That(WaveSpawner.Instance.WaveCount, Is.EqualTo(i == 1 ? 7 : 9));
+                    Assert.That(PlayerWallet.Instance.Coins, Is.EqualTo(10));
+                    Assert.That(objects.SelectMany(r => r.GetComponentsInChildren<SpawnApproach>()).Count(), Is.EqualTo(i + 1));
+                    Assert.That(objects.SelectMany(r => r.GetComponentsInChildren<EnemyRoutePreview>())
+                        .Count(route => route.isActiveAndEnabled), Is.EqualTo(i + 1));
+                    yield return SceneManager.UnloadSceneAsync(campaignScene);
+                }
+                Assert.That(RunSelection.TrySelectNext(menu.GetLevel(2), "Level"), Is.False);
+            }
+            finally
+            {
+                cache.SetValue(null, saved);
+                RunSelection.Clear();
+            }
+        }
+
+        private Scene campaignScene;
+
         private static void Submit(Button button)
         {
             Assert.That(button.enabledInHierarchy, Is.True);
@@ -80,6 +239,8 @@ namespace TowerDefense.Tests
         [UnityTearDown]
         public IEnumerator UnloadMenu()
         {
+            if (campaignScene.IsValid() && campaignScene.isLoaded)
+                yield return SceneManager.UnloadSceneAsync(campaignScene);
             if (menuScene.IsValid() && menuScene.isLoaded)
                 yield return SceneManager.UnloadSceneAsync(menuScene);
         }

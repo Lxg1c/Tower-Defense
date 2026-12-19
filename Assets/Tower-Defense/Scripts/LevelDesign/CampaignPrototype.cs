@@ -1,13 +1,11 @@
-#if UNITY_EDITOR
 using System;
 using System.Linq;
-using UnityEditor;
 using UnityEngine;
 using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using static CampaignLayouts;
 
-// An in-memory test layout. The build scenes and authored NavMesh never get edited.
+// Builds the selected location in the shared gameplay scene and owns its temporary resources.
 internal sealed class CampaignPrototype : MonoBehaviour
 {
     internal Map Layout { get; private set; }
@@ -25,13 +23,15 @@ internal sealed class CampaignPrototype : MonoBehaviour
             _ => null
         };
         if (layout == null) return;
+        var assets = level.campaignAssets;
+        if (assets == null) throw new ArgumentException($"Missing campaign assets for {level.name}.");
         var scene = spawner.gameObject.scene;
         var roots = scene.GetRootGameObjects();
         var surface = roots.Single(o => o.name == "Surface");
         var grid = roots.Single(o => o.name == "LevelGrid");
         var view = roots.SelectMany(r => r.GetComponentsInChildren<MapCameraBounds>(true)).Single();
         var hero = roots.SelectMany(r => r.GetComponentsInChildren<PlayerMovement>(true)).Single();
-        var root = new GameObject($"Playtest {layout.location}");
+        var root = new GameObject($"Campaign {layout.location}");
         root.SetActive(false);
         SceneManager.MoveGameObjectToScene(root, scene);
         var prototype = root.AddComponent<CampaignPrototype>();
@@ -52,7 +52,7 @@ internal sealed class CampaignPrototype : MonoBehaviour
         var templates = grid.GetComponentsInChildren<TowerPlacementZone>(true);
         var wall = templates.First(z => z.BuildingType == BuildSlotType.Wall)
             .GetComponent<LevelGridPlacedZone>().PreviewPrefab.GetComponent<WallSpan>();
-        var terrain = new CampaignTerrain(root.transform, surface.transform, wall);
+        var terrain = new CampaignTerrain(root.transform, wall, assets);
         var referenceGrid = grid.GetComponent<LevelGrid>();
         if (!Mathf.Approximately(referenceGrid.CellSize, Cell))
             throw new ArgumentException("The city and the campaign must use the same cell size.");
@@ -60,14 +60,17 @@ internal sealed class CampaignPrototype : MonoBehaviour
         prototype.markings = terrain.Markings(layout);
         prototype.navigation = terrain.Bake();
         prototype.instance = NavMesh.AddNavMeshData(prototype.navigation);
-        if (!prototype.instance.valid) throw new ArgumentException("Cannot install the playtest NavMesh.");
-        Assign(view, "ground", floor);
-        prototype.PlaceZones(templates, referenceGrid, terrain);
+        if (!prototype.instance.valid) throw new ArgumentException("Cannot install the campaign NavMesh.");
+        view.SetGround(floor);
+        prototype.PlaceZones(templates, referenceGrid, terrain, assets);
         prototype.PlaceEntrances(spawner, surface.GetComponentInChildren<EnemyRoutePreview>(true), floor);
-        var start = Position(layout.start);
-        hero.transform.position = start + Vector3.up;
-        hero.GetComponent<Rigidbody>().position = hero.transform.position;
         root.SetActive(true);
+        // These two maps are flat. Crowd contact must never push the player through the floor.
+        var body = hero.GetComponent<Rigidbody>();
+        var start = Position(layout.start);
+        start.y = floor.bounds.max.y + hero.GetComponent<SphereCollider>().bounds.extents.y;
+        body.constraints |= RigidbodyConstraints.FreezePositionY;
+        body.position = hero.transform.position = start;
         Physics.SyncTransforms();
     }
 
@@ -79,21 +82,10 @@ internal sealed class CampaignPrototype : MonoBehaviour
         if (markings != null) Destroy(markings);
     }
 
-    private static void Assign(Component owner, string key, UnityEngine.Object value)
+    private void PlaceZones(TowerPlacementZone[] templates, LevelGrid referenceGrid,
+        CampaignTerrain terrain, CampaignAssets assets)
     {
-        using var settings = new SerializedObject(owner);
-        settings.FindProperty(key).objectReferenceValue = value;
-        settings.ApplyModifiedPropertiesWithoutUndo();
-    }
-
-    private void PlaceZones(TowerPlacementZone[] templates, LevelGrid referenceGrid, CampaignTerrain terrain)
-    {
-        TowerLoadout Catalog(string name)
-        {
-            var asset = AssetDatabase.LoadAssetAtPath<TowerLoadout>($"Assets/Tower-Defense/Data/Loadouts/{name}.asset");
-            return asset != null ? asset : throw new ArgumentException($"Missing catalog {name}.");
-        }
-        var barracks = Catalog("TowerLoadout");
+        var barracks = assets.barracks;
         if (Layout.location == 2)
         {
             melee = Instantiate(barracks);
@@ -121,13 +113,7 @@ internal sealed class CampaignPrototype : MonoBehaviour
                 var grid = new GameObject(zone.name + " grid").AddComponent<LevelGrid>();
                 grid.transform.SetParent(transform, false);
                 grid.transform.SetPositionAndRotation(location, gate ? Quaternion.LookRotation(normal) : Quaternion.identity);
-                using (var fields = new SerializedObject(grid))
-                {
-                    fields.FindProperty("columns").intValue = size.x + 2;
-                    fields.FindProperty("rows").intValue = size.y + 2;
-                    fields.FindProperty("cellSize").floatValue = gate ? WallCell : Cell;
-                    fields.ApplyModifiedPropertiesWithoutUndo();
-                }
+                grid.Configure(size + Vector2Int.one * 2, gate ? WallCell : Cell);
                 var cells = new RectInt(Vector2Int.one, size);
                 float Clearance(RectInt cell)
                 {
@@ -146,22 +132,11 @@ internal sealed class CampaignPrototype : MonoBehaviour
                 var pad = grid.GetPlacementCenter(interaction);
                 pads.Add(pad);
                 zone.transform.position = pad + Vector3.up * .09f;
-                using var settings = new SerializedObject(zone);
-                var anchor = (Transform)settings.FindProperty("spawnPoint").objectReferenceValue;
-                anchor.position = location;
-                if (gate) anchor.rotation = Quaternion.LookRotation(normal);
-                if (catalog != null) settings.FindProperty("loadout").objectReferenceValue = catalog;
-                settings.FindProperty("requiredBuiltZone").objectReferenceValue = null;
-                settings.FindProperty("requiredTownHallLevel").intValue = unlock(i);
-                settings.ApplyModifiedPropertiesWithoutUndo();
+                zone.ConfigurePlacement(location, normal, catalog, unlock(i));
                 var placement = zone.GetComponent<LevelGridPlacedZone>();
                 placement.Configure(grid, cells, interaction);
                 if (!gate) continue;
-                using var span = new SerializedObject(placement);
-                span.FindProperty("wallGateCells").intValue = GateCells;
-                span.FindProperty("wallPassageWidth").floatValue = PassageWidth;
-                span.FindProperty("wallPerimeterFloor").objectReferenceValue = null;
-                span.ApplyModifiedPropertiesWithoutUndo();
+                placement.ConfigureGate(GateCells, PassageWidth);
                 terrain.BindGate(p, zone);
             }
         }
@@ -170,8 +145,8 @@ internal sealed class CampaignPrototype : MonoBehaviour
         Place(BuildSlotType.TownHall, new[] { Layout.core }, _ => 0);
         Place(BuildSlotType.Wall, Layout.gates, _ => 2);
         Place(BuildSlotType.Defense, Layout.towers, i => i < fronts ? 1 : i < fronts * 3 ? 2 : 3,
-            Catalog("Level1MidDefense"));
-        Place(BuildSlotType.Defense, Layout.mortars, _ => 3, Catalog("Level1Mortar"));
+            assets.defense);
+        Place(BuildSlotType.Defense, Layout.mortars, _ => 3, assets.mortar);
         Place(BuildSlotType.Mine, Layout.mines, i => 1 + i / 2);
         Place(BuildSlotType.Barracks, Layout.barracks, _ => 2, barracks);
     }
@@ -186,35 +161,26 @@ internal sealed class CampaignPrototype : MonoBehaviour
             return marker;
         }
 
-        using var config = new SerializedObject(spawner);
-        var points = config.FindProperty("spawnPoints");
-        points.arraySize = Layout.lanes.Length;
+        var points = new Transform[Layout.lanes.Length];
         for (int i = 0; i < Layout.lanes.Length; i++)
         {
             var path = Layout.lanes[i].path;
             var gate = path.Single(p => Layout.gates.Contains(p));
             var spawn = Marker($"Entrance {i + 1}", path[0]);
             spawn.rotation = Quaternion.LookRotation(Position(path[1]) - spawn.position);
-            points.GetArrayElementAtIndex(i).objectReferenceValue = spawn;
-            using var route = new SerializedObject(spawn.gameObject.AddComponent<SpawnApproach>());
-            var waypoints = route.FindProperty("waypoints");
+            points[i] = spawn;
             // Stop the projected path just before the gate. The final leg to the
             // core uses normal combat navigation even after the gate carves a hole.
             var approach = path.TakeWhile(p => p != gate).Append(gate + Outside(Layout, gate) * 3f).ToArray();
-            waypoints.arraySize = approach.Length;
+            var waypoints = new Transform[approach.Length];
             for (int j = 0; j < approach.Length; j++)
-                waypoints.GetArrayElementAtIndex(j).objectReferenceValue =
-                    j == 0 ? spawn : Marker($"Lane {i + 1} turn {j}", approach[j]);
-            route.ApplyModifiedPropertiesWithoutUndo();
+                waypoints[j] = j == 0 ? spawn : Marker($"Lane {i + 1} turn {j}", approach[j]);
+            spawn.gameObject.AddComponent<SpawnApproach>().Configure(waypoints);
 
             var projection = Instantiate(template, transform);
             projection.name = $"Route {i + 1}";
-            Assign(projection, "spawnPoint", spawn);
-            Assign(projection, "streetExit", spawn);
-            Assign(projection, "entranceThreshold", Marker($"Threshold {i + 1}", gate));
-            Assign(projection, "streetSurface", floor);
+            projection.Configure(spawn, Marker($"Threshold {i + 1}", gate), floor);
         }
-        config.ApplyModifiedPropertiesWithoutUndo();
+        spawner.SetSpawnPoints(points);
     }
 }
-#endif

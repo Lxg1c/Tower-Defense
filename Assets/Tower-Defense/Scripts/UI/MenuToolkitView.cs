@@ -333,6 +333,7 @@ public sealed class MenuToolkitView : MonoBehaviour
             {
                 CompleteLevelSlide();
                 var level = menu.GetLevel(menu.SelectedIndex);
+                if (level != null && !level.IsUnlocked(Progress)) return;
                 if (level != null && !Progress.IsDifficultyUnlocked(level.progressionId, difficulty))
                 {
                     levelAvailability.text = GameLocalization.Text(LocalizationKeys.DifficultyLocked);
@@ -483,22 +484,25 @@ public sealed class MenuToolkitView : MonoBehaviour
         int index = menu.SelectedIndex;
         var level = menu.GetLevel(index);
         homeMoney.text = Progress.Money.ToString();
-        bool canStart = Application.isPlaying ? menu.CanStartSelected : level != null;
+        bool locked = level != null && !level.IsUnlocked(Progress);
+        bool canStart = Application.isPlaying ? menu.CanStartSelected : level != null && !locked;
         levelTitle.text = LevelTitle(level, index);
         levelDescription.text = LevelDescription(level);
         levelIndex.text = $"{index + 1:00} / {menu.LevelCount:00}";
-        levelAvailability.text = canStart ? GameLocalization.Text(LocalizationKeys.Available) : GameLocalization.Text(LocalizationKeys.Unavailable);
+        levelAvailability.text = GameLocalization.Text(locked ? LocalizationKeys.LevelLocked :
+            canStart ? LocalizationKeys.Available : LocalizationKeys.Unavailable);
         SetLevelArt(levelArt, index);
         RefreshAdjacentLevel(previousLevelButton, index - 1);
         RefreshAdjacentLevel(nextLevelButton, index + 1);
         for (int i = 0; i < difficultyButtons.Length; i++)
         {
-            bool unlocked = level != null &&
+            bool unlocked = !locked && level != null &&
                 Progress.IsDifficultyUnlocked(level.progressionId, i + 1);
-            difficultyButtons[i].SetEnabled(level != null);
+            difficultyButtons[i].SetEnabled(!locked && level != null);
             difficultyButtons[i].EnableInClassList("is-locked", !unlocked);
             difficultyButtons[i].EnableInClassList("is-selected", menu.SelectedDifficulty == i + 1);
-            difficultyButtons[i].tooltip = unlocked ? "" : GameLocalization.Text(LocalizationKeys.DifficultyLocked);
+            difficultyButtons[i].tooltip = unlocked ? "" : GameLocalization.Text(
+                locked ? LocalizationKeys.LevelLocked : LocalizationKeys.DifficultyLocked);
         }
         startButton.SetEnabled(canStart);
         wavePreview.EnableInClassList("is-hidden", !canStart);
@@ -951,6 +955,7 @@ public sealed class MenuToolkitView : MonoBehaviour
         var entries = root.Q<ScrollView>("guideEntries");
         Vector2 scroll = entries.scrollOffset;
         entries.Clear();
+        Button selectedRow = null;
         bool pulseAvailable = preview || BuildingGuide.PulseDiscovered;
         if (guideLoadout?.options != null)
         {
@@ -975,7 +980,7 @@ public sealed class MenuToolkitView : MonoBehaviour
             AddSection(group.Key);
             foreach (var unit in group)
                 AddEntry(unit.title, GameLocalization.Text(unit.title), GameLocalization.Text(unit.role),
-                    GameLocalization.Text(unit.description), unit.preview, null, false);
+                    GameLocalization.Text(unit.description), unit.Preview, null, false);
         }
         entries.scrollOffset = scroll;
 
@@ -989,15 +994,8 @@ public sealed class MenuToolkitView : MonoBehaviour
         void AddEntry(string id, string name, string roleText, string description, Sprite sprite,
             TowerOption option, bool isNew)
         {
-            var row = new Button(() =>
-            {
-                selectedGuideEntry = id;
-                if (!preview && id == "Pulse") BuildingGuide.ReadPulse();
-                RefreshGuide();
-                entries.Q<Button>(id)?.Focus();
-            }) { name = id, tooltip = name };
+            var row = new Button { name = id, tooltip = name };
             row.AddToClassList("guide-entry");
-            row.EnableInClassList("is-selected", id == selectedGuideEntry);
             var icon = new Image { sprite = sprite, scaleMode = ScaleMode.ScaleToFit, pickingMode = PickingMode.Ignore };
             icon.AddToClassList("guide-entry-icon");
             row.Add(icon);
@@ -1010,15 +1008,40 @@ public sealed class MenuToolkitView : MonoBehaviour
             role.AddToClassList("guide-role");
             labels.Add(role);
             row.Add(labels);
+            Label badge = null;
             if (isNew)
             {
-                var badge = new Label(GameLocalization.Text(LocalizationKeys.GuideNew)) { pickingMode = PickingMode.Ignore };
+                badge = new Label(GameLocalization.Text(LocalizationKeys.GuideNew)) { pickingMode = PickingMode.Ignore };
                 badge.AddToClassList("guide-badge");
                 row.Add(badge);
             }
+            row.clicked += () =>
+            {
+                if (!preview && badge != null)
+                {
+                    BuildingGuide.ReadPulse();
+                    badge.RemoveFromHierarchy();
+                    badge = null;
+                    root.Q("guideNewBadge").AddToClassList("is-hidden");
+                }
+                SelectRow();
+            };
             entries.Add(row);
-            if (id != selectedGuideEntry) return;
+            if (id == selectedGuideEntry) SelectRow();
 
+            void SelectRow()
+            {
+                // Keep the live button and the ScrollView's focus/offset intact on touch.
+                selectedRow?.RemoveFromClassList("is-selected");
+                selectedRow = row;
+                row.AddToClassList("is-selected");
+                selectedGuideEntry = id;
+                ShowGuideDetails(name, roleText, description, sprite, option);
+            }
+        }
+
+        void ShowGuideDetails(string name, string roleText, string description, Sprite sprite, TowerOption option)
+        {
             root.Q<Label>("guideTitle").text = name;
             var art = root.Q<Image>("guideArt");
             art.sprite = sprite;

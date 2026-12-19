@@ -1,0 +1,121 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3c842545ab9f8d943ab87fa90bd6bdcc, type: 3}
+  m_Name: CampaignAssets
+  m_EditorClassIdentifier: 
+  defense: {fileID: 11400000, guid: 76a684b26dd17334a93174adb34232b4, type: 2}
+  mortar: {fileID: 11400000, guid: b0af211d93ecf274f8e7e7c249d047ca, type: 2}
+  barracks: {fileID: 11400000, guid: bb90f16cf9711994e82a9f0eb2fc4685, type: 2}
+  frame: {fileID: 2100000, guid: e1fcb87074f48ba40b64b164a4d2841b, type: 2}
+  amber: {fileID: 2100000, guid: 049ef5cca7a99b042a19e13d5f8ed439, type: 2}
+  cyan: {fileID: 2100000, guid: 6562d295d4d9cde4aba69b016833de21, type: 2}
+  marking: {fileID: 2100000, guid: c68cec3c7503d6b41aff7bd1929b0092, type: 2}
+  dish: {fileID: 919132149155446097, guid: da8ad39645975c444ace1c041cc21b07, type: 3}
+  generator: {fileID: 919132149155446097, guid: 2dac08c6d9ec1e24f9947be5b5723bc0, type: 3}
+  wireless: {fileID: 919132149155446097, guid: 9d47d099dcf5c224f932bceeb063d02b, type: 3}
+  tile: {fileID: 10202, guid: 0000000000000000e000000000000000, type: 0}
+  ground: {fileID: 2100000, guid: 873ea855df9fc3f44b3ea7770ee34d3e, type: 2}
+  asphalt: {fileID: 2100000, guid: 732446a75ee5bae4fb8b4451491a1f73, type: 2}
+  threshold: {fileID: 6559062322377102549, guid: 11c99f34ec95f8641b18fc7fe4d1383b, type: 2}
+  buildings:
+  - id: K7RepairWorkshop
+    mesh: {fileID: 2753081573702446717, guid: eceafe9591ab2a941aefb8bbfb0c2223, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: f9784803924766b499a1aeeef291ab05, type: 2}
+    - {fileID: -6795557882163236755, guid: 53879c60f4111f74990f8ac56618ec9a, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+  - id: PowerSubstation
+    mesh: {fileID: -4456010235899915422, guid: f42b66a4fb23b0b43ab054921dc282f3, type: 2}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: f9784803924766b499a1aeeef291ab05, type: 2}
+    - {fileID: -8182020850500505066, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+  - id: K7CornerOffice
+    mesh: {fileID: 5895040757778980378, guid: dffe0387589fbaf469fbaa49db31e8c2, type: 3}
+    materials:
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: -6795557882163236755, guid: 53879c60f4111f74990f8ac56618ec9a, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+  - id: K7ServiceDepot
+    mesh: {fileID: -3877612804206142996, guid: 2c1799d82705e3045ab87ed4c8824375, type: 3}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+    - {fileID: 2100000, guid: f9784803924766b499a1aeeef291ab05, type: 2}
+  - id: K7TransformerHouse
+    mesh: {fileID: -4212520250177346949, guid: 74a8379c1a398ec4d8833a1cd087d240, type: 3}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 3067383318313473019, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+  - id: K7CityWorkshop
+    mesh: {fileID: -6788152855172260172, guid: b283bdf4909f64c4f9bc2257bcd0f671, type: 3}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+    - {fileID: 3067383318313473019, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+  - id: K7MaintenanceOffice
+    mesh: {fileID: -8098018218925380126, guid: 42e00792a187cf342b562a0c80b43d66, type: 3}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 3067383318313473019, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+  - id: K7TransitOffice
+    mesh: {fileID: 3896160031876677519, guid: 97b216e270c508e4a9b879bb7669cbaf, type: 3}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 3067383318313473019, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+  - id: K7ServiceAnnex
+    mesh: {fileID: 8056364462450939417, guid: 4fcc15dcf471dc64f95eb7784832643c, type: 3}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}
+    - {fileID: 3067383318313473019, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+  - id: K7ControlCentre
+    mesh: {fileID: 7402182830855267210, guid: 7dd54022c916db84f8d255fd158a482c, type: 3}
+    materials:
+    - {fileID: -7409237921918478288, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 89e5f57f5d3169b499eff07e3540b316, type: 2}
+    - {fileID: 5748089155044725317, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 1825517450491715044, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 3067383318313473019, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
+    - {fileID: 2100000, guid: 311f5d45fc638bd459628ca2d27d2c1c, type: 2}

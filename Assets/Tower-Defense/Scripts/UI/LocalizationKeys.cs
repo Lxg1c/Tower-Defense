@@ -34,6 +34,8 @@ internal static class LocalizationKeys
     internal const string CoreDesc = "core-desc";
     internal const string Damage = "damage";
     internal const string DifficultyLocked = "difficulty-locked";
+    internal const string LevelLocked = "level-locked";
+    internal const string NextLevel = "next-level";
     internal const string Normal = "normal";
     internal const string Hard = "hard";
     internal const string Nightmare = "nightmare";

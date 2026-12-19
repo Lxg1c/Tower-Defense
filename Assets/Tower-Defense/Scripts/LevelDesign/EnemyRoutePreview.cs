@@ -33,6 +33,13 @@ public sealed class EnemyRoutePreview : MonoBehaviour
     private float length;
     private bool routeAvailable;
 
+    internal void Configure(Transform spawn, Transform threshold, MeshCollider surface)
+    {
+        spawnPoint = streetExit = spawn;
+        entranceThreshold = threshold;
+        streetSurface = surface;
+    }
+
     private void Awake()
     {
         projection = GetComponent<MeshRenderer>();

@@ -214,13 +214,43 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void VictoryStopsAfterThePlayableLevel()
+        public void VictoryStopsAfterTheLastLevel()
         {
-            RunSelection.Select(Level(1), "Level", 2);
+            RunSelection.Select(Level(3), "Level", 2);
             Assert.That(RunSelection.Difficulty, Is.EqualTo(2));
-            Assert.That(RunSelection.TrySelectNext(Level(1), "Level"), Is.False);
-            Assert.That(RunSelection.Resolve("Level", null), Is.EqualTo(Level(1)));
+            Assert.That(RunSelection.TrySelectNext(Level(3), "Level"), Is.False);
+            Assert.That(RunSelection.Resolve("Level", null), Is.EqualTo(Level(3)));
             Assert.That(RunSelection.Difficulty, Is.EqualTo(2));
+        }
+
+        [Test]
+        public void NormalClearsUnlockOneMapAtATimeAndSurviveReload()
+        {
+            var profile = new SkillTreeState();
+            profile.RecordDefeatReward(50);
+            Assert.That(Level(1).IsUnlocked(profile), Is.True);
+            Assert.That(Level(2).IsUnlocked(profile), Is.False);
+            Assert.That(Level(3).IsUnlocked(profile), Is.False);
+            profile.RecordVictory(Level(1).progressionId, 1, 100);
+            Assert.That(Level(2).IsUnlocked(profile), Is.True);
+            Assert.That(profile.IsDifficultyUnlocked(Level(2).progressionId, 2), Is.False);
+            profile.RecordVictory(Level(1).progressionId, 2, 150);
+            Assert.That(Level(3).IsUnlocked(profile), Is.False);
+            profile.RecordVictory(Level(2).progressionId, 1, 100);
+            var restored = JsonUtility.FromJson<SkillTreeState>(JsonUtility.ToJson(profile));
+            restored.Validate();
+            Assert.That(Level(2).IsUnlocked(restored), Is.True);
+            Assert.That(Level(3).IsUnlocked(restored), Is.True);
+            Assert.That(restored.Money, Is.EqualTo(400));
+            Assert.That(restored.IsDifficultyUnlocked(Level(3).progressionId, 2), Is.False);
+        }
+
+        [Test]
+        public void PreCampaignClaimUnlocksTheSecondMapWithoutReplaying()
+        {
+            var old = SkillTreeState.MigrateLegacy("{\"version\":1,\"points\":1,\"claimedLevels\":[\"level-1\"]}");
+            Assert.That(Level(2).IsUnlocked(old), Is.True);
+            Assert.That(Level(3).IsUnlocked(old), Is.False);
         }
 
         [Test]

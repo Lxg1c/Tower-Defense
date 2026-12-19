@@ -67,6 +67,21 @@ namespace TowerDefense.Tests
             VerifySingleTypeSquad(AllySoldier.CombatType.Ranged);
 
         [UnityTest]
+        public IEnumerator SurvivingSoldierCanDieAfterItsBarracksIsRemoved()
+        {
+            var template = CreateSoldierTemplate(AllySoldier.CombatType.Melee, -30f, CreateBullet());
+            var barracks = CreateBarracks("Removed", Vector3.zero, template);
+            yield return null;
+            var soldier = SpawnedSoldiers().Single();
+            Object.Destroy(barracks.gameObject);
+            yield return null;
+            Assert.That(soldier.Barracks, Is.Null);
+            soldier.TakeDamage(soldier.MaxHealth);
+            yield return new WaitForSeconds(.25f);
+            Assert.That(SpawnedSoldiers(), Is.Empty);
+        }
+
+        [UnityTest]
         public IEnumerator BarracksKeepIndependentGuardOrdersThroughRecallAndRespawn()
         {
             Projectile bullet = CreateBullet();
@@ -174,9 +189,11 @@ namespace TowerDefense.Tests
             Assert.That(squad, Has.Length.EqualTo(3));
             Assert.That(squad.All(s => s.Type == type), Is.True);
 
-            squad[0].TakeDamage(1000f);
+            var fallen = squad[0];
+            fallen.TakeDamage(1000f);
             yield return new WaitForSeconds(0.25f);
 
+            Assert.That(fallen == null, Is.True, "Respawning should release the previous soldier.");
             squad = SpawnedSoldiers();
             Assert.That(squad, Has.Length.EqualTo(3));
             Assert.That(squad.All(s => s.Type == type), Is.True,

@@ -56,6 +56,9 @@ namespace TowerDefense.Tests
         [UnityTest, Explicit("Verify the Nightmare squad plan without permanent upgrades"), Timeout(420000)]
         public IEnumerator StageTwoBudgetNightmareBaseSkills() => DefenseStudy(false, true, Plan.TwoSquads);
 
+        [UnityTest, Explicit("Recruit before the second cannon on the Hard budget without skills"), Timeout(420000)]
+        public IEnumerator StageTwoEarlyHardBaseSkills() => DefenseStudy(false, true, Plan.EarlySquad);
+
         [UnityTest, Explicit("Test two melee squads on the campaign construction budget"), Timeout(420000)]
         public IEnumerator StageTwoBudgetNightmareMeleeTrained() => DefenseStudy(false, true, Plan.TwoSquads);
 

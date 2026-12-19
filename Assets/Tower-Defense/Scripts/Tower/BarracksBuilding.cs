@@ -76,6 +76,18 @@ public class BarracksBuilding : MonoBehaviour
         }
     }
 
+    private void OnDestroy()
+    {
+        // Soldiers are scene objects, not children. A disabled barracks can be repaired,
+        // so only release these subscriptions when the building is actually removed.
+        foreach (var soldier in soldiers)
+        {
+            if (soldier == null) continue;
+            soldier.Died -= OnSoldierDied;
+            if (soldier.Barracks == this) soldier.AssignBarracks(null);
+        }
+    }
+
     private void Start()
     {
         ResolvePlayer();
@@ -254,6 +266,8 @@ public class BarracksBuilding : MonoBehaviour
 
         soldier.Died -= OnSoldierDied;
         soldiers[slot] = null;
+        // RespawnOne instantiates a replacement. The explosion has its own lifetime.
+        Destroy(soldier.gameObject);
         if (!isActiveAndEnabled)
             return;
 

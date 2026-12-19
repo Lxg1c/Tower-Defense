@@ -13,10 +13,12 @@ public class VictoryScreen : MenuScreenBase
         GoToMainMenu();
     }
 
-    public bool CanPlayNextLevel => !RunSelection.TestSettings.HasValue && spawner != null &&
+    public bool CanPlayNextLevel => !RunSelection.TestSettings.HasValue &&
+        !RunSelection.IsPerformanceBenchmark && spawner != null &&
         spawner.CurrentPhase == WaveSpawner.Phase.AllCompleted &&
         levelSetup != null && levelSetup.CurrentLevel != null &&
-        levelSetup.CurrentLevel.nextLevel != null;
+        levelSetup.CurrentLevel.nextLevel != null &&
+        levelSetup.CurrentLevel.nextLevel.IsUnlocked(PlayerProgression.State);
 
     internal bool CanRaiseDifficulty => levelSetup != null && levelSetup.HasAwardedVictory &&
         levelSetup.CurrentLevel.nextLevel == null && !RunSelection.TestSettings.HasValue &&

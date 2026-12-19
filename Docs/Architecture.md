@@ -210,7 +210,7 @@ mixed cannon and Pulse pads, then two mortar pads.
 The panel roots have no active full-screen backdrop or pointer blocker, and no
 Close buttons. The joystick remains available while a panel is open.
 
-`LevelGrid` and its custom Inspector are editor-only level-authoring helpers:
+`LevelGrid` defines placement geometry. Its custom Inspector supports level authoring.
 the selected scene grid draws cell and building-footprint previews even with
 Scene view Gizmos turned off. **Place building zones** at the top of the Inspector
 focuses the Scene view and starts placing zones. Placement first fixes the
@@ -351,6 +351,14 @@ a replay in local preferences and the next first-level entry consumes it. The ma
 builds the guide from `TowerLoadout` previews and the localized unit entries saved in
 MainMenu. It tracks discovery of the Pulse tower independently of run state.
 
+The guide and wave forecast both read enemy portraits from `EnemyOption.icon`.
+Each enemy card in `MainMenu` references the same option used by the waves.
+Only other units and the trap have a direct `preview` sprite. Keep enemy
+portraits in `Art/UI/Previews/Enemies` and update the option when replacing a model.
+Selecting a guide entry reuses the visible buttons. It changes the selected
+class, the detail panel and the Pulse discovery badge in place. Rebuilding the
+scroll view and focusing a replacement button can move a row under the player's finger.
+
 On its first checkout from `MobPool`, each enemy requests one death effect
 from the shared `MobDeathBlastPool` on its spawner or benchmark container.
 The reserve builds one inactive clone per frame up to 48 per owner. Separate
@@ -435,6 +443,22 @@ stats. A maxed building returns no next snapshot.
 Both upgrade modals use it. Gameplay components no longer produce UI strings.
 Existing multipliers, costs, HP top-ups and the displayed base-level numbering
 are preserved.
+
+## Courtyard and campaign checks
+
+`CourtyardDetailBuilder` bakes the beacon and side-channel meshes into the
+city prefab. `CourtyardLighting` listens for core replacement, death and
+town hall upgrades. It switches the shared mesh from 4 to 28 triangles at
+level II. One transparent renderer uses the existing ground light shader.
+`WaveEnvironmentLighting` drives its strength during phase transitions.
+The inactive city template leaves the factory and control room lighting alone.
+
+Both flat campaign maps set the height of R-07 from the top of the floor
+and the sphere collider, then lock vertical movement. The main city keeps its
+original physics. `CampaignLayouts.ServerRoom` supplies the live flank mine
+positions to gameplay and the generated comparison. Only the historical
+positions live in the sketch test. The HUD moves an entrance badge out of
+the tutorial panel when their bounds overlap.
 
 ## Checks
 
@@ -535,7 +559,7 @@ Outside that radius, each mob follows its configured building-target selector.
 
 `MenuToolkitView` creates page selectors from `MainMenu`'s Levels list and previews
 the chosen encounter. Start stores the asset and target scene in RunSelection, then loads
-the shared Level 1 scene. LevelSetup executes before the wallet's Awake and the
+the shared Level scene. LevelSetup executes before the wallet's Awake and the
 spawner's Start: it resolves the selection, validates scene spawn references,
 configures waves and sets starting coins. Direct scene entry uses its explicitly
 assigned Direct Play Level. Missing configuration stops setup with an error.
@@ -555,11 +579,26 @@ constant to switch the fallback language across all views.
 
 Main Menu and Play Mode subsystem initialization clear the static selection.
 
-`MainMenu.unity` and `Level.unity` are the two build scenes. Campaign play,
-test runs and performance benchmarks load the same city scene. Menu test
-runs use the requested initial settings and skip permanent rewards. Direct
-scene entry uses the campaign definition and the city's baked NavMesh.
-All waves spawn at one stormwater collector. Ground enemies use the baked
+`MainMenu.unity` and `Level.unity` are the two build scenes. The menu presents
+three ordered `LevelDefinition` assets. Their `unlockAfter` links point to the
+preceding map. A saved Normal clear or higher on that map satisfies the check
+in both the menu and `LevelSetup`. Each map keeps its own difficulty record.
+`VictoryScreen` starts the next map on Normal. The final map offers the next
+difficulty. Test runs skip permanent rewards and cannot advance the campaign.
+
+The city uses the authored grid, surface and baked NavMesh. For locations 2
+and 3, `CampaignPrototype.Prepare` uses `CampaignLayouts` and serialized
+`CampaignAssets` before wave configuration. The asset stores each lot's original
+mesh and materials by layout ID, plus the floor mesh and surface materials.
+Looking up the original mesh names in the built scene failed in the Windows
+player. `CampaignSketchTests` checks the persistent references for every lot.
+The map generator disables city templates,
+builds the yard, installs the map's own NavMesh, places slots and binds a
+`SpawnApproach` and route preview to each entrance. Scene unload removes
+the added navigation data and temporary meshes and loadout. Editor test
+launches and ordinary runs share this code path.
+
+In the city all waves spawn at one stormwater collector. Ground enemies use the baked
 approach from below street level. Flying raiders spawn above the opening and
 fly straight toward their selected target at hover height.
 After the combat phase starts, the spawner waits for any assigned
@@ -640,20 +679,35 @@ reserve space for the start button below the distance label.
 `WaveSpawner.SpawnSequence` to populate `Tools/CampaignSketch.html` in
 `TestResults/Preview`. It reads both speed settings from the Level scene.
 `CampaignLayouts` shares the lane coordinates, gates, yard and building anchors
-between that test and the Editor-only campaign playtest. `CampaignPlaytest`
+between that test and the playable campaign. The editor shortcut `CampaignPlaytest`
 selects a test run and temporarily assigns Level as the Play Mode start scene.
-For this selection only, `LevelSetup` calls `CampaignPrototype` before configuring
+For both new locations, `LevelSetup` calls `CampaignPrototype` before configuring
 the spawner. It deactivates the city templates in memory, keeps the wave alarms
 active, clones placement zones and assigns a separate `SpawnApproach` and route
 preview to each entrance. `CampaignTerrain` builds the playground and navigation
 data from the same shapes. Only the three central cells of each seven-cell
 wall span are walkable in the baked mesh. On purchase the gate replaces the
 two temporary side sections and owns their collision even after a breach.
-The city and the campaign share `WallSpan.BuildSectionModels`. The prototype
+The city and the campaign share `WallSpan.BuildSectionModels`. The layout builder
 reads the wall prefab from the city grid, aligns its sections at the corners
 and keeps one collider per straight run. Only the purchased spans have gates
-and health. The prototype removes its NavMesh instance and temporary melee
-catalog on unload. Player builds exclude these prototypes.
+and health. Scene unload releases the temporary melee catalog and NavMesh instance.
+
+On Android the wall prefab uses the two meshes in `Art/Buildings/Current/Wall/MobileWall.asset`.
+The 856-triangle section retains the original bounds and material. The gate flanks
+and independently rising front use individual sections. Fixed runs use groups of
+four plus single sections for any remainder. The strip repeats the section at
+`oneCellVisualWidth / WallModel.localScale.x` in mesh space. If the prefab pitch
+changes, rebuild the strip and run `LevelGridTests.FixedMobileWallStripsCoverTheSameRun`.
+The gate leaf, damage overlays, collision and navigation still use the authored setup.
+
+The explicit `LevelTempoTests` campaign trials log purchases and combat separately
+under `TestResults/Tempo`. Each trial runs a real wave with only the authored
+construction budget and mine payouts. The Normal comparison fixes the purchase
+sequence while changing guard orders. Test setup moves the hero between pads
+during preparation. In combat it sends movement and ultimate input. A stalled
+assault can trigger a pursuit order after 80 seconds, recorded in `firstPursuit`.
+The wave fails the trial if enemies remain at 200 seconds.
 
 LevelDefinitionTests covers asset validity, runtime-copy isolation, restart,
 scene isolation and rejected configuration. LevelSetupTests checks actual

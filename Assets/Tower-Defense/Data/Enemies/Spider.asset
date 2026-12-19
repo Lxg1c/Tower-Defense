@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   prefab: {fileID: 6833581619428060063, guid: ea45590733e5a3443af44a716e29d30d, type: 3}
   displayName: Spider
-  icon: {fileID: 21300000, guid: cda0ff194c608dd4091459ceb1cc59db, type: 3}
+  icon: {fileID: 21300000, guid: 82c639b8318b7da4f9a567f5dc2eee0c, type: 3}

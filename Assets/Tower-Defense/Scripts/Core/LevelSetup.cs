@@ -107,14 +107,16 @@ public sealed class LevelSetup : MonoBehaviour
             if (spawner == null || wallet == null) throw new ArgumentException("Assign the spawner and wallet.");
             var level = RunSelection.Resolve(gameObject.scene.name, directPlayLevel);
             int difficulty = RunSelection.Difficulty;
-            if (!RunSelection.TestSettings.HasValue &&
-                !PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, difficulty))
-                throw new ArgumentException($"Difficulty {difficulty} is locked for {level.displayName}.");
+            if (!RunSelection.TestSettings.HasValue)
+            {
+                var progress = PlayerProgression.State;
+                if (!level.IsUnlocked(progress))
+                    throw new ArgumentException($"Location {level.displayName} is locked.");
+                if (!progress.IsDifficultyUnlocked(level.progressionId, difficulty))
+                    throw new ArgumentException($"Difficulty {difficulty} is locked for {level.displayName}.");
+            }
             GamePerformanceSettings.ApplyAndroidQuality();
-#if UNITY_EDITOR
-            if (RunSelection.TestSettings.HasValue && level == CampaignPlaytest.Selected)
-                CampaignPrototype.Prepare(spawner, level);
-#endif
+            CampaignPrototype.Prepare(spawner, level);
             spawner.ConfigureLevel(level, difficulty);
             wallet.ConfigureStartingCoins(RunSelection.TestSettings?.Credits ?? level.GetStartingCoins(difficulty));
             CurrentLevel = level;

@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   prefab: {fileID: 1506540277879003994, guid: 905a82fd4281c8e4fac125df4d0a1f9f, type: 3}
   displayName: Bat
-  icon: {fileID: 21300000, guid: 7f072425c8f905d4281b7b389154cea0, type: 3}
+  icon: {fileID: 21300000, guid: 9d351a2fff2971a41ba8aaf20ae468de, type: 3}

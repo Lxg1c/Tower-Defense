@@ -9,6 +9,9 @@ using UnityEngine.AI;
 public sealed class WallSpan : MonoBehaviour
 {
     [SerializeField] private Transform model;
+    [SerializeField] private Mesh mobileSection;
+    [SerializeField] private Mesh mobileStrip;
+    private const int StripWidth = 4;
     [SerializeField] private BoxCollider body;
     [SerializeField] private NavMeshObstacle obstacle;
     [SerializeField] private WallGate gate;
@@ -50,6 +53,20 @@ public sealed class WallSpan : MonoBehaviour
     internal bool HasPerimeter => perimeterRoot != null;
     internal bool HasCompleteGateAssembly => model != null && body != null && obstacle != null &&
         gate != null && gate.transform == transform && gate.HasWallSections;
+
+    private void Awake()
+    {
+        if (GamePerformanceSettings.SupportsAndroidQuality) ApplyMobileSection();
+    }
+
+    internal void ApplyMobileSection()
+    {
+        if (mobileSection == null || model == null) return;
+        var source = model.GetComponent<MeshFilter>().sharedMesh;
+        // The two flanks of the gate use the same wall mesh. Leave the moving leaf and damage marks alone.
+        foreach (var filter in GetComponentsInChildren<MeshFilter>(true))
+            if (filter.sharedMesh == source) filter.sharedMesh = mobileSection;
+    }
 
     public void Configure(int cells, float cellSize, int gateCells = 1, float gatePassageWidth = 0f,
         Renderer perimeterFloor = null)
@@ -193,6 +210,9 @@ public sealed class WallSpan : MonoBehaviour
     // Both the city enclosure and independent campaign walls use this prefab's
     // section dimensions. A prefab has no configured gate or captured originals.
     internal void BuildSectionModels(Transform run, float length, float cellSize, Quaternion facade)
+        => BuildSectionModels(run, length, cellSize, facade, GamePerformanceSettings.SupportsAndroidQuality);
+
+    internal void BuildSectionModels(Transform run, float length, float cellSize, Quaternion facade, bool mobile)
     {
         float worldLength = run.TransformVector(Vector3.right * length).magnitude;
         int count = Mathf.Max(1, Mathf.RoundToInt(worldLength / cellSize));
@@ -202,16 +222,22 @@ public sealed class WallSpan : MonoBehaviour
         Vector3 scale = capturedOriginals ? originalModelScale : model.localScale;
         scale.x *= width / oneCellVisualWidth;
         scale.y *= heightMultiplier;
-        for (int i = 0; i < count; i++)
+        // Only fixed perimeter runs can share a strip. Front sections rise independently.
+        bool useStrips = mobile && mobileSection != null && mobileStrip != null;
+        for (int i = 0; i < count;)
         {
+            int cells = useStrips && count - i >= StripWidth ? StripWidth : 1;
             var segment = Instantiate(model, run);
             segment.name = $"Wall section {i + 1}";
             segment.gameObject.hideFlags = run.gameObject.hideFlags;
-            Vector3 position = origin + Vector3.right * ((i + 0.5f) * width - length * 0.5f);
+            Vector3 position = origin + Vector3.right * ((i + cells * 0.5f) * width - length * 0.5f);
             segment.SetLocalPositionAndRotation(position, rotation * facade);
             segment.localScale = scale;
+            if (mobile && mobileSection != null)
+                segment.GetComponent<MeshFilter>().sharedMesh = cells == 1 ? mobileSection : mobileStrip;
             if (segment.TryGetComponent(out MeshRenderer renderer))
                 renderer.enabled = true;
+            i += cells;
         }
     }
 

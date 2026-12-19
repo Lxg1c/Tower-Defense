@@ -14,6 +14,41 @@ namespace TowerDefense.Tests
 {
     public sealed class CampaignSketchTests
     {
+        [Test]
+        public void PlayerBuildHasPersistentGeometryForEveryCampaignLot()
+        {
+            foreach (var map in new[] { Factory(), ServerRoom() })
+            {
+                var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>(
+                    $"Assets/Tower-Defense/Levels/Level{map.location}.asset");
+                var pack = level.campaignAssets;
+                foreach (var asset in new Object[] { pack.tile, pack.asphalt, pack.ground, pack.threshold })
+                    Assert.That(asset != null && EditorUtility.IsPersistent(asset), Is.True, level.name);
+                foreach (string model in map.lots.Select(lot => lot.model).Distinct())
+                {
+                    var source = pack.GetBuilding(model);
+                    Assert.That(source.mesh != null && EditorUtility.IsPersistent(source.mesh), Is.True, model);
+                    Assert.That(source.materials.Length, Is.GreaterThanOrEqualTo(source.mesh.subMeshCount), model);
+                    foreach (var material in source.materials)
+                        Assert.That(material != null && EditorUtility.IsPersistent(material), Is.True, model);
+                }
+            }
+        }
+
+        [Test]
+        public void ControlRoomStartingMinesAreInsideAndCloserToTheirOwnGateThanTheCore()
+        {
+            var map = ServerRoom();
+            for (int i = 0; i < 2; i++)
+            {
+                var mine = map.mines[i];
+                Assert.That(map.yard.Contains(mine), Is.True);
+                Assert.That(mine.y, Is.GreaterThan(map.core.y));
+                Assert.That(Vector2.Distance(mine, map.gates[i * 2]),
+                    Is.LessThan(Vector2.Distance(mine, map.core)));
+            }
+        }
+
         private static void CheckLayout(Map map)
         {
             var anchors = map.towers.Concat(map.mortars).Concat(map.mines).Concat(map.barracks).ToArray();
@@ -202,9 +237,18 @@ namespace TowerDefense.Tests
             Assert.That(study.buildMultiplier, Is.Positive);
             var template = File.ReadAllText("Tools/CampaignSketch.html");
             Assert.That(template, Does.Contain("__CAMPAIGN_DATA__"));
+            Assert.That(template, Does.Contain("__ORIGINAL_MINES__"));
+            // Only the historical comparison has separate coordinates. B comes from the live map.
+            var original = ServerRoom();
+            original.mines[0] = new Vector2(43, 71);
+            original.mines[1] = new Vector2(57, 71);
+            CheckLayout(original);
+            var mines = original.mines.Take(2).Select(p => JsonUtility.ToJson(p));
             Directory.CreateDirectory("TestResults/Preview");
             var data = JsonUtility.ToJson(study).Replace("<", "\\u003c");
-            File.WriteAllText("TestResults/Preview/Campaign.html", template.Replace("__CAMPAIGN_DATA__", data));
+            File.WriteAllText("TestResults/Preview/Campaign.html", template
+                .Replace("__CAMPAIGN_DATA__", data)
+                .Replace("__ORIGINAL_MINES__", "[" + string.Join(",", mines) + "]"));
         }
     }
 }

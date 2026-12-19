@@ -1,4 +1,3 @@
-#if UNITY_EDITOR
 using System;
 using UnityEngine;
 
@@ -94,7 +93,7 @@ internal static class CampaignLayouts
                 Approach(south, new(50, 7), new(50, 14), new(40, 14), new(40, 26), new(50, 26), south, core),
                 Approach(east, new(94, 7), new(94, 30), new(89, 30), new(89, 62), east, core)
             },
-            start = new(56, 56), yard = Rect.MinMaxRect(20, 38, 80, 76),
+            start = new(50, 53), yard = Rect.MinMaxRect(20, 38, 80, 76),
             lots = new Lot[] {
                 new("PowerSubstation", 70, 15, 6, 5),
                 new("K7CornerOffice", 23, 11, 3, 3), new("K7RepairWorkshop", 23, 24, 3, 3),
@@ -108,7 +107,7 @@ internal static class CampaignLayouts
                 new(25, 56), new(44, 43), new(75, 56),
                 new(15, 51), new(7, 39), new(46, 31), new(36, 19), new(85, 51), new(93, 39),
                 new(28, 68), new(54, 28), new(72, 68) },
-            mines = new Vector2[] { new(43, 71), new(57, 71), new(27, 43), new(73, 43), new(34, 43), new(66, 43) },
+            mines = new Vector2[] { new(34, 71), new(66, 71), new(27, 43), new(73, 43), new(34, 43), new(66, 43) },
             barracks = new Vector2[] { new(33, 55), new(67, 55), new(59, 49) },
             mortars = new Vector2[] { new(27, 49), new(56, 43), new(73, 49) }
         };
@@ -117,4 +116,3 @@ internal static class CampaignLayouts
     internal static Vector2 Outside(Map map, Vector2 gate) =>
         gate.y == map.yard.yMin ? Vector2.down : gate.x == map.yard.xMin ? Vector2.left : Vector2.right;
 }
-#endif

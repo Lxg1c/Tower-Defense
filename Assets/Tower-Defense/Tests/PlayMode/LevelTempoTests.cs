@@ -90,7 +90,7 @@ namespace TowerDefense.Tests
                     nameof(ShooterAdvancesPastCoverAfterGateBreach) or nameof(RetentionFixWallPower) or nameof(WallPowerPictures) or
                     nameof(GateCombatHudStudy) or nameof(GateImpactMovie) or nameof(GateImpactOppositeMovie) or
                     nameof(GateImpactProfile) or nameof(GateImpactBurst) or nameof(GateImpactNoBlast) or nameof(FlyerAtWall) or
-                    nameof(GateExhaustOn) or nameof(GateExhaustOff) or
+                    nameof(GateExhaustOn) or nameof(GateExhaustOff) or nameof(CityLightingStudy) or
                     nameof(FinalWave) or nameof(FinalVariantOppositeSlot) or nameof(FinalVariantInnerSlot) or
                     nameof(FinalVariantCannon) or nameof(FinalVariantInnerCannon) or
                     nameof(FinalVariantIntercept) or nameof(FinalVariantRange) => 4,
@@ -101,6 +101,7 @@ namespace TowerDefense.Tests
             int budget = map.GetStartingCoins(difficulty) + map.GetWaves(difficulty).Take(start).Sum(w => w.coinReward)
                 - (start > 0 ? 10 : 0);
             int initialBase = recovery ? 3 : start > 0 ? 2 : 0;
+            if (scenario == nameof(CityLightsTrackTheCoreAndPowerDownOnDefeat)) budget = 10;
             if (location > 1 && scenario.Contains("FullYard"))
             {
                 budget = 200;
@@ -140,7 +141,8 @@ namespace TowerDefense.Tests
 
         private void StandAt(Vector3 position)
         {
-            hero.position = hero.transform.position = new Vector3(position.x, .8f, position.z);
+            float y = (hero.constraints & RigidbodyConstraints.FreezePositionY) != 0 ? hero.position.y : .8f;
+            hero.position = hero.transform.position = new Vector3(position.x, y, position.z);
             hero.linearVelocity = Vector3.zero;
             Physics.SyncTransforms();
         }
@@ -154,7 +156,8 @@ namespace TowerDefense.Tests
             float arrival = Time.time;
             float deadline = Time.realtimeSinceStartup + 5;
             while (modal.Owner != zone && Time.realtimeSinceStartup < deadline) yield return null;
-            Assert.That(modal.Owner, Is.SameAs(zone), zone.name);
+            Assert.That(modal.Owner, Is.SameAs(zone),
+                $"{zone.name} at {zone.transform.position}, hero {hero.position}, available {zone.IsAvailable}, credits {PlayerWallet.Instance.Coins}");
             var offer = modal.ActiveOffers.Single(item => option == null || item.Option.displayName == option);
             int before = PlayerWallet.Instance.Coins;
             Assert.That(offer.Available, Is.True, $"{zone.name} with {before} credits");
@@ -171,6 +174,74 @@ namespace TowerDefense.Tests
         private TowerPlacementZone Slot(BuildSlotType type) =>
             zones.Where(zone => zone.BuildingType == type && zone.IsAvailable && !zone.IsBuilt)
                 .OrderBy(zone => zone.BuildingPosition.x).First();
+
+        [UnityTest]
+        public IEnumerator CampaignFactoryPlayerSurvivesVerticalPressureAndCanStillMove()
+        {
+            yield return new WaitForSeconds(.4f);
+            var start = hero.position;
+            // Separate from the ground first so the contact solver cannot cancel the second impulse.
+            hero.AddForce(Vector3.up * 3f, ForceMode.VelocityChange);
+            yield return new WaitForSeconds(.12f);
+            hero.AddForce(Vector3.down * (3f / Time.fixedDeltaTime), ForceMode.VelocityChange);
+            hero.GetComponent<PlayerMovement>().SetToolkitMoveInput(Vector2.right);
+            yield return new WaitForSeconds(.35f);
+            Assert.That(hero.position.y, Is.EqualTo(start.y).Within(.02f));
+            Assert.That(Vector3.Distance(start, hero.position), Is.GreaterThan(.5f));
+        }
+
+        [UnityTest]
+        public IEnumerator CampaignControlFullYardStartsClearOfPurchasePads()
+        {
+            yield return new WaitForSecondsRealtime(1.25f);
+            Assert.That(zones.Single(zone => zone.BuiltBase != null).BuiltBase.TownHallLevel, Is.EqualTo(3));
+            Assert.That(TowerSelectionModal.Instance.IsOpen, Is.False, TowerSelectionModal.Instance.Owner?.name);
+            Assert.That(zones.All(zone => Vector3.Distance(zone.transform.position, hero.position) > 2.5f),
+                Is.True, "R-07 spawned within an interaction zone");
+        }
+
+        [UnityTest]
+        public IEnumerator TutorialLeavesTheEntranceAndDistanceVisible()
+        {
+            const string seen = "TowerDefense.Tutorial.Seen";
+            const string replay = "TowerDefense.Tutorial.Replay";
+            int? savedSeen = PlayerPrefs.HasKey(seen) ? PlayerPrefs.GetInt(seen) : (int?)null;
+            int? savedReplay = PlayerPrefs.HasKey(replay) ? PlayerPrefs.GetInt(replay) : (int?)null;
+            try
+            {
+                FirstLevelTutorial.QueueReplay();
+                RunSelection.Select(Object.FindFirstObjectByType<LevelSetup>().CurrentLevel, "Level");
+                var view = Object.FindFirstObjectByType<GameplayToolkitView>();
+                var root = view.GetComponent<UIDocument>().rootVisualElement;
+                var hud = new SerializedObject(Object.FindFirstObjectByType<ResponsiveGameplayHud>());
+                var mode = hud.FindProperty("editorPreview");
+                int previous = mode.enumValueIndex;
+                foreach (var target in new[] { (int)ResponsiveGameplayHud.EditorPreviewMode.Mobile, previous })
+                {
+                    mode.enumValueIndex = target;
+                    hud.ApplyModifiedPropertiesWithoutUndo();
+                    yield return new WaitForSecondsRealtime(.55f);
+                    var hint = root.Q("tutorialPanel");
+                    var marker = root.Q(className: "spawn-edge-badge");
+                    Assert.That(hint.worldBound.height, Is.GreaterThan(0));
+                    foreach (var name in new[] { "spawn-number", "spawn-edge-arrow", "spawn-edge-distance" })
+                    {
+                        var box = marker.Q(className: name).worldBound;
+                        Assert.That(box.height, Is.GreaterThan(0), name);
+                        Assert.That(box.yMax, Is.LessThanOrEqualTo(root.worldBound.yMax), name);
+                        Assert.That(hint.worldBound.Overlaps(box), Is.False, $"{name} {box} overlaps {hint.worldBound}");
+                    }
+                }
+            }
+            finally
+            {
+                if (savedSeen.HasValue) PlayerPrefs.SetInt(seen, savedSeen.Value);
+                else PlayerPrefs.DeleteKey(seen);
+                if (savedReplay.HasValue) PlayerPrefs.SetInt(replay, savedReplay.Value);
+                else PlayerPrefs.DeleteKey(replay);
+                PlayerPrefs.Save();
+            }
+        }
 
         [UnityTest]
         public IEnumerator ForecastShowsOnlyPresentEnemiesAndClosesOnCombat() => CheckForecast(false);
@@ -290,7 +361,9 @@ namespace TowerDefense.Tests
                     Assert.That(items.childCount, Is.EqualTo(expected.Length));
                     for (int j = 0; j < items.childCount; j++)
                     {
-                        Assert.That(items[j].Q<Image>().sprite, Is.SameAs(expected[j].First().PreviewIcon));
+                        var icon = expected[j].First().enemy.icon;
+                        Assert.That(icon, Is.Not.Null);
+                        Assert.That(items[j].Q<Image>().sprite, Is.SameAs(icon));
                         Assert.That(items[j].Q<Label>().text, Is.EqualTo(expected[j].Sum(e => e.count).ToString()));
                         Assert.That(items[j].worldBound.xMax, Is.LessThanOrEqualTo(panel.worldBound.xMax));
                         if (j > 0) Assert.That(items[j].worldBound.xMin - items[j-1].worldBound.xMax, Is.InRange(0f, 10f));
@@ -558,6 +631,61 @@ namespace TowerDefense.Tests
             Assert.That(Object.FindFirstObjectByType<WallGate>().Mode, Is.EqualTo(WallGate.GateMode.LockedClosed));
             if (intercept) StandAt(entrance + Vector3.forward * 4f);
             yield return new WaitForSeconds(1f);
+        }
+
+        [UnityTest]
+        public IEnumerator CityLightsTrackTheCoreAndPowerDownOnDefeat()
+        {
+            var lamps = Object.FindFirstObjectByType<CourtyardLighting>();
+            var glow = lamps.GetComponent<MeshRenderer>();
+            var filter = lamps.GetComponent<MeshFilter>();
+            Assert.That(glow.enabled, Is.False);
+            var core = Slot(BuildSlotType.TownHall);
+            yield return Buy(core);
+            Assert.That(glow.enabled, Is.True);
+            Assert.That(filter.sharedMesh.triangles.Length / 3, Is.EqualTo(4));
+            Assert.That(core.BuiltBase.TryUpgrade(), Is.True);
+            Assert.That(PlayerWallet.Instance.Coins, Is.Zero);
+            Assert.That(glow.enabled, Is.True);
+            Assert.That(filter.sharedMesh.triangles.Length / 3, Is.EqualTo(28));
+            Base.Instance.TakeDamage(Base.Instance.MaxHealth);
+            Assert.That(glow.enabled, Is.False);
+        }
+
+        [UnityTest, Explicit("Inspect the courtyard from the same camera at both times of day")]
+        public IEnumerator CityLightingStudy()
+        {
+            yield return PrepareGate();
+            TowerSelectionModal.Instance.Close();
+            var lighting = Object.FindFirstObjectByType<WaveEnvironmentLighting>();
+            var apply = typeof(WaveEnvironmentLighting).GetMethod("ApplyLighting",
+                BindingFlags.NonPublic | BindingFlags.Instance);
+            var glow = Object.FindFirstObjectByType<CourtyardLighting>().GetComponent<MeshRenderer>();
+            Assert.That(glow.enabled, Is.True);
+            var properties = new MaterialPropertyBlock();
+            Directory.CreateDirectory("TestResults/Preview");
+            var time = Time.timeScale;
+            try
+            {
+                Time.timeScale = 0;
+                foreach (string phase in new[] {"day", "night"})
+                {
+                    bool night = phase == "night";
+                    apply.Invoke(lighting, new object[] {night ? 1f : 0f});
+                    glow.GetPropertyBlock(properties);
+                    Assert.That(properties.GetFloat("_Strength"), Is.EqualTo(night ? .82f : .38f).Within(.001f));
+                    yield return new WaitForSecondsRealtime(.32f);
+                    string image = $"TestResults/Preview/Courtyard-{phase}.png";
+                    ScreenCapture.CaptureScreenshot(image);
+                    yield return new WaitForSecondsRealtime(.4f);
+                    Assert.That(File.Exists(image), Is.True, image);
+                }
+            }
+            finally
+            {
+                Time.timeScale = time;
+                apply.Invoke(lighting, new object[] {0f});
+            }
         }
 
         private IEnumerator CaptureCombatControls()

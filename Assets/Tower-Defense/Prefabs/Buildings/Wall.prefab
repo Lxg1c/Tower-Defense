@@ -302,6 +302,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   model: {fileID: 3875745299454872205}
+  mobileSection: {fileID: 4300000, guid: 5248f8b0577414346b7403e8fa11d67c, type: 2}
+  mobileStrip: {fileID: -2039299874810377581, guid: 5248f8b0577414346b7403e8fa11d67c, type: 2}
   body: {fileID: 8369087861971837630}
   obstacle: {fileID: 3414069553659563521}
   gate: {fileID: 8509290513838159918}

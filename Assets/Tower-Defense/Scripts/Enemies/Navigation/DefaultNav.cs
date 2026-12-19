@@ -79,8 +79,11 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
         float attackRange = mob.CombatBehavior?.AttackRange ?? 0f;
         bool breaching = target.TryGetComponent(out WallGate gate) && gate.CanBreachFrom(mob);
         if (breaching) attackedGate = gate;
-        bool alongRoute = !breaching && (target is Base ||
-            (target is not PlayerHealth && (mob.transform.position - targetPoint).sqrMagnitude > attackRange * attackRange));
+        bool inRange = (mob.transform.position - targetPoint).sqrMagnitude <= attackRange * attackRange;
+        bool covered = inRange && mob.CombatBehavior is RangedAttack ranged && !ranged.HasFiringLine(mob, target);
+        // A tower across the perimeter can be in range long before the bend to the gate.
+        // Keep the remaining approach until the shooter actually has a shot.
+        bool alongRoute = !breaching && (target is Base || covered || (target is not PlayerHealth && !inRange));
         if (alongRoute && FollowApproach(agent)) return;
 
         EndMarch();
@@ -99,10 +102,7 @@ public class DefaultNav : MonoBehaviour, INavigationModifier
                 : attackRange * 0.9f;
             // A pillar can occlude a tower even after the gate is down. Let the agent
             // walk through the opening until its next refresh finds a clear shot.
-            if (mob.CombatBehavior is RangedAttack ranged &&
-                (mob.transform.position - targetPoint).sqrMagnitude <= attackRange * attackRange &&
-                !ranged.HasFiringLine(mob, target))
-                stopRange = agent.radius;
+            if (covered) stopRange = agent.radius;
             agent.stoppingDistance = Mathf.Max(0f, stopRange - navMeshGap);
         }
         agent.isStopped = false;

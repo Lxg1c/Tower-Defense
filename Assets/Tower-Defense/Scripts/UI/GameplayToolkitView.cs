@@ -655,6 +655,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
                 next.text = GameLocalization.Format(LocalizationKeys.OutcomePlayHarder,
                     GameLocalization.Text(difficulty).ToUpperInvariant());
             }
+            else if (advance) next.text = GameLocalization.Text(LocalizationKeys.NextLevel);
             string summary = LocalizationKeys.OutcomeWaves;
             switch (levelSetup.FirstWaveOpening)
             {
@@ -1092,6 +1093,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
         Rect stick = desktop ? default : joystick.worldBound;
         Rect startWave = !startWaveButton.ClassListContains("is-hidden")
             ? startWaveButton.worldBound : default;
+        Rect hint = tutorialPanel.ClassListContains("is-hidden") ? default : tutorialPanel.worldBound;
         foreach (SpawnMarker marker in spawnMarkers)
         {
             if (marker.Point == null)
@@ -1116,6 +1118,8 @@ public sealed class GameplayToolkitView : MonoBehaviour
                 if (left + previewHeight > actions.xMin) limit = Mathf.Min(limit, actions.yMin - previewHeight - 8f);
                 if (startWave.width > 0 && left < startWave.xMax && left + previewHeight > startWave.xMin)
                     limit = Mathf.Min(limit, startWave.yMin - previewHeight - 8f);
+                if (hint.width > 0 && left < hint.xMax && left + previewHeight > hint.xMin)
+                    limit = Mathf.Min(limit, hint.yMin - previewHeight - 8f);
                 marker.Visible.style.left = left;
                 marker.Visible.style.top = Mathf.Clamp(target.y - previewHeight - 12f, 112f, Mathf.Max(112f, limit));
             }
@@ -1128,13 +1132,18 @@ public sealed class GameplayToolkitView : MonoBehaviour
                 float scaleY = Mathf.Abs(direction.y) > 0.001f ?
                     (height * 0.5f - (direction.y < 0f ? 142f : 148f)) / Mathf.Abs(direction.y) : float.PositiveInfinity;
                 Vector2 edgePosition = center + direction * Mathf.Min(scaleX, scaleY);
-                float limit = height - 148f;
+                float limit = height - 60f;
                 if (!desktop && edgePosition.x - 40f < stick.xMax) limit = Mathf.Min(limit, stick.yMin - 56f);
                 if (edgePosition.x + 40f > actions.xMin) limit = Mathf.Min(limit, actions.yMin - 56f);
                 if (startWave.width > 0 && edgePosition.x + 40f > startWave.xMin && edgePosition.x - 40f < startWave.xMax)
                     limit = Mathf.Min(limit, startWave.yMin - 56f);
+                float y = Mathf.Clamp(edgePosition.y, 142f, Mathf.Max(142f, Mathf.Min(limit, height - 148f)));
+                // Include the arrow above the badge and the distance label below it.
+                if (hint.width > 0 && edgePosition.x + 42f > hint.xMin && edgePosition.x - 42f < hint.xMax &&
+                    y + 60f > hint.yMin && y - 50f < hint.yMax)
+                    y = hint.yMax + 50f <= limit ? hint.yMax + 50f : Mathf.Max(142f, hint.yMin - 60f);
                 marker.Edge.style.left = edgePosition.x - SpawnBadgeRadius;
-                marker.Edge.style.top = Mathf.Clamp(edgePosition.y, 142f, Mathf.Max(142f, limit)) - SpawnBadgeRadius;
+                marker.Edge.style.top = y - SpawnBadgeRadius;
                 Vector3 offset = marker.Point.position - movement.transform.position;
                 offset.y = 0f;
                 SetText(marker.Distance, GameLocalization.Format(LocalizationKeys.Distance, Mathf.RoundToInt(offset.magnitude)));

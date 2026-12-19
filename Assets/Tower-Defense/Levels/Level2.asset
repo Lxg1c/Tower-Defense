@@ -18,16 +18,20 @@ MonoBehaviour:
   progressionId: level-2
   moneyReward: 100
   nextLevel: {fileID: 11400000, guid: cb5c51150a1d00246a4c47227a8a3809, type: 2}
+  unlockAfter: {fileID: 11400000, guid: bc3ccb7702bb15f498eb1b10478fdb29, type: 2}
+  campaignAssets: {fileID: 11400000, guid: a11b5a4c7db82d84aa02e80794eada38, type: 2}
   startingCoins: 10
   waves:
-  - coinReward: 4
+  - coinReward: 9
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
       - enemy: {fileID: 11400000, guid: f62b95056a15e784495bece55b6204e5, type: 2}
         count: 16
         spawnInterval: 0.65
-  - coinReward: 8
+  - coinReward: 10
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 1
       entries:
@@ -42,7 +46,8 @@ MonoBehaviour:
       - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
         count: 5
         spawnInterval: 0.6
-  - coinReward: 4
+  - coinReward: 8
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -60,7 +65,8 @@ MonoBehaviour:
       - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
         count: 7
         spawnInterval: 0.55
-  - coinReward: 5
+  - coinReward: 8
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 1
       entries:
@@ -78,7 +84,8 @@ MonoBehaviour:
       - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
         count: 9
         spawnInterval: 0.5
-  - coinReward: 5
+  - coinReward: 9
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -99,7 +106,8 @@ MonoBehaviour:
       - enemy: {fileID: 11400000, guid: f95b8e55cd011eb48aa6e5173af7e84e, type: 2}
         count: 1
         spawnInterval: 0.48
-  - coinReward: 6
+  - coinReward: 10
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 1
       entries:
@@ -127,6 +135,7 @@ MonoBehaviour:
         count: 1
         spawnInterval: 0.46
   - coinReward: 6
+    approachSpeedMultiplier: 1
     spawnGroups:
     - spawnPointIndex: 0
       entries:
@@ -160,14 +169,16 @@ MonoBehaviour:
     enemyDamageMultiplier: 1
     enemySpeedMultiplier: 1.08
     waves:
-    - coinReward: 4
+    - coinReward: 13
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
         - enemy: {fileID: 11400000, guid: f62b95056a15e784495bece55b6204e5, type: 2}
           count: 16
           spawnInterval: 0.65
-    - coinReward: 8
+    - coinReward: 12
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 1
         entries:
@@ -182,7 +193,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 5
           spawnInterval: 0.6
-    - coinReward: 4
+    - coinReward: 9
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -200,7 +212,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 7
           spawnInterval: 0.55
-    - coinReward: 5
+    - coinReward: 9
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 1
         entries:
@@ -218,7 +231,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 9
           spawnInterval: 0.5
-    - coinReward: 5
+    - coinReward: 10
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -239,7 +253,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: f95b8e55cd011eb48aa6e5173af7e84e, type: 2}
           count: 1
           spawnInterval: 0.48
-    - coinReward: 6
+    - coinReward: 10
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 1
         entries:
@@ -267,6 +282,7 @@ MonoBehaviour:
           count: 1
           spawnInterval: 0.46
     - coinReward: 6
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -299,14 +315,16 @@ MonoBehaviour:
     enemyDamageMultiplier: 1
     enemySpeedMultiplier: 1.16
     waves:
-    - coinReward: 4
+    - coinReward: 16
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
         - enemy: {fileID: 11400000, guid: f62b95056a15e784495bece55b6204e5, type: 2}
           count: 16
           spawnInterval: 0.65
-    - coinReward: 8
+    - coinReward: 15
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 1
         entries:
@@ -321,7 +339,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 5
           spawnInterval: 0.6
-    - coinReward: 4
+    - coinReward: 12
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -339,7 +358,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 7
           spawnInterval: 0.55
-    - coinReward: 5
+    - coinReward: 12
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 1
         entries:
@@ -357,7 +377,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 9
           spawnInterval: 0.5
-    - coinReward: 5
+    - coinReward: 12
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
@@ -378,7 +399,8 @@ MonoBehaviour:
         - enemy: {fileID: 11400000, guid: f95b8e55cd011eb48aa6e5173af7e84e, type: 2}
           count: 1
           spawnInterval: 0.48
-    - coinReward: 6
+    - coinReward: 12
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 1
         entries:
@@ -406,29 +428,30 @@ MonoBehaviour:
           count: 1
           spawnInterval: 0.46
     - coinReward: 6
+      approachSpeedMultiplier: 1
       spawnGroups:
       - spawnPointIndex: 0
         entries:
         - enemy: {fileID: 11400000, guid: f62b95056a15e784495bece55b6204e5, type: 2}
           count: 32
-          spawnInterval: 0.44
+          spawnInterval: 0.56
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 8
-          spawnInterval: 0.44
+          spawnInterval: 0.56
         - enemy: {fileID: 11400000, guid: 6e5fc2eada2b1e648b5eb908d61b18be, type: 2}
           count: 10
-          spawnInterval: 0.44
+          spawnInterval: 0.56
       - spawnPointIndex: 1
         entries:
         - enemy: {fileID: 11400000, guid: f62b95056a15e784495bece55b6204e5, type: 2}
           count: 24
-          spawnInterval: 0.44
+          spawnInterval: 0.56
         - enemy: {fileID: 11400000, guid: 8389da989cca75e46b9abc07f1d3b912, type: 2}
           count: 7
-          spawnInterval: 0.44
+          spawnInterval: 0.56
         - enemy: {fileID: 11400000, guid: 6e5fc2eada2b1e648b5eb908d61b18be, type: 2}
           count: 8
-          spawnInterval: 0.44
+          spawnInterval: 0.56
         - enemy: {fileID: 11400000, guid: f95b8e55cd011eb48aa6e5173af7e84e, type: 2}
           count: 3
-          spawnInterval: 0.44
+          spawnInterval: 0.56

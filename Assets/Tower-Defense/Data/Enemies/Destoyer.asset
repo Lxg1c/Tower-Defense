@@ -14,4 +14,4 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   prefab: {fileID: 6218495979346494038, guid: 1f3fe65a44e28c44db418a0e88f8d39c, type: 3}
   displayName: Destroyer
-  icon: {fileID: 21300000, guid: 6a270f06e32f6c94388e08db5c2135eb, type: 3}
+  icon: {fileID: 21300000, guid: 8c2aa9c5745b82942bbc3ea104ccd414, type: 3}

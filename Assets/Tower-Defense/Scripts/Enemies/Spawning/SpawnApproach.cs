@@ -8,6 +8,7 @@ public sealed class SpawnApproach : MonoBehaviour
     [SerializeField] private Transform[] waypoints;
 
     internal Transform[] Waypoints => waypoints;
+    internal void Configure(Transform[] path) => waypoints = path;
 
     internal void ValidateRoute()
     {

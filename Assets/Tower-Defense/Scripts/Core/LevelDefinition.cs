@@ -12,6 +12,9 @@ public sealed class LevelDefinition : ScriptableObject
     [Min(0)] public int moneyReward = 100;
     [Tooltip("Next authored level after victory. Leave empty for the final level.")]
     public LevelDefinition nextLevel;
+    [Tooltip("A Normal victory here unlocks this map. Empty for the opening location.")]
+    public LevelDefinition unlockAfter;
+    [SerializeField] internal CampaignAssets campaignAssets;
     [Min(0)] public int startingCoins = 10;
     [Tooltip("Groups run in order. Point 0 is the first entry in the scene's Spawn Points array.")]
     public LevelWave[] waves;
@@ -52,6 +55,9 @@ public sealed class LevelDefinition : ScriptableObject
         [Min(1)] public int count = 1;
         [Min(0)] public float spawnInterval = 1;
     }
+
+    public bool IsUnlocked(SkillTreeState progress) =>
+        unlockAfter == null || progress.HighestClearedDifficulty(unlockAfter.progressionId) >= 1;
 
     public int GetStartingCoins(int difficulty) =>
         difficulty == 1 ? startingCoins : Variant(difficulty).startingCoins;

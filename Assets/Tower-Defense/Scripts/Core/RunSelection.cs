@@ -32,6 +32,8 @@ public static class RunSelection
         if (current == null) throw new ArgumentNullException(nameof(current));
         if (current.nextLevel == null) return false;
         if (current.nextLevel == current) throw new ArgumentException("A level cannot follow itself.");
+        if (TestSettings.HasValue || IsPerformanceBenchmark || !current.nextLevel.IsUnlocked(PlayerProgression.State))
+            return false;
         Select(current.nextLevel, targetScene, 1);
         return true;
     }

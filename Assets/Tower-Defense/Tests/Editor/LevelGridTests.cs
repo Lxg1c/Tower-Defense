@@ -86,6 +86,66 @@ namespace TowerDefense.Tests
         }
 
         [Test]
+        public void MobileWallKeepsTheGateAndReducesTheSectionGeometry()
+        {
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tower-Defense/Prefabs/Buildings/Wall.prefab");
+            var wall = Object.Instantiate(prefab, gridObject.transform);
+            var span = wall.GetComponent<WallSpan>();
+            var filters = wall.GetComponentsInChildren<MeshFilter>(true);
+            var before = filters.Select(f => f.sharedMesh).ToArray();
+            var model = wall.transform.Find("WallModel").GetComponent<MeshFilter>();
+            var full = model.sharedMesh;
+            var body = wall.GetComponent<BoxCollider>();
+            var size = body.size;
+            span.ApplyMobileSection();
+            Assert.That(model.sharedMesh.GetIndexCount(0), Is.LessThan(full.GetIndexCount(0) / 3));
+            Assert.That(Vector3.Distance(model.sharedMesh.bounds.size, full.bounds.size), Is.LessThan(.001f));
+            Assert.That(Vector3.Distance(model.sharedMesh.bounds.center, full.bounds.center), Is.LessThan(.001f));
+            Assert.That(body.size, Is.EqualTo(size));
+            for (int i = 0; i < filters.Length; i++)
+                Assert.That(filters[i].sharedMesh, Is.SameAs(before[i] == full ? model.sharedMesh : before[i]), filters[i].name);
+            Assert.That(prefab.transform.Find("WallModel").GetComponent<MeshFilter>().sharedMesh, Is.SameAs(full));
+        }
+
+        [TestCase(3, 0f)]
+        [TestCase(4, 180f)]
+        [TestCase(11, 0f)]
+        [TestCase(13, 180f)]
+        public void FixedMobileWallStripsCoverTheSameRun(int cells, float yaw)
+        {
+            var wall = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Tower-Defense/Prefabs/Buildings/Wall.prefab")
+                .GetComponent<WallSpan>();
+            var full = Build(false);
+            var mobile = Build(true);
+            Assert.That(full.Length, Is.EqualTo(cells));
+            Assert.That(mobile.Length, Is.EqualTo(cells / 4 + cells % 4));
+            int first = 0;
+            foreach (var group in mobile)
+            {
+                int count = cells - first >= 4 ? 4 : 1;
+                var expected = full[first].bounds;
+                for (int i = 1; i < count; i++) expected.Encapsulate(full[first + i].bounds);
+                Assert.That(Vector3.Distance(group.bounds.center, expected.center), Is.LessThan(.001f));
+                Assert.That(Vector3.Distance(group.bounds.size, expected.size), Is.LessThan(.001f));
+                Assert.That(group.sharedMaterial, Is.SameAs(full[first].sharedMaterial));
+                Assert.That(group.GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0),
+                    Is.LessThan(count * full[first].GetComponent<MeshFilter>().sharedMesh.GetIndexCount(0) / 3));
+                first += count;
+            }
+            Assert.That(first, Is.EqualTo(cells));
+
+            MeshRenderer[] Build(bool optimized)
+            {
+                var run = new GameObject("Perimeter test").transform;
+                run.SetParent(gridObject.transform, false);
+                run.localScale = Vector3.one * 1.1f;
+                run.rotation = Quaternion.Euler(0, 90, 0);
+                wall.BuildSectionModels(run, cells * 3f / 1.1f, 3f, Quaternion.Euler(0, yaw, 0), optimized);
+                return run.GetComponentsInChildren<MeshRenderer>();
+            }
+        }
+
+        [Test]
         public void OneCellBuildingSnapsToItsCenterInRotatedGrid()
         {
             gridObject.transform.position = new Vector3(10f, 0f, 5f);

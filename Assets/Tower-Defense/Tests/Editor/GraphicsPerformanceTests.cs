@@ -30,7 +30,20 @@ namespace TowerDefense.Tests
                 Assert.That(details.sharedMaterials.Distinct().Count(), Is.EqualTo(mesh.subMeshCount));
                 Assert.That(details.sharedMaterials.All(m => m != null), Is.True);
                 Assert.That(mesh.subMeshCount, Is.LessThanOrEqualTo(7));
-                Assert.That(details.GetComponentsInChildren<Renderer>(true), Has.Length.EqualTo(1));
+                var lamps = details.GetComponentsInChildren<CourtyardLighting>(true).Single();
+                Assert.That(details.GetComponentsInChildren<Renderer>(true), Has.Length.EqualTo(2));
+                var lightRenderer = lamps.GetComponent<MeshRenderer>();
+                Assert.That(lightRenderer.enabled, Is.False);
+                Assert.That(lightRenderer.sharedMaterials, Has.Length.EqualTo(1));
+                Assert.That(lightRenderer.sharedMaterial.shader.name, Is.EqualTo("Tower Defense/Ground Light"));
+                Assert.That(lightRenderer.shadowCastingMode, Is.EqualTo(UnityEngine.Rendering.ShadowCastingMode.Off));
+                var lampData = new SerializedObject(lamps);
+                foreach (string key in new[] { "beaconMesh", "fullMesh" })
+                {
+                    var glow = (Mesh)lampData.FindProperty(key).objectReferenceValue;
+                    Assert.That(glow.subMeshCount, Is.EqualTo(1));
+                    Assert.That(glow.triangles.Length / 3, Is.EqualTo(key == "beaconMesh" ? 4 : 28));
+                }
                 Assert.That(details.GetComponentsInChildren<Collider>(true), Is.Empty);
                 Assert.That(details.GetComponentsInChildren<UnityEngine.AI.NavMeshObstacle>(true), Is.Empty);
                 Assert.That(details.GetComponentsInChildren<Light>(true), Is.Empty);

@@ -100,6 +100,98 @@ public static class CourtyardDetailBuilder
         Bake(groups);
     }
 
+    private static Mesh LampGlows(bool channels)
+    {
+        var points = new List<Vector3>();
+        var colors = new List<Color>();
+        var uv = new List<Vector2>();
+        var triangles = new List<int>();
+        void Glow(float x, float z, float w, float h, Color glow)
+        {
+            var origin = new Vector3(x, .033f, z + 15.18f);
+            int start = points.Count;
+            foreach (var corner in new[] {Vector2.zero, Vector2.up, Vector2.one, Vector2.right})
+            {
+                points.Add(origin + new Vector3(w * (corner.x - .5f), 0, h * (corner.y - .5f)));
+                colors.Add(glow);
+                uv.Add(corner);
+            }
+            triangles.AddRange(new[] {start, start+1, start+2, start+2, start+3, start});
+        }
+        foreach (int side in new[] {-1, 1})
+        {
+            Glow(side * 10, -5.34f, 7, 6, new Color(1f, .34f, .056f, .72f));
+            if (!channels) continue;
+            foreach (float x in new[] {14f, 23.45f})
+            {
+                foreach (float z in new[] {-5.34f, -19.4f})
+                    Glow(side * x, z, 7, 7, new Color(.035f, .63f, 1, .53f));
+                Glow(side * x, -12.4f, 1.65f, 17, new Color(.02f, .6f, .95f, .22f));
+            }
+        }
+        var mesh = new Mesh();
+        mesh.SetVertices(points);
+        mesh.SetUVs(0, uv);
+        mesh.SetColors(colors);
+        mesh.SetTriangles(triangles, 0);
+        return mesh;
+    }
+
+    private static T Save<T>(T value, string name, string extension) where T : Object
+    {
+        value.name = name;
+        string path = Art + name + extension;
+        var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+        if (asset == null)
+        {
+            AssetDatabase.CreateAsset(value, path);
+            return value;
+        }
+        EditorUtility.CopySerialized(value, asset);
+        Object.DestroyImmediate(value);
+        EditorUtility.SetDirty(asset);
+        AssetDatabase.SaveAssetIfDirty(asset);
+        return asset;
+    }
+
+    private static void AddLighting(MeshRenderer equipment, Material[] materials)
+    {
+        int LightSlot(string name)
+        {
+            int index = Array.FindIndex(materials, m => m.name == name);
+            if (index < 0) throw new InvalidOperationException($"Missing yard material {name}");
+            var lamp = new Material(materials[index]);
+            lamp.EnableKeyword("_EMISSION");
+            lamp.SetColor("_EmissionColor", lamp.GetColor("_EmissionColor") * 3);
+            materials[index] = Save(lamp, "Courtyard" + name, ".mat");
+            return index;
+        }
+
+        int beacon = LightSlot("AmberLens");
+        int channel = LightSlot("CyanStrip");
+        var child = new GameObject("Courtyard lamps");
+        child.transform.SetParent(equipment.transform, false);
+        var first = Save(LampGlows(false), "CourtyardBeacons", ".asset");
+        var full = Save(LampGlows(true), "CourtyardChannels", ".asset");
+        child.AddComponent<MeshFilter>().sharedMesh = first;
+        var glow = child.AddComponent<MeshRenderer>();
+        glow.enabled = false;
+        glow.shadowCastingMode = ShadowCastingMode.Off;
+        glow.receiveShadows = false;
+        glow.lightProbeUsage = LightProbeUsage.Off;
+        glow.reflectionProbeUsage = ReflectionProbeUsage.Off;
+        var material = new Material(Shader.Find("Tower Defense/Ground Light"));
+        material.SetFloat("_Strength", .38f);
+        glow.sharedMaterial = Save(material, "CourtyardGlow", ".mat");
+        var data = new SerializedObject(child.AddComponent<CourtyardLighting>());
+        data.FindProperty("beaconMesh").objectReferenceValue = first;
+        data.FindProperty("fullMesh").objectReferenceValue = full;
+        data.FindProperty("equipment").objectReferenceValue = equipment;
+        data.FindProperty("beaconSlot").intValue = beacon;
+        data.FindProperty("channelSlot").intValue = channel;
+        data.ApplyModifiedPropertiesWithoutUndo();
+    }
+
     private static void Bake(Dictionary<Material, List<CombineInstance>> groups)
     {
         var temporary = new List<Mesh>();
@@ -133,6 +225,7 @@ public static class CourtyardDetailBuilder
             AssetDatabase.SaveAssetIfDirty(mesh);
             root.AddComponent<MeshFilter>().sharedMesh = mesh;
             var renderer = root.AddComponent<MeshRenderer>();
+            AddLighting(renderer, materials);
             renderer.sharedMaterials = materials;
             renderer.shadowCastingMode = ShadowCastingMode.Off;
             renderer.lightProbeUsage = LightProbeUsage.Off;

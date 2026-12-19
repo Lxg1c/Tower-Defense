@@ -14,6 +14,36 @@ namespace TowerDefense.Tests
 {
     public sealed partial class LevelTempoTests
     {
+        [UnityTest]
+        public IEnumerator CampaignControlShooterFollowsEastRoadWhenTheWallBlocksItsTarget()
+        {
+            var map = Object.FindFirstObjectByType<CampaignPrototype>().Layout;
+            yield return Buy(AtPlot(map.core));
+            var pad = AtPlot(map.towers[2]);
+            yield return Buy(pad, "Cannon Turret");
+            TowerSelectionModal.Instance.Close();
+            StandAt(CampaignLayouts.Position(map.start));
+            yield return new WaitForSeconds(2);
+            var target = pad.BuiltObject.GetComponent<TowerHealth>();
+            var road = Object.FindObjectsByType<SpawnApproach>(FindObjectsSortMode.None)
+                .Single(p => waves.GetSpawnPointNumber(p.transform) == 3).Waypoints;
+            var turn = road[road.Length - 2];
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(
+                "Assets/Tower-Defense/Prefabs/Mobs/EnemyShooter.prefab");
+            var position = CampaignLayouts.Position(new Vector2(85, 52)) + Vector3.up * .55f;
+            var mob = Object.Instantiate(prefab, position, Quaternion.identity, waves.transform).GetComponent<MobCore>();
+            var nav = mob.GetComponent<DefaultNav>();
+            nav.SetApproachRoute(new[] { turn, road.Last() });
+            Physics.SyncTransforms();
+            Assert.That(mob.Agent.isOnNavMesh, Is.True);
+            Assert.That(Vector3.Distance(mob.transform.position, mob.GetTargetPoint(target)),
+                Is.LessThan(mob.CombatBehavior.AttackRange));
+            Assert.That(mob.GetComponent<RangedAttack>().HasFiringLine(mob, target), Is.False);
+            nav.UpdateDestination(mob, target);
+            Assert.That(Vector3.Distance(mob.Agent.destination, turn.position), Is.LessThan(1),
+                $"A covered target must not pull the shooter off its road to {mob.Agent.destination}.");
+        }
+
         [UnityTest, Timeout(60000)]
         public IEnumerator ShooterAdvancesPastCoverAfterGateBreach()
         {

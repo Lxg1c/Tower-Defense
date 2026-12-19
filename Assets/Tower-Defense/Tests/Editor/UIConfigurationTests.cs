@@ -54,14 +54,30 @@ namespace TowerDefense.Tests
                 var titles = Enumerable.Range(0, units.arraySize).Select(index =>
                 {
                     var entry = units.GetArrayElementAtIndex(index);
-                    Assert.That(entry.FindPropertyRelative("preview").objectReferenceValue, Is.Not.Null);
+                    string title = entry.FindPropertyRelative("title").stringValue;
+                    var enemy = entry.FindPropertyRelative("enemy").objectReferenceValue as EnemyOption;
+                    var preview = entry.FindPropertyRelative("preview").objectReferenceValue;
+                    if (title.StartsWith("guide-enemy-"))
+                    {
+                        Assert.That(enemy, Is.Not.Null, title);
+                        Assert.That(title, Is.EqualTo("guide-enemy-" + enemy.displayName.ToLowerInvariant()));
+                        Assert.That(preview, Is.Null, $"Duplicate icon on {title}");
+                        Assert.That(enemy.icon, Is.Not.Null, title);
+                        Assert.That(AssetDatabase.GetAssetPath(enemy.icon),
+                            Is.EqualTo($"{root}Art/UI/Previews/Enemies/{enemy.displayName}.png"));
+                    }
+                    else
+                    {
+                        Assert.That(enemy, Is.Null, title);
+                        Assert.That(preview, Is.Not.Null, title);
+                    }
                     foreach (string field in new[] { "title", "description", "category", "role" })
                     {
                         string key = entry.FindPropertyRelative(field).stringValue;
                         foreach (var table in tables)
                             Assert.That(table.GetEntry(key)?.Value, Is.Not.Null.And.Not.Empty, key);
                     }
-                    return entry.FindPropertyRelative("title").stringValue;
+                    return title;
                 }).ToArray();
                 Assert.That(titles, Is.EquivalentTo(expected));
             }
@@ -277,18 +293,22 @@ namespace TowerDefense.Tests
         }
 
         [Test]
-        public void MenuOffersOneLevelAndItsTestRun()
+        public void MenuUsesTheSameCampaignChainAsTheVictoryScreen()
         {
             var scene = EditorSceneManager.OpenPreviewScene(ScenePaths[0]);
             try
             {
                 var menu = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<MainMenu>(true)).Single();
-                var data = new SerializedObject(menu);
-                var levels = data.FindProperty("levels");
-                Assert.That(levels.arraySize, Is.EqualTo(1));
-                var level = levels.GetArrayElementAtIndex(0).objectReferenceValue as LevelDefinition;
-                Assert.That(level, Is.Not.Null);
-                Assert.That(level.progressionId, Is.EqualTo("level-1"));
+                Assert.That(menu.LevelCount, Is.EqualTo(3));
+                for (int i = 0; i < menu.LevelCount; i++)
+                {
+                    var level = menu.GetLevel(i);
+                    Assert.That(level.progressionId, Is.EqualTo($"level-{i + 1}"));
+                    Assert.That(level.unlockAfter, Is.EqualTo(menu.GetLevel(i - 1)));
+                    Assert.That(level.nextLevel, Is.EqualTo(menu.GetLevel(i + 1)));
+                    Assert.DoesNotThrow(() => level.ValidateAll(i + 1));
+                    if (i > 0) Assert.That(level.campaignAssets, Is.Not.Null);
+                }
                 Assert.That(EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path), Is.EqualTo(ScenePaths));
                 var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(
                     "Assets/Tower-Defense/UI/Toolkit/Menu.uxml");

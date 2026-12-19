@@ -13,6 +13,8 @@ internal sealed class MapCameraBounds : MonoBehaviour
     private readonly Vector3[] frustumCorners = new Vector3[4];
     private Camera gameplayCamera;
 
+    internal void SetGround(MeshCollider surface) => ground = surface;
+
     private void Awake()
     {
         gameplayCamera = GetComponent<Camera>();

@@ -10,7 +10,10 @@ internal static class BuildingGuide
         public string description;
         public string category;
         public string role;
+        public EnemyOption enemy;
         public Sprite preview;
+
+        public Sprite Preview => enemy != null ? enemy.icon : preview;
     }
 
     private const string PulseKey = "TowerDefense.BuildingGuide.Pulse";
