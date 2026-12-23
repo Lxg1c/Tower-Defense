@@ -35,6 +35,8 @@ public sealed class BuildingProjection : MonoBehaviour
             wall && (!TryGetComponent(out WallSpan span) || !span.HasPerimeter));
     }
 
+    internal void PlayPerimeter(Material template) => StartProjection(template, 1.65f, false);
+
     internal void PlayAlly(Material template) => StartProjection(template, 0.62f, false);
 
     // The moving hero follows PlayerHealth's clock. Disabling the effect restores all materials.

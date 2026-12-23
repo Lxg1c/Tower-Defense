@@ -6,7 +6,7 @@ using UnityEngine.AI;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public sealed class EnemyRoutePreview : MonoBehaviour
 {
-    [SerializeField] private WaveSpawner spawner;
+    private WaveSpawner spawner;
     [SerializeField] private Transform spawnPoint;
     [SerializeField] private Transform streetExit;
     [SerializeField] private Transform entranceThreshold;
@@ -32,6 +32,8 @@ public sealed class EnemyRoutePreview : MonoBehaviour
     private float opacity;
     private float length;
     private bool routeAvailable;
+
+    internal void Bind(WaveSpawner source) => spawner = source;
 
     internal void Configure(Transform spawn, Transform threshold, MeshCollider surface)
     {
@@ -155,6 +157,8 @@ public sealed class EnemyRoutePreview : MonoBehaviour
             {
                 float fraction = (float)step / steps;
                 Vector3 position = Vector3.Lerp(from, to, fraction);
+                // A spawn can sit below a closed street hatch. Project onto its lid from above.
+                position.y = Mathf.Max(position.y, streetSurface.bounds.max.y);
                 var ray = new Ray(position + Vector3.up * 2f, Vector3.down);
                 if (!streetSurface.Raycast(ray, out RaycastHit hit, 4f)) return false;
                 Vector3 sample = hit.point + Vector3.up * SurfaceOffset;

@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 3c842545ab9f8d943ab87fa90bd6bdcc, type: 3}
   m_Name: CampaignAssets
   m_EditorClassIdentifier: 
+  city: {fileID: 5610013427975607546, guid: 69a3ba63e4591cc4fa3dd385071e5ec4, type: 3}
   defense: {fileID: 11400000, guid: 76a684b26dd17334a93174adb34232b4, type: 2}
   mortar: {fileID: 11400000, guid: b0af211d93ecf274f8e7e7c249d047ca, type: 2}
   barracks: {fileID: 11400000, guid: bb90f16cf9711994e82a9f0eb2fc4685, type: 2}
@@ -26,6 +27,7 @@ MonoBehaviour:
   ground: {fileID: 2100000, guid: 873ea855df9fc3f44b3ea7770ee34d3e, type: 2}
   asphalt: {fileID: 2100000, guid: 732446a75ee5bae4fb8b4451491a1f73, type: 2}
   threshold: {fileID: 6559062322377102549, guid: 11c99f34ec95f8641b18fc7fe4d1383b, type: 2}
+  windowGlass: {fileID: 3067383318313473019, guid: 58c8f11e338bc9d44b3870eb16e38418, type: 2}
   buildings:
   - id: K7RepairWorkshop
     mesh: {fileID: 2753081573702446717, guid: eceafe9591ab2a941aefb8bbfb0c2223, type: 3}

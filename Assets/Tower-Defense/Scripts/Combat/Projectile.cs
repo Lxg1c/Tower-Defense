@@ -26,6 +26,20 @@ public class Projectile : MonoBehaviour
     private bool homingEnabled;
     private Transform owner;
     private bool impacted;
+    internal PlayerGun Gun { get; private set; }
+
+    private bool playerShot;
+    private PlayerHealth hitRecovery;
+    internal void ConfigureGun(R07Build.Gun gun, PlayerHealth recovery = null)
+    {
+        hitRecovery = recovery;
+        Gun = gun.Type;
+        playerShot = true;
+        R07ShotColor.Apply(gameObject, Gun, R07ShotColor.Effect.Bullet);
+        speed *= gun.Velocity;
+        if (Gun == PlayerGun.Standard) return;
+        transform.localScale *= Gun == PlayerGun.Heavy ? 1.55f : Gun == PlayerGun.Rapid ? .75f : 1.2f;
+    }
 
     public void Init(Damageable target, float damage, Transform owner = null)
     {
@@ -169,7 +183,16 @@ public class Projectile : MonoBehaviour
     private bool DamageTarget(Damageable victim)
     {
         bool hitMob = victim is MobHealth && damage > 0f;
+        float before = victim.CurrentHealth;
         victim.TakeDamage(damage);
+        if (hitMob && hitRecovery && victim.CurrentHealth < before) hitRecovery.OnGunHit();
+        if (Gun == PlayerGun.Cryo && hitMob && victim && victim.IsTargetable &&
+            victim.TryGetComponent<MobCore>(out var mob) && !mob.TryGetComponent<FlyingNav>(out _) &&
+            mob.TryGetComponent<UnityEngine.AI.NavMeshAgent>(out _))
+        {
+            if (!mob.TryGetComponent<MobSlowEffect>(out var slow)) slow = mob.gameObject.AddComponent<MobSlowEffect>();
+            slow.Apply(.55f, 1.2f);
+        }
         return hitMob;
     }
 
@@ -179,7 +202,10 @@ public class Projectile : MonoBehaviour
         transform.position = point;
         GameObject effect = hitMob && mobImpactPrefab != null ? mobImpactPrefab : impactPrefab;
         if (effect != null)
-            Instantiate(effect, point, Quaternion.LookRotation(normal.sqrMagnitude > 0f ? normal : Vector3.up));
+        {
+            var burst = Instantiate(effect, point, Quaternion.LookRotation(normal.sqrMagnitude > 0f ? normal : Vector3.up));
+            if (playerShot) R07ShotColor.Apply(burst, Gun, R07ShotColor.Effect.Hit);
+        }
         Destroy(gameObject);
     }
 

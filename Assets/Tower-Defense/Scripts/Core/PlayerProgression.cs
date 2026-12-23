@@ -4,7 +4,8 @@ using UnityEngine;
 /// <summary>Local permanent progression. Level coins remain a separate per-run currency.</summary>
 public static class PlayerProgression
 {
-    private const string SaveKey = "TowerDefense.Progression.v2";
+    internal const string SaveKey = "TowerDefense.Progression.v3";
+    private const string RankedSaveKey = "TowerDefense.Progression.v2";
     private const string LegacySaveKey = "TowerDefense.SkillTree.v1";
     private static SkillTreeState state;
     private static bool openSkillsOnNextMenu;
@@ -16,23 +17,24 @@ public static class PlayerProgression
         get
         {
             if (state != null) return state;
-            string json = PlayerPrefs.GetString(SaveKey, "");
-            if (!string.IsNullOrEmpty(json)) state = JsonUtility.FromJson<SkillTreeState>(json);
-            else
-            {
-                string oldJson = PlayerPrefs.GetString(LegacySaveKey, "");
-                state = string.IsNullOrEmpty(oldJson) ? new SkillTreeState() : SkillTreeState.MigrateLegacy(oldJson);
-                if (!string.IsNullOrEmpty(oldJson)) Save();
-            }
-            if (state == null) throw new InvalidOperationException("Saved skill progression could not be read.");
-            state.Validate();
+            string current = PlayerPrefs.GetString(SaveKey, "");
+            string ranked = string.IsNullOrEmpty(current) ? PlayerPrefs.GetString(RankedSaveKey, "") : "";
+            string old = string.IsNullOrEmpty(current) && string.IsNullOrEmpty(ranked)
+                ? PlayerPrefs.GetString(LegacySaveKey, "") : "";
+            var profile = !string.IsNullOrEmpty(current) ? JsonUtility.FromJson<SkillTreeState>(current) :
+                !string.IsNullOrEmpty(ranked) ? JsonUtility.FromJson<SkillTreeState>(ranked) :
+                !string.IsNullOrEmpty(old) ? SkillTreeState.MigrateLegacy(old) : new SkillTreeState();
+            if (profile == null) throw new InvalidOperationException("Saved skill progression could not be read.");
+            profile.Validate();
+            state = profile;
+            if (!string.IsNullOrEmpty(ranked) || !string.IsNullOrEmpty(old)) Save();
             return state;
         }
     }
 
-    public static void RecordVictory(string levelId, int difficulty, int reward)
+    public static void RecordVictory(string levelId, int difficulty, int reward, int waves = 0, int clean = 0)
     {
-        State.RecordVictory(levelId, difficulty, reward);
+        State.RecordVictory(levelId, difficulty, reward, waves, clean);
         Save();
     }
 
@@ -52,6 +54,13 @@ public static class PlayerProgression
     public static bool TryUpgrade(PlayerSkill skill)
     {
         if (!State.TryUpgrade(skill)) return false;
+        Save();
+        return true;
+    }
+
+    public static bool TryEquip(PlayerChassis frame, PlayerGun left, PlayerGun right)
+    {
+        if (!State.TryEquip(frame, left, right)) return false;
         Save();
         return true;
     }

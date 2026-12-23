@@ -119,6 +119,16 @@ namespace TowerDefense.Tests
             Time.timeScale = 3;
             waves.StartNextWave();
             Assert.That(waves.IsCombatPhase, Is.True);
+            var setup = Object.FindFirstObjectByType<LevelSetup>();
+            if (mine)
+            {
+                var core = Base.Instance;
+                core.TakeDamage(2);
+                core.TakeDamage(4);
+                core.Heal(6);
+                Assert.That(core.CurrentHealth, Is.EqualTo(core.MaxHealth));
+                Assert.That(setup.CleanWaves, Is.Zero);
+            }
             float deadline = Time.realtimeSinceStartup + 15;
             while (waves.IsCombatPhase && Time.realtimeSinceStartup < deadline)
             {
@@ -127,6 +137,9 @@ namespace TowerDefense.Tests
                 yield return null;
             }
             Assert.That(waves.CurrentPhase, Is.EqualTo(WaveSpawner.Phase.AllCompleted));
+            Assert.That(setup.CoreWasHit(0), Is.EqualTo(mine));
+            Assert.That(setup.CleanWaves, Is.EqualTo(mine ? 0 : 1));
+            Assert.That(PlayerProgression.State.BestDefense(setup.CurrentLevel.progressionId, 1, 1), Is.Null);
             yield return new WaitForSecondsRealtime(.45f);
             var panel = Object.FindFirstObjectByType<GameplayToolkitView>().GetComponent<UIDocument>()
                 .rootVisualElement.Q("victoryPanel");
@@ -142,7 +155,7 @@ namespace TowerDefense.Tests
         [UnityTest, Explicit("Fast-forward five city waves for the actual campaign victory UI")]
         public IEnumerator OutcomeWinPicture()
         {
-            const string key = "TowerDefense.Progression.v2";
+            const string key = PlayerProgression.SaveKey;
             var saved = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;
             try
             {
@@ -177,6 +190,12 @@ namespace TowerDefense.Tests
                 Assert.That(panel.Q("replayButton").ClassListContains("is-hidden"), Is.False);
                 Assert.That(panel.Q("victoryPrimaryReplay").ClassListContains("is-hidden"), Is.True);
                 Assert.That(setup.VictoryMoneyReward, Is.EqualTo(100));
+                Assert.That(panel.Q("defenseResult").ClassListContains("is-hidden"), Is.False);
+                Assert.That(panel.Q("waveMarks").childCount, Is.EqualTo(waves.WaveCount));
+                Assert.That(setup.CleanWaves, Is.EqualTo(waves.WaveCount));
+                Assert.That(panel.Q<Label>("bestDefense").text, Is.EqualTo(GameLocalization.Text(LocalizationKeys.OutcomePerfect)));
+                Assert.That(PlayerProgression.State.BestDefense(setup.CurrentLevel.progressionId, 1, waves.WaveCount),
+                    Is.EqualTo(waves.WaveCount));
                 yield return CaptureEffect("victory-replay");
             }
             finally
@@ -265,7 +284,7 @@ namespace TowerDefense.Tests
             typeof(Shooter).GetProperty("CurrentTarget").SetValue(shooter, health);
             var orb = new GameObject("Test orb");
             orb.transform.position = start;
-            typeof(PlayerUltimate).GetField("activeOrb", flags).SetValue(ultimate, orb);
+            ((GameObject[])typeof(PlayerUltimate).GetField("charges", flags).GetValue(ultimate))[0] = orb;
             typeof(PlayerUltimate).GetMethod("Launch", flags).Invoke(ultimate, new object[]{ 1f });
             float hp = health.CurrentHealth;
             var end = Time.time + 1.5f;

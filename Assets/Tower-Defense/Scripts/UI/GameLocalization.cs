@@ -25,6 +25,8 @@ public static class GameLocalization
     public static event Action Changed;
     public static bool IsReady => ActiveTable != null || FallbackTable != null;
     public static string Language => ActiveTable?.LocaleIdentifier.Code ?? FallbackLanguage;
+    internal static CultureInfo NumberCulture =>
+        (ActiveTable ?? FallbackTable)?.LocaleIdentifier.CultureInfo ?? CultureInfo.InvariantCulture;
     private static StringTable ActiveTable => Application.isPlaying ? table : null;
 
     private static StringTable FallbackTable

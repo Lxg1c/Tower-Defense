@@ -23,13 +23,14 @@ public sealed class MenuToolkitView : MonoBehaviour
     private PreviewPage editorPreview = PreviewPage.Campaign;
 
     private Button[] skillButtons;
+    [SerializeField] private R07Rig robotPreview;
     private Button[] armorPreviews;
     private Button[] leftWeaponPreviews;
     private Button[] rightWeaponPreviews;
     private Button upgradeSkill;
     private VisualElement guidePage;
     private string selectedGuideEntry = "Ratusha";
-    private int selectedSkill;
+    private SkillWebView web;
     private int previewArmor;
     private int previewLeftWeapon;
     private int previewRightWeapon;
@@ -107,17 +108,13 @@ public sealed class MenuToolkitView : MonoBehaviour
     private float fpsElapsed;
     private int fpsFrames;
 
-    private static readonly PlayerSkill[] Skills =
-        { PlayerSkill.Vitality, PlayerSkill.Firepower, PlayerSkill.RapidFire };
-    private static readonly string[] SkillKeys = { LocalizationKeys.Vitality, LocalizationKeys.Firepower, LocalizationKeys.RapidFire };
-    private static readonly string[] SkillIcons = { "talent-vitality", "talent-firepower", "talent-rapid-fire" };
-    private static readonly string[] SkillBonusKeys = { LocalizationKeys.VitalityBonus, LocalizationKeys.FirepowerBonus, LocalizationKeys.RapidBonus };
-
-    // Equipment mockups are for menu comparison until equipment affects combat.
-    private static readonly (string Key, float Armor, float Speed)[] ArmorExamples =
-        { (LocalizationKeys.BaseName, 20f, 3f), (LocalizationKeys.AssaultName, 35f, 2.6f), (LocalizationKeys.ScoutName, 12f, 3.6f) };
-    private static readonly (string Key, float Damage, float Rate)[] WeaponExamples =
-        { (LocalizationKeys.StandardName, 5f, 2f), (LocalizationKeys.HeavyName, 8f, 1.4f), (LocalizationKeys.RapidName, 4f, 2.6f) };
+    private R07Portrait portrait;
+    private Button applyKit;
+    private static readonly PlayerSkill[] Skills = (PlayerSkill[])Enum.GetValues(typeof(PlayerSkill));
+    private static readonly string[] ArmorNames =
+        { LocalizationKeys.BaseName, LocalizationKeys.AssaultName, LocalizationKeys.ScoutName, LocalizationKeys.AegisName };
+    private static readonly string[] WeaponNames =
+        { LocalizationKeys.StandardName, LocalizationKeys.HeavyName, LocalizationKeys.RapidName, LocalizationKeys.CryoName };
 
     private void OnEnable()
     {
@@ -182,10 +179,12 @@ public sealed class MenuToolkitView : MonoBehaviour
         leftWeaponSlot = root.Q<Button>("leftWeaponSlot");
         rightWeaponSlot = root.Q<Button>("rightWeaponSlot");
         moduleSlot = root.Q<Button>("moduleSlot");
-        armorPreviews = FindButtons("baseArmorPreview", "assaultArmorPreview", "scoutArmorPreview");
-        leftWeaponPreviews = FindButtons("leftStandardPreview", "leftHeavyPreview", "leftRapidPreview");
-        rightWeaponPreviews = FindButtons("rightStandardPreview", "rightHeavyPreview", "rightRapidPreview");
-        skillButtons = FindButtons("vitalitySkill", "firepowerSkill", "rapidFireSkill");
+        armorPreviews = FindButtons("baseArmorPreview", "assaultArmorPreview", "scoutArmorPreview", "aegisArmorPreview");
+        leftWeaponPreviews = FindButtons("leftStandardPreview", "leftHeavyPreview", "leftRapidPreview", "leftCryoPreview");
+        rightWeaponPreviews = FindButtons("rightStandardPreview", "rightHeavyPreview", "rightRapidPreview", "rightCryoPreview");
+        applyKit = root.Q<Button>("applyKit");
+        skillButtons = FindButtons(Skills.Select(skill => char.ToLowerInvariant(skill.ToString()[0]) +
+            skill.ToString().Substring(1) + "Skill").ToArray());
         upgradeSkill = root.Q<Button>("upgradeSkill");
         standardModule = root.Q<Button>("standardModule");
         overdriveModule = root.Q<Button>("overdriveModule");
@@ -217,7 +216,7 @@ public sealed class MenuToolkitView : MonoBehaviour
             armorSlot == null || leftWeaponSlot == null || rightWeaponSlot == null || moduleSlot == null ||
             armorPreviews.Any(button => button == null) || leftWeaponPreviews.Any(button => button == null) ||
             rightWeaponPreviews.Any(button => button == null) || skillButtons.Any(button => button == null) ||
-            upgradeSkill == null || standardModule == null || overdriveModule == null ||
+            applyKit == null || upgradeSkill == null || standardModule == null || overdriveModule == null ||
             fpsLabel == null || fpsToggle == null || languageDropdown == null ||
             lightingDropdown == null || graphicsQualityDropdown == null || screenModeDropdown == null || normalMapsToggle == null ||
             ambientOcclusionToggle == null ||
@@ -228,6 +227,14 @@ public sealed class MenuToolkitView : MonoBehaviour
             if (Application.isPlaying)
                 Debug.LogError("[MenuToolkitView] Menu.uxml is missing a required named element.", this);
             return false;
+        }
+        web = new SkillWebView(skillsPage, skillButtons, upgradeSkill);
+        for (int i = 0; i < armorPreviews.Length; i++)
+        {
+            int id = i;
+            R07Glyphs.Bind(armorPreviews[i].Q(className: "part-icon"), () => 12 + id);
+            R07Glyphs.Bind(leftWeaponPreviews[i].Q(className: "part-icon"), () => 16 + id);
+            R07Glyphs.Bind(rightWeaponPreviews[i].Q(className: "part-icon"), () => 16 + id);
         }
         languageDropdown.choices = new System.Collections.Generic.List<string> { RussianOption, EnglishOption };
         renderScaleSlider.lowValue = GamePerformanceSettings.MinRenderScalePercent;
@@ -283,16 +290,7 @@ public sealed class MenuToolkitView : MonoBehaviour
             leftWeaponPreviews[i].clicked += () => SelectWeaponPreview(true, option);
             rightWeaponPreviews[i].clicked += () => SelectWeaponPreview(false, option);
         }
-        for (int i = 0; i < skillButtons.Length; i++)
-        {
-            int option = i;
-            skillButtons[i].clicked += () =>
-            {
-                selectedSkill = option;
-                RefreshSkills();
-            };
-        }
-        upgradeSkill.clicked += () => PlayerProgression.TryUpgrade(Skills[selectedSkill]);
+        applyKit.clicked += ApplyKit;
         standardModule.clicked += () => PlayerProgression.TryEquipWeaponModule(PlayerWeaponModule.Standard);
         overdriveModule.clicked += SelectOverdrive;
         root.Q<Button>("settingsButton").clicked += ShowSettings;
@@ -380,6 +378,7 @@ public sealed class MenuToolkitView : MonoBehaviour
 
     private void OnDisable()
     {
+        DisposePortrait();
         motion.Clear();
         if (!bound) return;
         StopLevelSlide();
@@ -406,6 +405,7 @@ public sealed class MenuToolkitView : MonoBehaviour
             return;
         }
 #endif
+        portrait?.Tick();
         if (!bound || !GamePerformanceSettings.ShowFps) return;
         fpsElapsed += Time.unscaledDeltaTime;
         fpsFrames++;
@@ -621,43 +621,16 @@ public sealed class MenuToolkitView : MonoBehaviour
         };
     }
 
+    private static void Pulse(VisualElement element)
+    {
+        element.AddToClassList("kit-pulse");
+        element.schedule.Execute(() => element.RemoveFromClassList("kit-pulse")).StartingIn(155);
+    }
+
     private void RefreshSkills()
     {
-        SkillTreeState state = Progress;
-        moneyLabel.text = state.Money.ToString();
-        for (int i = 0; i < Skills.Length; i++)
-        {
-            int rank = state.Rank(Skills[i]);
-            bool unlocked = state.IsUnlocked(Skills[i]);
-            skillButtons[i].Q<Label>("rank").text = unlocked ? GameLocalization.Format(LocalizationKeys.Rank, rank, SkillTreeState.MaxRank) :
-                GameLocalization.Text(LocalizationKeys.Locked);
-            skillButtons[i].EnableInClassList("is-locked", !unlocked);
-            skillButtons[i].EnableInClassList("is-selected", i == selectedSkill);
-        }
-
-        PlayerSkill skill = Skills[selectedSkill];
-        int currentRank = state.Rank(skill);
-        int cost = state.NextCost(skill);
-        bool available = state.IsUnlocked(skill);
-        var detailIcon = root.Q("skillDetailIcon");
-        for (int i = 0; i < SkillIcons.Length; i++)
-            detailIcon.EnableInClassList(SkillIcons[i], i == selectedSkill);
-        root.Q<Label>("skillDetailTitle").text = GameLocalization.Text(SkillKeys[selectedSkill]);
-        root.Q<Label>("skillDetailRank").text = GameLocalization.Format(LocalizationKeys.RankDetail, currentRank, SkillTreeState.MaxRank);
-        root.Q<Label>("skillDetailBonus").text = GameLocalization.Text(SkillBonusKeys[selectedSkill]);
-        root.Q<Label>("skillDetailRequirement").text = selectedSkill == 0
-            ? GameLocalization.Text(LocalizationKeys.UnlockBranches) :
-            available ? "" : GameLocalization.Text(LocalizationKeys.RequiresVitality);
-
-        var steps = root.Q("skillRankSteps");
-        for (int i = 0; i < steps.childCount; i++)
-            steps[i].EnableInClassList("is-earned", i < currentRank);
-
-        root.Q<Label>("upgradeSkillText").text = !available ? GameLocalization.Text(LocalizationKeys.Locked) :
-            cost == 0 ? GameLocalization.Text(LocalizationKeys.MaxRank) : GameLocalization.Text(LocalizationKeys.Upgrade);
-        root.Q("upgradeSkillPrice").EnableInClassList("is-hidden", !available || cost == 0);
-        root.Q<Label>("upgradeSkillCost").text = cost.ToString();
-        upgradeSkill.SetEnabled(available && cost > 0 && state.Money >= cost);
+        moneyLabel.text = Progress.Money.ToString();
+        web.Refresh(Progress);
     }
 
     private void SelectOverdrive()
@@ -711,81 +684,74 @@ public sealed class MenuToolkitView : MonoBehaviour
     private void SelectArmorPreview(int option)
     {
         previewArmor = option;
-        for (int i = 0; i < armorPreviews.Length; i++)
-        {
-            armorPreviews[i].EnableInClassList("is-selected", i == option);
-        }
-        RefreshEquipmentLabels();
-        RefreshAppearancePreview();
-        RefreshLoadoutStats();
+        RefreshLoadout();
+        portrait?.Present(PreviewKit);
     }
 
     private void SelectWeaponPreview(bool left, int option)
     {
         if (left) previewLeftWeapon = option;
         else previewRightWeapon = option;
-        Button[] options = left ? leftWeaponPreviews : rightWeaponPreviews;
-        for (int i = 0; i < options.Length; i++)
-            options[i].EnableInClassList("is-selected", i == option);
-        RefreshEquipmentLabels();
         ShowLoadoutCatalog("weapon", left);
-        RefreshAppearancePreview();
-        RefreshLoadoutStats();
+        RefreshLoadout();
+        portrait?.Present(PreviewKit, left);
+    }
+
+    private R07Build PreviewKit => new(Progress, (PlayerChassis)previewArmor,
+        (PlayerGun)previewLeftWeapon, (PlayerGun)previewRightWeapon);
+
+    private void ApplyKit()
+    {
+        if (PlayerProgression.TryEquip((PlayerChassis)previewArmor,
+            (PlayerGun)previewLeftWeapon, (PlayerGun)previewRightWeapon)) Pulse(loadoutPortrait);
     }
 
     private void RefreshEquipmentLabels()
     {
-        var armor = ArmorExamples[previewArmor];
-        var left = WeaponExamples[previewLeftWeapon];
-        var right = WeaponExamples[previewRightWeapon];
-        armorSlot.text = GameLocalization.Text(LocalizationKeys.ArmorSlot) + "\n" + GameLocalization.Text(armor.Key);
-        leftWeaponSlot.text = GameLocalization.Text(LocalizationKeys.LeftWeapon) + "\n" + GameLocalization.Text(left.Key);
-        rightWeaponSlot.text = GameLocalization.Text(LocalizationKeys.RightWeapon) + "\n" + GameLocalization.Text(right.Key);
+        armorSlot.text = GameLocalization.Text(LocalizationKeys.ArmorSlot) + "\n" + GameLocalization.Text(ArmorNames[previewArmor]);
+        leftWeaponSlot.text = GameLocalization.Text(LocalizationKeys.LeftWeapon) + "\n" + GameLocalization.Text(WeaponNames[previewLeftWeapon]);
+        rightWeaponSlot.text = GameLocalization.Text(LocalizationKeys.RightWeapon) + "\n" + GameLocalization.Text(WeaponNames[previewRightWeapon]);
+        var state = Progress;
+        bool changed = (int)state.Chassis != previewArmor || (int)state.LeftGun != previewLeftWeapon ||
+                       (int)state.RightGun != previewRightWeapon;
+        applyKit.text = GameLocalization.Text(changed ? LocalizationKeys.ApplyKit : LocalizationKeys.ActiveKit);
+        applyKit.SetEnabled(changed);
         for (int i = 0; i < armorPreviews.Length; i++)
-            armorPreviews[i].Q<Label>(className: "preview-status").text = i == previewArmor
-                ? GameLocalization.Text(LocalizationKeys.Shown) : GameLocalization.Text(LocalizationKeys.TryOn);
-    }
-
-    private void RefreshAppearancePreview()
-    {
-        bool assault = previewArmor == 1;
-        bool leftHeavy = previewLeftWeapon == 1;
-        bool rightHeavy = previewRightWeapon == 1;
-        string selected = assault ? "preview-armor" : "preview-base";
-        if (leftHeavy && rightHeavy) selected = assault ? "preview-armor-both" : "preview-both";
-        else if (leftHeavy) selected = assault ? "preview-armor-left" : "preview-left";
-        else if (rightHeavy) selected = assault ? "preview-armor-right" : "preview-right";
-        string[] variants = { "preview-base", "preview-armor", "preview-left", "preview-right", "preview-both",
-            "preview-armor-left", "preview-armor-right", "preview-armor-both" };
-        foreach (string variant in variants) loadoutPortrait.EnableInClassList(variant, variant == selected);
+        {
+            armorPreviews[i].EnableInClassList("is-selected", previewArmor == i);
+            leftWeaponPreviews[i].EnableInClassList("is-selected", previewLeftWeapon == i);
+            rightWeaponPreviews[i].EnableInClassList("is-selected", previewRightWeapon == i);
+            var gun = new R07Build.Gun((PlayerGun)i, state);
+            string stats = string.Format(GameLocalization.NumberCulture, "{0:0.##} × {1:0.##}", gun.Damage, gun.Rate);
+            leftWeaponPreviews[i].Q<Label>(className: "part-description").text = stats;
+            rightWeaponPreviews[i].Q<Label>(className: "part-description").text = stats;
+        }
     }
 
     private void RefreshLoadoutStats()
     {
-        SkillTreeState state = Progress;
-        var armor = ArmorExamples[previewArmor];
-        var baseArmor = ArmorExamples[0];
-        var left = WeaponExamples[previewLeftWeapon];
-        var right = WeaponExamples[previewRightWeapon];
-        var standard = WeaponExamples[0];
-        float health = 100f * state.HealthMultiplier;
-        float damageBonus = state.DamageMultiplier * state.WeaponDamageMultiplier;
-        float rateBonus = state.FireRateMultiplier * state.WeaponFireRateMultiplier;
+        var current = new R07Build(Progress);
+        var next = PreviewKit;
+        SetStat(0, current.Health, next.Health);
+        SetStat(1, current.Shield, next.Shield);
+        SetStat(2, current.Speed, next.Speed);
+        SetStat(3, current.Left.Dps, next.Left.Dps);
+        SetStat(4, current.Right.Dps, next.Right.Dps);
+    }
 
-        SetStat(0, health, health);
-        SetStat(1, baseArmor.Armor, armor.Armor);
-        SetStat(2, baseArmor.Speed, armor.Speed);
-        SetStat(3, standard.Damage * damageBonus, (left.Damage + right.Damage) * .5f * damageBonus);
-        SetStat(4, standard.Rate * rateBonus, (left.Rate + right.Rate) * .5f * rateBonus);
+    private void DisposePortrait()
+    {
+        portrait?.Dispose();
+        portrait = null;
     }
 
     private void SetStat(int index, float current, float preview)
     {
         var delta = root.Q<Label>($"statDelta{index}");
         float difference = Mathf.Round((preview - current) * 100f) / 100f;
-        root.Q<Label>($"statCurrent{index}").text = current.ToString("0.##");
-        root.Q<Label>($"statPreview{index}").text = preview.ToString("0.##");
-        delta.text = difference == 0f ? "—" : difference.ToString("+0.##;−0.##");
+        root.Q<Label>($"statCurrent{index}").text = current.ToString("0.##", GameLocalization.NumberCulture);
+        root.Q<Label>($"statPreview{index}").text = preview.ToString("0.##", GameLocalization.NumberCulture);
+        delta.text = difference == 0f ? "—" : difference.ToString("+0.##;−0.##", GameLocalization.NumberCulture);
         delta.EnableInClassList("is-positive", difference > 0f);
         delta.EnableInClassList("is-negative", difference < 0f);
     }
@@ -936,7 +902,21 @@ public sealed class MenuToolkitView : MonoBehaviour
     }
     private void ShowSettings() { screens.ShowSettings(); RefreshAudio(); Show(settingsPage); }
     private void ShowSkills() { screens.ShowSkills(); RefreshSkills(); Show(skillsPage); }
-    private void ShowLoadout() { screens.ShowHome(); RefreshLoadout(); ShowLoadoutCatalog("armor"); Show(loadoutPage); }
+    private void ShowLoadout()
+    {
+        screens.ShowHome();
+        previewArmor = (int)Progress.Chassis;
+        previewLeftWeapon = (int)Progress.LeftGun;
+        previewRightWeapon = (int)Progress.RightGun;
+        RefreshLoadout();
+        ShowLoadoutCatalog("armor");
+        Show(loadoutPage);
+        if (Application.isPlaying && robotPreview)
+        {
+            portrait ??= new R07Portrait(robotPreview, loadoutPortrait);
+            portrait.Present(PreviewKit);
+        }
+    }
     private void ShowGuide() { screens.ShowHome(); RefreshGuide(); Show(guidePage); }
 
     private void RefreshTutorialSettings()
@@ -1074,6 +1054,7 @@ public sealed class MenuToolkitView : MonoBehaviour
 
     private void Show(VisualElement page)
     {
+        if (page != loadoutPage) DisposePortrait();
         if (page != homePage) CompleteLevelSlide();
         root.Q("menuRoot").EnableInClassList("subpage-open", page != homePage);
         root.Q("menuRoot").EnableInClassList("campaign-open", page == homePage);

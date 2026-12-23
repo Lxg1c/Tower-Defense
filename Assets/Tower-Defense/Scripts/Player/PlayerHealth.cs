@@ -34,6 +34,33 @@ public class PlayerHealth : Damageable
     [Tooltip("HP per second regenerated while out of combat.")]
     [SerializeField] private float regenPerSecond = 10f;
 
+    public float Shield { get; private set; }
+    public float MaxShield { get; private set; }
+    internal const float ShieldDelay = 4f;
+    internal const float ShieldRate = 10f;
+    private R07Build build;
+    private float immuneUntil, reserveReady;
+    private int hits;
+    internal bool Evading => !IsGhost && build.Has(PlayerSkill.Evasion) && Time.time - lastDamageTime < 2;
+    internal void OnGunHit()
+    {
+        if (IsGhost || !IsAlive || ++hits < 5) return;
+        hits = 0;
+        Heal(3);
+    }
+
+    internal void RestoreShield(float amount) => Shield = Mathf.Min(MaxShield, Shield + amount);
+
+    internal void Configure(R07Build kit)
+    {
+        build = kit;
+        SetMaxHealth(kit.Health);
+        Shield = MaxShield = kit.Shield;
+        regenPerSecond *= kit.Regeneration;
+        respawnTime *= kit.RecoveryTime;
+        respawnCooldown *= kit.RecoveryTime;
+    }
+
     private float    lastHealth;
     private float    lastDamageTime = -999f;
     private Shooter  shooter;
@@ -128,15 +155,28 @@ public class PlayerHealth : Damageable
 
     public override void TakeDamage(float damage)
     {
-        if (!CanTakeDamage || damage <= 0f) return;
+        if (!CanTakeDamage || damage <= 0f || Time.time < immuneUntil) return;
 
         lastDamageTime = Time.time;
-        base.TakeDamage(damage);
+        var absorbed = Mathf.Min(Shield, damage);
+        Shield -= absorbed;
+        float remaining = damage - absorbed;
+        if (remaining <= 0f) return;
+        if (build.Has(PlayerSkill.Plating)) remaining *= .9f;
+        if (remaining >= CurrentHealth && build.Has(PlayerSkill.Failsafe) && Time.time >= reserveReady)
+        {
+            remaining = Mathf.Max(0, CurrentHealth - 1f);
+            immuneUntil = Time.time + 1f;
+            reserveReady = Time.time + 45f;
+        }
+        if (remaining > 0) base.TakeDamage(remaining);
     }
 
     private void Update()
     {
         if (IsGhost || !IsAlive) return;
+        if (Shield < MaxShield && Time.time - lastDamageTime >= ShieldDelay - (build.Has(PlayerSkill.Relay) ? 1 : 0))
+            RestoreShield((build.Has(PlayerSkill.Flux) ? 15f : ShieldRate) * Time.deltaTime);
         if (CurrentHealth >= MaxHealth) return;
         if (Time.time - lastDamageTime < regenDelay) return;
 
@@ -224,6 +264,8 @@ public class PlayerHealth : Damageable
 
         // Guarantee full health
         RestoreHealth(MaxHealth);
+        Shield = MaxShield;
+        if (build.Has(PlayerSkill.Sanctuary)) immuneUntil = Time.time + 2f;
         IsGhost         = false;
         RespawnProgress = 1f;
         SetGhostCollisionIgnore(false);

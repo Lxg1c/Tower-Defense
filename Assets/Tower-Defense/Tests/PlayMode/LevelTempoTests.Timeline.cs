@@ -179,7 +179,7 @@ namespace TowerDefense.Tests
                 yield return null;
             }
             movement.ClearToolkitMoveInput();
-            timeline.Arrived(departure, label);
+            timeline?.Arrived(departure, label);
         }
     }
 }

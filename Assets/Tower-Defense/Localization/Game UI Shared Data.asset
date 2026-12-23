@@ -1267,6 +1267,490 @@ MonoBehaviour:
     m_Key: level-locked
     m_Metadata:
       m_Items: []
+  - m_Id: 14078725996929024
+    m_Key: skill-requires
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815104
+    m_Key: skill-opens
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815105
+    m_Key: skill-opened
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815106
+    m_Key: skill-parent
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815107
+    m_Key: skill-short
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815108
+    m_Key: aegis-name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815109
+    m_Key: cryo-name
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815110
+    m_Key: apply-kit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815111
+    m_Key: active-kit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815112
+    m_Key: shield-stat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815113
+    m_Key: left-dps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815114
+    m_Key: right-dps
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815115
+    m_Key: kit-tip
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815116
+    m_Key: kit-base
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815117
+    m_Key: kit-assault
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815118
+    m_Key: kit-scout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815119
+    m_Key: kit-aegis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815120
+    m_Key: kit-guns
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815121
+    m_Key: kit-module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815122
+    m_Key: barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815123
+    m_Key: barrier-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815124
+    m_Key: repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815125
+    m_Key: repair-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815126
+    m_Key: reassembly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815127
+    m_Key: reassembly-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815128
+    m_Key: drive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815129
+    m_Key: drive-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815130
+    m_Key: logistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815131
+    m_Key: logistics-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815132
+    m_Key: accelerant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815133
+    m_Key: accelerant-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815134
+    m_Key: capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815135
+    m_Key: capacitor-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815136
+    m_Key: cooling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815137
+    m_Key: cooling-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815138
+    m_Key: blast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815139
+    m_Key: blast-bonus
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407727394816
+    m_Key: web-arsenal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783424
+    m_Key: web-defense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783425
+    m_Key: web-drive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783426
+    m_Key: web-impulse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783427
+    m_Key: web-junction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783428
+    m_Key: web-learned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783429
+    m_Key: web-available
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783430
+    m_Key: web-path
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783431
+    m_Key: web-buy
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783432
+    m_Key: web-go
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783433
+    m_Key: web-prereq
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783434
+    m_Key: web-next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783435
+    m_Key: web-progress
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783436
+    m_Key: web-step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783437
+    m_Key: web-both
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783438
+    m_Key: web-end
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783439
+    m_Key: web-skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783440
+    m_Key: effect-vitality
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783441
+    m_Key: effect-firepower
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783442
+    m_Key: effect-rapid-fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783443
+    m_Key: flak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783444
+    m_Key: effect-flak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783445
+    m_Key: ambush
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783446
+    m_Key: effect-ambush
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783447
+    m_Key: breach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783448
+    m_Key: effect-breach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783449
+    m_Key: finisher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783450
+    m_Key: effect-finisher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783451
+    m_Key: salvo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783452
+    m_Key: effect-salvo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783453
+    m_Key: effect-barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783454
+    m_Key: effect-repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783455
+    m_Key: effect-reassembly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783456
+    m_Key: relay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783457
+    m_Key: effect-relay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783458
+    m_Key: flux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783459
+    m_Key: effect-flux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783460
+    m_Key: plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783461
+    m_Key: effect-plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783462
+    m_Key: sanctuary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783463
+    m_Key: effect-sanctuary
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783464
+    m_Key: failsafe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783465
+    m_Key: effect-failsafe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783466
+    m_Key: effect-drive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783467
+    m_Key: effect-logistics
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783468
+    m_Key: effect-accelerant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783469
+    m_Key: servo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783470
+    m_Key: effect-servo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783471
+    m_Key: drift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783472
+    m_Key: effect-drift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783473
+    m_Key: radar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783474
+    m_Key: effect-radar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783475
+    m_Key: evasion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783476
+    m_Key: effect-evasion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783477
+    m_Key: strafe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783478
+    m_Key: effect-strafe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783479
+    m_Key: effect-capacitor
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783480
+    m_Key: effect-cooling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783481
+    m_Key: effect-blast
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783482
+    m_Key: ignition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783483
+    m_Key: effect-ignition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783484
+    m_Key: rail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783485
+    m_Key: effect-rail
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783486
+    m_Key: surge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783487
+    m_Key: effect-surge
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783488
+    m_Key: siphon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783489
+    m_Key: effect-siphon
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783490
+    m_Key: afterglow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783491
+    m_Key: effect-afterglow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783492
+    m_Key: leech
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783493
+    m_Key: effect-leech
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783494
+    m_Key: shield-burst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783495
+    m_Key: effect-shield-burst
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783496
+    m_Key: dual-core
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783497
+    m_Key: effect-dual-core
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783498
+    m_Key: sniper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783499
+    m_Key: effect-sniper
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14090111548383232
+    m_Key: web-locked-cost
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554423933001728
+    m_Key: outcome-defense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424029470720
+    m_Key: outcome-best
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424029470721
+    m_Key: outcome-improved
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424029470722
+    m_Key: outcome-perfect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424033665024
+    m_Key: outcome-goal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424033665025
+    m_Key: outcome-guard
+    m_Metadata:
+      m_Items: []
   m_Metadata:
     m_Items: []
   m_KeyGenerator:

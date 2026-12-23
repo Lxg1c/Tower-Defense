@@ -88,7 +88,10 @@ public static class HighTechEnvironmentSetup
             Model("pipe_straight", new Vector3(39f, .08f, -19f + segment * 2.9f), 2f, solid: true);
         Model("satelliteDish_large", new Vector3(-17f, .08f, -33f), 6.5f, 180, true);
         Model("machine_wireless", new Vector3(-17f, .08f, -27.5f), 2.4f, solid: true);
-        foreach(var zone in UnityEngine.Object.FindObjectsByType<LevelGridPlacedZone>(FindObjectsSortMode.None))
+        var stage = UnityEditor.SceneManagement.PrefabStageUtility.GetCurrentPrefabStage();
+        var city = stage != null ? stage.prefabContentsRoot.GetComponent<CampaignCity>() : null;
+        if (city == null) city = CampaignMapStage.CityPrefab;
+        foreach (var zone in city.GetComponentsInChildren<LevelGridPlacedZone>(true))
         foreach(var cells in new[]{zone.BuildingCells,zone.ZoneCell})
         {
             var a=zone.SourceGrid.GetCorner(cells.xMin,cells.yMin);

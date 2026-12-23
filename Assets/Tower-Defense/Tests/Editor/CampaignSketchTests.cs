@@ -14,15 +14,22 @@ namespace TowerDefense.Tests
 {
     public sealed class CampaignSketchTests
     {
+        internal static Map SavedPlan(int number)
+        {
+            var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>($"Assets/Tower-Defense/Levels/Level{number}.asset");
+            var district = level.MapPrefab.GetComponent<CampaignPrototype>();
+            return CampaignDistrict.Read(district, level, district.GetComponentsInChildren<DistrictBlock>(true));
+        }
+
         [Test]
         public void PlayerBuildHasPersistentGeometryForEveryCampaignLot()
         {
-            foreach (var map in new[] { Factory(), ServerRoom() })
+            foreach (var map in new[] { SavedPlan(2), SavedPlan(3) })
             {
                 var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>(
                     $"Assets/Tower-Defense/Levels/Level{map.location}.asset");
                 var pack = level.campaignAssets;
-                foreach (var asset in new Object[] { pack.tile, pack.asphalt, pack.ground, pack.threshold })
+                foreach (var asset in new Object[] { pack.tile, pack.asphalt, pack.ground, pack.threshold, pack.windowGlass })
                     Assert.That(asset != null && EditorUtility.IsPersistent(asset), Is.True, level.name);
                 foreach (string model in map.lots.Select(lot => lot.model).Distinct())
                 {
@@ -38,7 +45,7 @@ namespace TowerDefense.Tests
         [Test]
         public void ControlRoomStartingMinesAreInsideAndCloserToTheirOwnGateThanTheCore()
         {
-            var map = ServerRoom();
+            var map = SavedPlan(3);
             for (int i = 0; i < 2; i++)
             {
                 var mine = map.mines[i];
@@ -46,6 +53,103 @@ namespace TowerDefense.Tests
                 Assert.That(mine.y, Is.GreaterThan(map.core.y));
                 Assert.That(Vector2.Distance(mine, map.gates[i * 2]),
                     Is.LessThan(Vector2.Distance(mine, map.core)));
+            }
+        }
+
+        [TestCase(2)]
+        [TestCase(3)]
+        public void BuildingsAndTheirFrontPadsReserveWholeCellsOutsideTheRoad(int location)
+        {
+            var map = SavedPlan(location);
+            Assert.That(Cell, Is.EqualTo(4));
+            Assert.That(DistrictSize, Is.EqualTo(new Vector2Int(26, 20)));
+            var first = Corner(0, 0);
+            var last = Corner(DistrictSize.x, DistrictSize.y);
+            var occupied = new List<Rect>();
+            void Reserve(Rect rect, bool playable)
+            {
+                var cell = (rect.min - first) / Cell;
+                Assert.That(cell, Is.EqualTo((Vector2)Vector2Int.RoundToInt(cell)), rect.ToString());
+                Assert.That(rect.width % Cell, Is.Zero);
+                Assert.That(rect.height % Cell, Is.Zero);
+                if (playable)
+                {
+                    Assert.That(rect.xMin >= first.x && rect.xMax <= last.x &&
+                        rect.yMin >= first.y && rect.yMax <= last.y, Is.True, rect.ToString());
+                }
+                Assert.That(occupied.Any(other => other.Overlaps(rect)), Is.False, $"Overlap at {rect}");
+                occupied.Add(rect);
+            }
+            var level = AssetDatabase.LoadAssetAtPath<LevelDefinition>($"Assets/Tower-Defense/Levels/Level{location}.asset");
+            var zones = level.MapPrefab.GetComponentsInChildren<TowerPlacementZone>(true);
+            void Plots(BuildSlotType type, IEnumerable<Vector2> points, int span)
+            {
+                foreach (var plot in points)
+                {
+                    var size = Vector2.one * (Cell * span);
+                    Reserve(new Rect(plot - size / 2, size), true);
+                    var zone = zones.Single(z => z.BuildingType == type && CampaignDistrict.Plan(z.BuildingPosition) == plot);
+                    var pad = CampaignDistrict.Plan(zone.transform.position);
+                    var reserved = (Vector2)zone.GetComponent<LevelGridPlacedZone>().ZoneCell.size * Cell;
+                    Reserve(new Rect(pad - reserved / 2, reserved), true);
+                    Assert.That(pad.y, Is.LessThan(plot.y));
+                }
+            }
+            Plots(BuildSlotType.TownHall, new[] { map.core }, 2);
+            Plots(BuildSlotType.Defense, map.towers.Concat(map.mortars), 1);
+            Plots(BuildSlotType.Barracks, map.barracks, 2);
+            Plots(BuildSlotType.Mine, map.mines, 1);
+            foreach (var lot in map.lots) Reserve(lot.rect, false);
+            foreach (var lane in map.lanes)
+            for (int i = 1; i < lane.path.Length; i++)
+            {
+                var from = lane.path[i - 1];
+                var to = lane.path[i];
+                if (i == lane.path.Length - 1)
+                    to -= (to - from).normalized * (from.x == to.x ? 3 * Cell : 2 * Cell);
+                var min = Vector2.Min(from, to) - Vector2.one * Cell;
+                var max = Vector2.Max(from, to) + Vector2.one * Cell;
+                var road = new Rect(min, max - min);
+                foreach (var rect in occupied)
+                    Assert.That(road.Overlaps(rect), Is.False, $"{rect} on road {from}–{to}");
+            }
+        }
+
+        [TestCase(2)]
+        [TestCase(3)]
+        public void BothBendsHaveDefenseOnBothSidesAndNoMiniatureHouses(int location)
+        {
+            var map = SavedPlan(location);
+            foreach (var side in new[] { -1, 1 })
+            {
+                var flank = map.towers.Where(p => (p.x - map.core.x) * side > Cell && map.yard.Contains(p));
+                Assert.That(flank.Any(p => p.y > map.core.y + Cell), Is.True, $"Rear flank {side}");
+                Assert.That(flank.Any(p => p.y < map.core.y - Cell), Is.True, $"Front flank {side}");
+            }
+            foreach (var lot in map.lots)
+                Assert.That(Mathf.Min(lot.rect.width, lot.rect.height), Is.GreaterThanOrEqualTo(3 * Cell), lot.model);
+        }
+
+        [Test]
+        public void ControlRoomApproachesAreStraightToTheFirstIntersection()
+        {
+            var map = SavedPlan(3);
+            for (int i = 0; i < map.lanes.Length; i++)
+            {
+                var lane = map.lanes[i];
+                var path = lane.path;
+                Assert.That(path[0].x, Is.EqualTo(path[1].x), $"Entrance {i + 1}");
+                if (i == 1)
+                {
+                    Assert.That(path, Is.EqualTo(new[] { path[0], lane.intercept, map.core }));
+                    Assert.That(path[0].x, Is.EqualTo(map.core.x));
+                }
+                else
+                {
+                    Assert.That(path, Has.Length.EqualTo(4));
+                    Assert.That(path[1].y, Is.EqualTo(lane.intercept.y));
+                    Assert.That(path[2], Is.EqualTo(lane.intercept));
+                }
             }
         }
 
@@ -110,7 +214,7 @@ namespace TowerDefense.Tests
         [TestCase(3)]
         public void CampaignCorridorsSupportIndependentPathsAndInterception(int location)
         {
-            var map = location == 2 ? Factory() : ServerRoom();
+            var map = SavedPlan(location);
             CheckLayout(map);
             var roads = new List<NavMeshBuildSource>();
             void Road(Vector2 a, Vector2 b)
@@ -222,7 +326,7 @@ namespace TowerDefense.Tests
         [Test]
         public void CampaignSketchMatchesEveryWaveAndProvidesClearApproaches()
         {
-            var study = new Study { maps = new[] { Populate(Factory()), Populate(ServerRoom()) } };
+            var study = new Study { maps = new[] { Populate(SavedPlan(2)), Populate(SavedPlan(3)) } };
             var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
             try
             {
@@ -238,12 +342,12 @@ namespace TowerDefense.Tests
             var template = File.ReadAllText("Tools/CampaignSketch.html");
             Assert.That(template, Does.Contain("__CAMPAIGN_DATA__"));
             Assert.That(template, Does.Contain("__ORIGINAL_MINES__"));
-            // Only the historical comparison has separate coordinates. B comes from the live map.
-            var original = ServerRoom();
-            original.mines[0] = new Vector2(43, 71);
-            original.mines[1] = new Vector2(57, 71);
+            // Compare the order in which the same six mine plots become available.
+            var original = SavedPlan(3);
+            for (int i = 0; i < 2; i++)
+                (original.mines[i], original.mines[i+4]) = (original.mines[i+4], original.mines[i]);
             CheckLayout(original);
-            var mines = original.mines.Take(2).Select(p => JsonUtility.ToJson(p));
+            var mines = original.mines.Select(p => JsonUtility.ToJson(p));
             Directory.CreateDirectory("TestResults/Preview");
             var data = JsonUtility.ToJson(study).Replace("<", "\\u003c");
             File.WriteAllText("TestResults/Preview/Campaign.html", template

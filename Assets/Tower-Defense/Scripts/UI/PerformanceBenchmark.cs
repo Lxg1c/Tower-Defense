@@ -202,6 +202,12 @@ internal sealed class PerformanceBenchmark : IDisposable
         if (IsComplete)
         {
             RestoreGraphics();
+            for (int i = 0; i < metrics.Count; i++)
+            {
+                var sample = metrics[i];
+                Debug.Log(System.FormattableString.Invariant(
+                    $"[Benchmark] stage={i+1} profile={ProfileAtStage(i)} enemies={EnemiesAtStage(i)} defense={DefensesAtStage(i)} fps={sample.AverageFps:F2} p95_ms={sample.FrameP95:F2} p99_ms={sample.FrameP99:F2} peak_draws={sample.PeakDrawCalls}"));
+            }
             string reportHeader = PerformanceMeasurement.DeviceReport() + "\n" +
                 GameLocalization.Text(LocalizationKeys.PerfBenchmarkScope);
             Report = reportHeader + "\n\n" + string.Join("\n\n────────────\n\n", reports);

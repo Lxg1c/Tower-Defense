@@ -2,6 +2,7 @@ using System.Collections;
 using System.Linq;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.SceneManagement;
 using UnityEngine.TestTools;
 
@@ -17,6 +18,44 @@ namespace TowerDefense.Tests
             RunSelection.Clear();
             yield return SceneManager.LoadSceneAsync("Level", LoadSceneMode.Additive);
             level = SceneManager.GetSceneByName("Level");
+        }
+
+        [UnityTest]
+        public IEnumerator StreetLampStopsThePlayerAndLeavesARouteAroundThePole()
+        {
+            var post = Surface().GetComponentsInChildren<CapsuleCollider>()
+                .Where(c => c.name == "Street lamp post")
+                .OrderBy(c => Vector3.Distance(c.transform.position, new Vector3(12, 3, 11.72f))).First();
+            var foot = post.transform.parent.position;
+            var from = foot - Vector3.right * 2.5f;
+            var to = foot + Vector3.right * 2.5f;
+            var player = GetLevelComponent<PlayerMovement>();
+            var body = player.GetComponent<Rigidbody>();
+            var camera = GetLevelComponent<MapCameraBounds>().transform;
+            body.position = from + Vector3.up * 1.15f;
+            body.linearVelocity = Vector3.zero;
+            yield return null;
+            var playerCollider = player.GetComponent<Collider>();
+            // Keep steering at the centre. Fixed input lets the round body slide around the pole.
+            for (int step = 0; step < 32; step++)
+            {
+                var direction = Vector3.ProjectOnPlane(foot - body.position, Vector3.up).normalized;
+                var right = Vector3.ProjectOnPlane(camera.right, Vector3.up).normalized;
+                var forward = Vector3.ProjectOnPlane(camera.forward, Vector3.up).normalized;
+                player.SetToolkitMoveInput(new Vector2(Vector3.Dot(direction, right), Vector3.Dot(direction, forward)));
+                yield return new WaitForFixedUpdate();
+                Assert.That(body.position.x, Is.LessThan(foot.x - playerCollider.bounds.extents.x),
+                    $"Player crossed the post at {body.position}, pole {post.bounds}");
+            }
+            player.ClearToolkitMoveInput();
+            yield return new WaitForSeconds(.2f);
+            Assert.That(foot.x - body.position.x, Is.EqualTo(post.radius + playerCollider.bounds.extents.x).Within(.1f),
+                $"Player at {body.position}, pole {post.bounds}");
+            Assert.That(NavMesh.Raycast(from, to, out _, NavMesh.AllAreas), Is.True, "Straight line hits the post.");
+            var path = new NavMeshPath();
+            Assert.That(NavMesh.CalculatePath(from, to, NavMesh.AllAreas, path), Is.True);
+            Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete));
+            Assert.That(path.corners.Length, Is.GreaterThan(2));
         }
 
         [UnityTest]
@@ -120,7 +159,7 @@ namespace TowerDefense.Tests
         private T GetLevelComponent<T>() where T : Component => level.GetRootGameObjects()
             .SelectMany(root => root.GetComponentsInChildren<T>()).Single();
 
-        private Transform Surface() => level.GetRootGameObjects().Single(root => root.name == "Surface").transform;
+        private Transform Surface() => GetLevelComponent<CampaignCity>().transform;
 
         private Bounds RenderedTerrain() => Surface()
             .Find("City district - streets and blocks/Street grid · surfaces and markings/Continuous city surface")

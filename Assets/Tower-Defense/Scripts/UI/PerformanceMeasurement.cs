@@ -6,13 +6,14 @@ internal sealed class PerformanceMeasurement : IDisposable
 {
     internal readonly struct StageMetrics
     {
-        internal readonly double AverageFps, FrameP95, CpuP95, GpuP95;
+        internal readonly double AverageFps, FrameP95, FrameP99, CpuP95, GpuP95;
         internal readonly long PeakDrawCalls;
 
-        internal StageMetrics(double averageFps, double frameP95, double cpuP95, double gpuP95, long peakDrawCalls)
+        internal StageMetrics(double averageFps, double frameP95, double frameP99, double cpuP95, double gpuP95, long peakDrawCalls)
         {
             AverageFps = averageFps;
             FrameP95 = frameP95;
+            FrameP99 = frameP99;
             CpuP95 = cpuP95;
             GpuP95 = gpuP95;
             PeakDrawCalls = peakDrawCalls;
@@ -45,7 +46,7 @@ internal sealed class PerformanceMeasurement : IDisposable
     internal double Elapsed { get; private set; }
     internal bool HasFrames => frames.Count != 0;
     internal StageMetrics Metrics =>
-        new(HasFrames ? frames.Count / Elapsed : 0d, frames.Percentile95,
+        new(HasFrames ? frames.Count / Elapsed : 0d, frames.Percentile95, frames.Percentile99,
             mainThread.Percentile95, gpu.Percentile95, drawCallSamples > 0 ? peakDrawCalls : -1);
 
     internal PerformanceMeasurement()
@@ -188,20 +189,20 @@ internal sealed class PerformanceMeasurement : IDisposable
             Max = Math.Max(Max, ms);
         }
 
-        internal double Percentile95
+        internal double Percentile95 => Percentile(.95d);
+        internal double Percentile99 => Percentile(.99d);
+
+        private double Percentile(double fraction)
         {
-            get
+            int target = (int)Math.Ceiling(Count * fraction);
+            if (target == 0) return 0d;
+            for (int i = 0; i < buckets.Length; i++)
             {
-                int target = (int)Math.Ceiling(Count * 0.95d);
-                if (target == 0) return 0d;
-                for (int i = 0; i < buckets.Length; i++)
-                {
-                    target -= buckets[i];
-                    if (target <= 0)
-                        return Math.Min(Max, i < FineBuckets ? (i + 1) / 4d : 256d * Math.Pow(2d, i - FineBuckets + 1));
-                }
-                return Max;
+                target -= buckets[i];
+                if (target <= 0)
+                    return Math.Min(Max, i < FineBuckets ? (i + 1) / 4d : 256d * Math.Pow(2d, i - FineBuckets + 1));
             }
+            return Max;
         }
     }
 

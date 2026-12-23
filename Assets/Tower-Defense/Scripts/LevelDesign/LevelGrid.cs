@@ -85,12 +85,19 @@ public sealed class LevelGrid : MonoBehaviour
     public bool Contains(RectInt cells) => cells.xMin >= 0 && cells.yMin >= 0
         && cells.xMax <= Columns && cells.yMax <= Rows;
 
-    public Vector3 GetPlacementCenter(RectInt cells)
+    public Vector3 GetPlacementCenter(RectInt cells) => GetCenter(cells, false);
+
+    public Vector3 GetMarkerCenter(RectInt anchor) => GetCenter(anchor, true);
+
+    private Vector3 GetCenter(RectInt cells, bool marker)
     {
         float size = CellSize;
         // Keep the cell indices, floor and cable seams fixed. Only the anchors move.
         float side = (cells.xMin == 0 ? 1f : 0f) - (cells.xMax == Columns ? 1f : 0f);
         float rear = cells.yMin == 0 && cells.yMax < Rows ? perimeterInset.y : 0f;
+        // Keep the shared edge exact even on a grid with a perimeter inset.
+        if (marker && cells.width > 1) side = 0;
+        if (marker && cells.height > 1) rear = 0;
         return transform.TransformPoint(new Vector3(
             (cells.x + cells.width * 0.5f - Columns * 0.5f) * size + side * perimeterInset.x,
             0f,
@@ -100,17 +107,17 @@ public sealed class LevelGrid : MonoBehaviour
     public Quaternion GetBuildingRotation(RectInt building, RectInt interactionCell)
     {
         Vector3 side;
-        if (interactionCell.yMax == building.yMin
-            && interactionCell.xMin >= building.xMin && interactionCell.xMax <= building.xMax)
+        // A seam marker at the corner of a single-cell tower still faces the
+        // street along that side. A diagonal cell alone never qualifies.
+        bool overlapsX = interactionCell.xMin < building.xMax && interactionCell.xMax > building.xMin;
+        bool overlapsY = interactionCell.yMin < building.yMax && interactionCell.yMax > building.yMin;
+        if (interactionCell.yMax == building.yMin && overlapsX)
             side = Vector3.back;
-        else if (interactionCell.yMin == building.yMax
-            && interactionCell.xMin >= building.xMin && interactionCell.xMax <= building.xMax)
+        else if (interactionCell.yMin == building.yMax && overlapsX)
             side = Vector3.forward;
-        else if (interactionCell.xMax == building.xMin
-            && interactionCell.yMin >= building.yMin && interactionCell.yMax <= building.yMax)
+        else if (interactionCell.xMax == building.xMin && overlapsY)
             side = Vector3.left;
-        else if (interactionCell.xMin == building.xMax
-            && interactionCell.yMin >= building.yMin && interactionCell.yMax <= building.yMax)
+        else if (interactionCell.xMin == building.xMax && overlapsY)
             side = Vector3.right;
         else
             throw new System.ArgumentException("Interaction cell must touch a side of the building.");
@@ -158,14 +165,57 @@ public sealed class LevelGrid : MonoBehaviour
         }
     }
 
+    // A marker can sit in one cell or straddle the shared edge of two cells
+    // on the same side of the building. In both cases its size is one cell.
+    public IEnumerable<RectInt> GetAdjacentZoneAnchors(RectInt building,
+        BuildSlotType type = BuildSlotType.Defense, bool centerTownHall = true)
+    {
+        foreach (var cell in GetAdjacentZoneCells(building, type))
+        {
+            bool horizontal = cell.y < building.yMin || cell.y >= building.yMax;
+            int length = horizontal ? building.width : building.height;
+            int index = horizontal ? cell.x - building.x : cell.y - building.y;
+            var step = horizontal ? Vector2Int.right : Vector2Int.up;
+            var pair = new RectInt(cell.position, Vector2Int.one + step);
+            if (type == BuildSlotType.TownHall && centerTownHall)
+            {
+                if (index == (length - 1) / 2)
+                    yield return length % 2 == 0 ? pair : cell;
+                continue;
+            }
+
+            yield return cell;
+            if (length == 1)
+            {
+                var previous = new RectInt(cell.position - step, pair.size);
+                if (Contains(previous)) yield return previous;
+            }
+            if ((length == 1 || index < length - 1) && Contains(pair)) yield return pair;
+        }
+    }
+
+    public Vector3[] GetMarkerCorners(RectInt anchor, float lift = 0f)
+    {
+        var center = GetMarkerCenter(anchor) + transform.up * lift;
+        var x = transform.TransformVector(Vector3.right * (CellSize * .5f));
+        var z = transform.TransformVector(Vector3.forward * (CellSize * .5f));
+        return new[] { center - x - z, center - x + z, center + x + z, center + x - z };
+    }
+
+    public bool ContainsMarkerPoint(RectInt anchor, Vector3 point)
+    {
+        var delta = transform.InverseTransformVector(point - GetMarkerCenter(anchor));
+        return Mathf.Abs(delta.x) <= CellSize * .5f && Mathf.Abs(delta.z) <= CellSize * .5f;
+    }
+
     public bool TryGetAdjacentZoneCell(RectInt building, Vector3 worldPointer, out RectInt cell,
-        BuildSlotType type = BuildSlotType.Defense)
+        BuildSlotType type = BuildSlotType.Defense, bool centerTownHall = true)
     {
         cell = default;
         float nearestSquared = float.PositiveInfinity;
-        foreach (RectInt candidate in GetAdjacentZoneCells(building, type))
+        foreach (RectInt candidate in GetAdjacentZoneAnchors(building, type, centerTownHall))
         {
-            float distanceSquared = (GetPlacementCenter(candidate) - worldPointer).sqrMagnitude;
+            float distanceSquared = (GetMarkerCenter(candidate) - worldPointer).sqrMagnitude;
             if (distanceSquared >= nearestSquared)
                 continue;
             nearestSquared = distanceSquared;

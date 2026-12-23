@@ -53,8 +53,14 @@ namespace TowerDefense.Tests
                 Assert.That(pieces, Has.Length.EqualTo(9));
                 Assert.That(originals, Is.Not.Empty);
                 Assert.That(originals.All(r => r.forceRenderingOff), Is.True);
-                Assert.That(Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)
-                    .Count(p => p.name == "RobotDeathBlast(Clone)"), Is.EqualTo(1));
+                var burst = Object.FindObjectsByType<ParticleSystem>(FindObjectsSortMode.None)
+                    .Single(p => p.name == "HeroDeathBlast(Clone)");
+                Assert.That(burst.transform.localScale.x, Is.GreaterThan(2));
+                Assert.That(burst.GetComponentsInChildren<ParticleSystem>().Any(p => p.name == "Scattered armor"));
+                var blastSound = burst.GetComponent<AudioSource>();
+                Assert.That(blastSound.clip.name, Is.EqualTo("R07Explosion"));
+                Assert.That(blastSound.outputAudioMixerGroup, Is.Not.Null);
+                Assert.That(blastSound.playOnAwake && !blastSound.loop, Is.True);
                 Vector3 blast = armor.transform.position;
                 Assert.That(health.IsGhost, Is.True);
                 Assert.That(health.IsTargetable, Is.False);

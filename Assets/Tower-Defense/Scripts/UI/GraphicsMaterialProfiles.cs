@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Pool;
 
 /// <summary>Authored material variants used by the optional graphics settings.</summary>
 public sealed class GraphicsMaterialProfiles : ScriptableObject
@@ -49,12 +50,15 @@ public sealed class GraphicsMaterialProfiles : ScriptableObject
                 if (variant.source != null) lookup[variant.source] = variant;
         }
 
-        foreach (var renderer in root.GetComponentsInChildren<Renderer>(true))
+        using var rendererLease = ListPool<Renderer>.Get(out var renderers);
+        using var materialLease = ListPool<Material>.Get(out var materials);
+        root.GetComponentsInChildren(true, renderers);
+        foreach (var renderer in renderers)
         {
             if (renderer is not MeshRenderer && renderer is not SkinnedMeshRenderer) continue;
-            var materials = renderer.sharedMaterials;
+            renderer.GetSharedMaterials(materials);
             bool changed = false;
-            for (int i = 0; i < materials.Length; i++)
+            for (int i = 0; i < materials.Count; i++)
             {
                 if (materials[i] == null || !lookup.TryGetValue(materials[i], out var variant)) continue;
                 var selected = variant.Select(lighting, normals);
@@ -62,7 +66,7 @@ public sealed class GraphicsMaterialProfiles : ScriptableObject
                 materials[i] = selected;
                 changed = true;
             }
-            if (changed) renderer.sharedMaterials = materials;
+            if (changed) renderer.SetSharedMaterials(materials);
         }
     }
 }

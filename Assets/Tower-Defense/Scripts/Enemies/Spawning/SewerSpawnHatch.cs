@@ -16,6 +16,13 @@ public sealed class SewerSpawnHatch : MonoBehaviour
     private Coroutine motion;
     private bool opening;
 
+    internal void Configure(Transform left, Transform right, GameObject lights)
+    {
+        leftPanel = left;
+        rightPanel = right;
+        warningLights = lights;
+    }
+
     private void Awake()
     {
         if (leftPanel != null) closedLeft = leftPanel.localPosition;

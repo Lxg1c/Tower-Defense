@@ -25,9 +25,43 @@ namespace TowerDefense.Tests
         }
 
         [Test]
+        public void CityRotationSurvivesMarkerMoveAndAlignmentInAnIsolatedScene()
+        {
+            var scene = CityTestScene.Open();
+            Editor editor = null;
+            try
+            {
+                var city = scene.GetRootGameObjects().Select(r => r.GetComponent<CampaignCity>()).Single(c => c != null);
+                var zone = city.grid.GetComponentsInChildren<TowerPlacementZone>(true)
+                    .Single(z => z.BuildingType == BuildSlotType.TownHall);
+                var plot = zone.GetComponent<LevelGridPlacedZone>();
+                var marker = new RectInt(plot.ZoneCell.min, Vector2Int.one);
+                var building = zone.BuildingPosition;
+                var heading = zone.BuildingAnchor.rotation * Quaternion.Euler(0, 90, 0);
+                PlotRotationTool.RotateAuthored(plot, 1);
+                editor = Editor.CreateEditor(city.grid);
+                var type = editor.GetType();
+                type.GetMethod("MovePlacement", System.Reflection.BindingFlags.Instance |
+                    System.Reflection.BindingFlags.NonPublic).Invoke(editor,
+                    new object[] { city.grid, plot, plot.BuildingCells, marker });
+                Assert.That(plot.ZoneCell, Is.EqualTo(marker));
+                Assert.That(Quaternion.Angle(zone.BuildingAnchor.rotation, heading), Is.LessThan(.1f));
+                zone.BuildingAnchor.position += Vector3.right;
+                type.GetMethod("AlignExistingPlacements").Invoke(null, new object[] { city.grid });
+                Assert.That(Vector3.Distance(zone.BuildingPosition, building), Is.LessThan(.001f));
+                Assert.That(Quaternion.Angle(zone.BuildingAnchor.rotation, heading), Is.LessThan(.1f));
+            }
+            finally
+            {
+                if (editor != null) Object.DestroyImmediate(editor);
+                EditorSceneManager.ClosePreviewScene(scene);
+            }
+        }
+
+        [Test]
         public void YardBuildingsAndTheirCollidersClearTheBuiltPerimeter()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
+            var scene = CityTestScene.Open();
             try
             {
                 var placements = scene.GetRootGameObjects().SelectMany(root =>
@@ -51,7 +85,7 @@ namespace TowerDefense.Tests
                         Is.LessThan(.01f), p.name);
                     Assert.That(grid.TryGetPlacement(zone.BuildingPosition, p.BuildingCells.size, out var cells), Is.True);
                     Assert.That(cells, Is.EqualTo(p.BuildingCells), p.name);
-                    Assert.That(Vector3.Distance(zone.transform.position, grid.GetPlacementCenter(p.ZoneCell) + grid.transform.up * .12f),
+                    Assert.That(Vector3.Distance(zone.transform.position, grid.GetMarkerCenter(p.ZoneCell) + grid.transform.up * .12f),
                         Is.LessThan(.01f), p.name);
                     var options = catalog.options.Where(o => o.slotType == zone.BuildingType).ToArray();
                     Assert.That(options, Is.Not.Empty, p.name);
@@ -310,6 +344,85 @@ namespace TowerDefense.Tests
             Assert.That(snapped, Is.EqualTo(eastCell));
             Assert.That(grid.TryGetAdjacentZoneCell(building,
                 grid.GetPlacementCenter(building), out _), Is.False);
+        }
+
+        [Test]
+        public void NodeDefaultsToTheMidpointOfTheChosenSideAndCanUseOneCell()
+        {
+            var building = new RectInt(6, 6, 2, 2);
+            var first = new RectInt(6, 8, 1, 1);
+            var pointer = grid.GetPlacementCenter(first);
+            Assert.That(grid.TryGetAdjacentZoneCell(building, pointer, out var centered, BuildSlotType.TownHall), Is.True);
+            Assert.That(centered, Is.EqualTo(new RectInt(6, 8, 2, 1)));
+            Assert.That(grid.GetMarkerCenter(centered).x, Is.EqualTo(grid.GetPlacementCenter(building).x));
+            Assert.That(grid.TryGetAdjacentZoneCell(building, pointer, out var single,
+                BuildSlotType.TownHall, centerTownHall: false), Is.True);
+            Assert.That(single, Is.EqualTo(first));
+        }
+
+        [TestCase(BuildSlotType.Defense)]
+        [TestCase(BuildSlotType.Mine)]
+        [TestCase(BuildSlotType.Barracks)]
+        [TestCase(BuildSlotType.TownHall)]
+        [TestCase(BuildSlotType.Wall)]
+        public void SharedEdgesOnRotatedGridSnapWithoutRotatingTheBuildingDiagonally(BuildSlotType type)
+        {
+            grid.transform.rotation = Quaternion.Euler(0, 37, 0);
+            var building = new RectInt(new Vector2Int(6, 6), grid.GetFootprint(type));
+            var anchors = grid.GetAdjacentZoneAnchors(building, type).ToArray();
+            Assert.That(anchors.Count(a => a.size != Vector2Int.one),
+                Is.EqualTo(building.size == Vector2Int.one ? 8 : 4));
+            foreach (var anchor in anchors)
+            {
+                var point = grid.GetMarkerCenter(anchor);
+                Assert.That(grid.TryGetAdjacentZoneCell(building, point, out var found, type), Is.True);
+                Assert.That(found, Is.EqualTo(anchor));
+                Assert.That(building.Overlaps(anchor), Is.False);
+                var facing = grid.GetBuildingRotation(building, found) * Vector3.forward;
+                var direction = grid.transform.InverseTransformDirection(facing);
+                Assert.That(Mathf.Max(Mathf.Abs(direction.x), Mathf.Abs(direction.z)), Is.EqualTo(1).Within(.001f));
+                Assert.That(Vector3.Dot(point - grid.GetPlacementCenter(building), facing), Is.Positive);
+                var corners = grid.GetMarkerCorners(anchor);
+                Assert.That(Vector3.Distance(corners[0], corners[1]), Is.EqualTo(grid.CellSize).Within(.001f));
+                Assert.That(Vector3.Distance(corners[1], corners[2]), Is.EqualTo(grid.CellSize).Within(.001f));
+            }
+        }
+
+        [Test]
+        public void EdgeMarkersStayInsideTheGridAndDoNotDriftWithThePerimeter()
+        {
+            using var data = new SerializedObject(grid);
+            data.FindProperty("perimeterInset").vector2Value = Vector2.one;
+            data.ApplyModifiedPropertiesWithoutUndo();
+            var anchors = grid.GetAdjacentZoneAnchors(new RectInt(0, 0, 1, 1)).ToArray();
+            Assert.That(anchors.Length, Is.EqualTo(4));
+            Assert.That(anchors.All(grid.Contains), Is.True);
+            Assert.That(grid.GetMarkerCenter(new RectInt(0, 1, 2, 1)).x, Is.EqualTo(grid.GetCorner(1, 1).x));
+            Assert.That(grid.GetMarkerCenter(new RectInt(1, 0, 1, 2)).z, Is.EqualTo(grid.GetCorner(1, 1).z));
+        }
+
+        [Test]
+        public void SharedMarkerBlocksBothCellsButOnlyItsVisibleSquareSelectsIt()
+        {
+            var obj = new GameObject("Marker test");
+            obj.transform.SetParent(gridObject.transform, false);
+            var zone = obj.AddComponent<TowerPlacementZone>();
+            var placement = obj.AddComponent<LevelGridPlacedZone>();
+            var pair = new RectInt(6, 8, 2, 1);
+            placement.Configure(grid, new RectInt(6, 6, 2, 2), pair);
+            obj.transform.position = grid.GetMarkerCenter(pair);
+            var editor = System.Type.GetType("LevelGridEditor, Assembly-CSharp-Editor", true);
+            var check = editor.GetMethod("IsAreaFree",
+                System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static);
+            foreach (int side in new[] { -1, 1 })
+            {
+                var offset = grid.transform.right * (side * grid.CellSize);
+                Assert.That(placement.ContainsPoint(obj.transform.position + offset * .4f), Is.True);
+                Assert.That(placement.ContainsPoint(obj.transform.position + offset * .6f), Is.False);
+                var cell = new RectInt(side < 0 ? 6 : 7, 8, 1, 1);
+                Assert.That(check.Invoke(null, new object[] { grid, cell, null }), Is.False);
+                Assert.That(check.Invoke(null, new object[] { grid, cell, zone }), Is.True);
+            }
         }
 
         [Test]

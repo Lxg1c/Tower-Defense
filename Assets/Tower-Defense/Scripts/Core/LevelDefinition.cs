@@ -9,6 +9,12 @@ public sealed class LevelDefinition : ScriptableObject
     public string difficulty;
     [Tooltip("Stable ID for saved difficulty progress. Keep it unchanged after release.")]
     public string progressionId;
+    public enum Layout { Scene = 0, City = 1, Factory = 2, ControlCenter = 3 }
+    [Tooltip("Map to load before starting waves. Scene uses the spawner's existing points.")]
+    [SerializeField] private Layout mapLayout;
+    public int CampaignNumber => (int)mapLayout;
+    [SerializeField] private GameObject mapPrefab;
+    public GameObject MapPrefab => mapPrefab;
     [Min(0)] public int moneyReward = 100;
     [Tooltip("Next authored level after victory. Leave empty for the final level.")]
     public LevelDefinition nextLevel;
@@ -16,7 +22,7 @@ public sealed class LevelDefinition : ScriptableObject
     public LevelDefinition unlockAfter;
     [SerializeField] internal CampaignAssets campaignAssets;
     [Min(0)] public int startingCoins = 10;
-    [Tooltip("Groups run in order. Point 0 is the first entry in the scene's Spawn Points array.")]
+    [Tooltip("Groups run in order. Point 0 is the first entrance of the selected map.")]
     public LevelWave[] waves;
     [Tooltip("Exactly two authored variants: difficulty 2, then difficulty 3.")]
     public DifficultyVariant[] additionalDifficulties;

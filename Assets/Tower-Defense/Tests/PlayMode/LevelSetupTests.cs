@@ -158,7 +158,7 @@ namespace TowerDefense.Tests
         [UnityTest]
         public IEnumerator CampaignVictoryAwardsMoneyAndUnlocksNextDifficultyWithoutAnOutcomeScreen()
         {
-            const string saveKey = "TowerDefense.Progression.v2";
+            const string saveKey = PlayerProgression.SaveKey;
             string originalSave = PlayerPrefs.HasKey(saveKey) ? PlayerPrefs.GetString(saveKey) : null;
             var stateField = typeof(PlayerProgression).GetField("state", BindingFlags.Static | BindingFlags.NonPublic);
             var originalState = stateField.GetValue(null);
@@ -202,7 +202,7 @@ namespace TowerDefense.Tests
         [UnityTest]
         public IEnumerator CampaignRetryAfterDefeatKeepsRewardsAndResetsConstruction()
         {
-            const string key = "TowerDefense.Progression.v2";
+            const string key = PlayerProgression.SaveKey;
             var previousSave = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;
             var cache = typeof(PlayerProgression).GetField("state", BindingFlags.Static | BindingFlags.NonPublic);
             var previousProfile = cache.GetValue(null);
@@ -248,6 +248,7 @@ namespace TowerDefense.Tests
                         spawner.onAllWavesCompleted.Invoke();
                         spawner.onAllWavesCompleted.Invoke();
                         Assert.That(setup.VictoryMoneyReward, Is.EqualTo(rewards[attempt]));
+                        Assert.That(setup.PreviousBestDefense, Is.EqualTo(attempt == 2 ? (int?)2 : null));
                         Assert.That(setup.TryAwardDefeat(), Is.False);
                     }
                     var screenObject = new GameObject("Continuation");
@@ -269,6 +270,8 @@ namespace TowerDefense.Tests
                     cache.SetValue(null, null);
                     balance += rewards[attempt];
                     Assert.That(PlayerProgression.State.Money, Is.EqualTo(balance));
+                    if (attempt == 0) Assert.That(PlayerProgression.State.BestDefense(level.progressionId, 1, 2), Is.Null);
+                    else Assert.That(PlayerProgression.State.BestDefense(level.progressionId, 1, 2), Is.EqualTo(2));
                     Assert.That(PlayerProgression.State.IsDifficultyUnlocked(level.progressionId, 2), Is.EqualTo(attempt > 0));
                 }
             }

@@ -306,13 +306,6 @@
 }
 .loadout-portrait { position: absolute; left: 25%; top: 12%; width: 50%; height: 78%; -unity-background-scale-mode: scale-to-fit; }
 .preview-base { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-current.png"); }
-.preview-armor { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-armor-concept.png"); }
-.preview-left { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-left-heavy-concept.png"); }
-.preview-right { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-heavy-weapon-concept.png"); }
-.preview-both { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-both-heavy-concept.png"); }
-.preview-armor-left { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-armor-left-heavy-concept.png"); }
-.preview-armor-right { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-combined-concept.png"); }
-.preview-armor-both { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-armor-both-heavy-concept.png"); }
 .loadout-slot {
   position: absolute; width: 190px; height: 78px; padding: 9px;
   color: #e8fdff; background-color: rgba(22, 63, 79, 0.95);
@@ -355,10 +348,6 @@
 .preview-card.is-selected { background-color: #1d5361; border-left-width: 4px; border-left-color: #80f2eb; }
 .preview-card:hover { background-color: #255c70; }
 .preview-art { width: 53px; height: 53px; margin-right: 10px; flex-shrink: 0; -unity-background-scale-mode: scale-to-fit; background-color: #173b52; }
-.armor-base-art { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-current.png"); }
-.armor-assault-art { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-armor-concept.png"); }
-.weapon-standard-art { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-current.png"); }
-.weapon-heavy-art { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Previews/Loadout/r07-left-heavy-concept.png"); }
 .preview-name { flex-grow: 1; color: #f3ffff; font-size: 15px; -unity-font-style: bold; }
 .preview-status { padding: 7px; color: #172b34; background-color: #ffca58; font-size: 11px; -unity-font-style: bold; }
 .preview-card.is-selected .preview-status { color: #efffff; background-color: #307987; }
@@ -575,47 +564,61 @@
 .subpage-open .fps-label { top: auto; right: 32px; bottom: 10px; }
 .fps-label { border-radius: 12px; border-width: 1px; border-color: #315566; }
 
-.skill-tree { width: 59.8%; padding: 0; }
-.skill-details { width: 38.2%; }
-.skill-link { position: absolute; background-color: #547788; }
-.skill-link-root { left: 50%; top: 34%; width: 2px; height: 12%; }
-.skill-link-branch { left: 26%; right: 26%; top: 46%; height: 2px; }
-.skill-link-left, .skill-link-right { top: 46%; width: 2px; height: 11%; }
-.skill-link-left { left: 26%; }
-.skill-link-right { right: 26%; }
-.skill-node {
-  position: absolute; width: 40%; height: 26%; margin: 0; padding: 0 13px;
-  flex-direction: row; align-items: center; justify-content: flex-start;
-  border-width: 1px; border-color: #315566; border-radius: 15px; background-color: #0d202e;
-}
-.skill-node-root { left: 30%; top: 8%; }
-.skill-node-left { left: 6%; top: 56%; }
-.skill-node-right { right: 6%; top: 56%; }
-.skill-node:hover, .skill-node.is-selected { background-color: #19414d; border-color: #82ece4; }
-.skill-node-icon {
-  width: 49px; height: 49px; flex-shrink: 0; margin: 0 12px 0 0; padding: 0;
-  color: #82ece4; font-size: 28px; -unity-text-align: middle-center;
-  border-width: 1px; border-color: #315566; border-radius: 11px; background-color: #162f40;
-}
 .skill-node-copy { min-width: 0; flex-grow: 1; }
-.skill-node-title, .skill-node-rank { margin: 0; padding: 0; -unity-text-align: middle-left; }
-.skill-node-title { color: #edf9fb; font-size: 19px; -unity-font-style: bold; }
-.skill-node-rank, .skill-detail-rank, .skill-detail-requirement { color: #b1cdd5; font-size: 17px; }
-.skill-node.is-locked .skill-node-icon { color: #b1cdd5; }
-.skill-details .subpage-panel-title { margin-bottom: 3px; }
-.skill-detail-rank, .skill-detail-bonus, .skill-detail-requirement { margin: 0; padding: 0; white-space: normal; }
-.skill-detail-bonus { margin-top: 29px; color: #82ece4; font-size: 21px; -unity-font-style: bold; }
-.skill-detail-requirement { margin-top: 13px; min-height: 26px; }
-.skill-rank-steps { flex-direction: row; margin: 24px -5px 23px; }
-.skill-rank-step { flex-grow: 1; height: 8px; margin: 0 5px; border-radius: 4px; background-color: #284858; }
-.skill-rank-step.is-earned { background-color: #60dad4; }
-.skill-upgrade {
-  width: 100%; height: 68px; margin: 0; padding: 0 18px; align-items: center; justify-content: space-between; flex-direction: row;
+.part-icon { width: 32px; height: 32px; flex-shrink: 0; margin-right: 10px; }
+.subpage-panel.skill-tree { width: 66%; background-color: #091723; padding: 0; overflow: hidden; }
+.skill-details { width: 32%; }
+.web-progress { margin: 0 22px 0 0; font-size: 17px; color: #b7d5df; }
+.web-name { position: absolute; width: 28%; white-space: nowrap; margin: 0; padding: 0; font-size: 15px; -unity-font-style: bold; -unity-text-align: middle-center; }
+.web-0, .web-2 { left: 3%; -unity-text-align: middle-left; }
+.web-1, .web-3 { right: 3%; -unity-text-align: middle-right; }
+.web-0, .web-1 { top: 4%; }
+.web-2, .web-3 { bottom: 4%; }
+.web-core { position: absolute; -unity-background-scale-mode: scale-to-fit; }
+.skill-tree .skill-node {
+  position: absolute; margin: 0; padding: 0; border-width: 0; border-radius: 80px;
+  background-color: rgba(0,0,0,0); align-items: center; justify-content: center;
 }
-.skill-upgrade:hover { background-color: #19414d; border-color: #82ece4; }
-.skill-upgrade:disabled { background-color: #162f40; opacity: 0.8; }
+.skill-tree .skill-node:focus { background-color: rgba(173,229,255,.09); }
+.talent-icon { width: 52%; height: 52%; transition-property: opacity, scale; transition-duration: 140ms; }
+.skill-node.is-locked .talent-icon { opacity: .53; }
+.skill-node.is-locked.is-route .talent-icon { opacity: .88; }
+.skill-tree .skill-node:hover .talent-icon, .skill-tree .skill-node:focus .talent-icon { scale: 1.14 1.14; opacity: 1; }
+.skill-tree .skill-node:active .talent-icon { scale: .88 .88; }
+.web-heading, .web-title, .web-route-title, .web-description, .web-short {
+  margin: 0; padding: 0; -unity-text-align: middle-left; white-space: normal;
+}
+.web-heading { font-size: 18px; -unity-font-style: bold; flex-shrink: 0; }
+.web-header { flex-direction: row; align-items: center; min-height: 60px; margin: 10px 0; flex-shrink: 0; }
+.web-symbol { width: 44px; height: 44px; margin-right: 13px; flex-shrink: 0; transition-property: scale; transition-duration: 165ms; }
+.web-title { color: #f0fbff; font-size: 28px; -unity-font-style: bold; flex-grow: 1; flex-basis: 0; }
+.web-description { color: #d3ecf2; font-size: 20px; min-height: 76px; flex-shrink: 0; }
+.web-route-title { margin: 18px 0 9px; color: #9abfcd; font-size: 16px; -unity-font-style: bold; }
+.web-link {
+  min-height: 44px; padding: 3px 12px; margin: 0 0 6px; white-space: normal; font-size: 16px;
+  color: #e2f6fa; border-color: #39687c; border-width: 1px; border-radius: 8px;
+  background-color: #153247; -unity-text-align: middle-left;
+}
+.web-link.is-earned { color: #83eed8; border-color: #2e7a74; background-color: #10373c; }
+.web-link.is-locked { color: #bdd2e2; background-color: #0c202f; }
+.web-link:hover, .web-link:focus { border-color: #9cece9; }
+.web-spacer { flex-grow: 1; }
+.web-short { min-height: 22px; margin-bottom: 10px; color: #ffd180; font-size: 16px; }
+.skill-upgrade {
+  width: 100%; height: 60px; margin: 0; padding: 0 19px; align-items: center;
+  justify-content: space-between; flex-direction: row; flex-shrink: 0;
+  background-color: #7be8dd; color: #092532; border-color: #7be8dd;
+}
+.skill-upgrade:hover { background-color: #9afdec; }
+.skill-upgrade.web-go, .skill-upgrade:disabled { background-color: #18384b; color: #c4e6f0; border-color: #3a647a; opacity: 1; }
+.skill-upgrade.web-go { justify-content: center; }
+.skill-upgrade.web-go:hover { background-color: #235067; }
 .skill-upgrade-price { flex-direction: row; align-items: center; }
-.skill-upgrade-text { margin: 0; font-size: 21px; }
+.skill-upgrade .campaign-credit-value { color: #092532; }
+.skill-upgrade.web-go .campaign-credit-value, .skill-upgrade:disabled .campaign-credit-value { color: #c4e6f0; }
+.skill-upgrade-text { margin: 0; font-size: 19px; }
+.skill-upgrade .campaign-credit-icon { background-color: #ffcd60; }
+.skill-upgrade .campaign-credit-center { background-color: #574224; }
 
 .subpage-open .loadout-stage, .subpage-open .loadout-catalog {
   height: 100%; background-color: #102535; border-color: #315566; border-radius: 21px;
@@ -672,12 +675,15 @@
 .subpage-short .menu-setting-row .menu-extra-button { height: 34px; }
 .subpage-short .graphics-note { font-size: 14px; }
 .subpage-short .menu-extra-button { height: 36px; font-size: 14px; }
-.subpage-short .skill-node { padding: 0 8px; }
-.subpage-short .skill-node-icon { width: 34px; height: 34px; font-size: 21px; margin-right: 7px; }
-.subpage-short .skill-node-title { font-size: 14px; }
-.subpage-short .skill-node-rank, .subpage-short .skill-detail-rank, .subpage-short .skill-detail-requirement { font-size: 13px; }
-.subpage-short .skill-detail-bonus { margin-top: 18px; font-size: 16px; }
-.subpage-short .skill-rank-steps { margin-top: 15px; margin-bottom: 15px; }
+.subpage-short .subpage-panel.skill-tree { padding: 0; }
+.subpage-short .web-header { min-height: 44px; margin: 5px 0; }
+.subpage-short .web-title { font-size: 23px; }
+.subpage-short .web-symbol { width: 35px; height: 35px; }
+.subpage-short .web-description { min-height: 60px; font-size: 17px; }
+.subpage-short .web-route-title { margin: 9px 0 5px; font-size: 14px; }
+.subpage-short .web-link { min-height: 38px; font-size: 15px; }
+.subpage-short .web-short { font-size: 14px; margin-bottom: 4px; }
+.subpage-short .web-name { font-size: 13px; }
 .subpage-short .skill-upgrade { height: 47px; }
 .subpage-short .skill-upgrade-text { font-size: 16px; }
 .subpage-short.subpage-open .loadout-slot { height: 44px; }
@@ -692,39 +698,43 @@
 .subpage-short .preview-name { font-size: 12px; }
 .subpage-short .preview-status { font-size: 9px; padding: 4px; }
 
-.armor-options { flex-direction: row; justify-content: space-between; }
-.subpage-open .armor-preview {
-  width: 32%; height: 196px; flex-direction: column; padding: 8px 4px;
-  justify-content: space-between; border-left-width: 1px;
-}
-.subpage-open .armor-preview .preview-art { width: 100%; height: 103px; margin: 0; border-radius: 8px; }
-.subpage-open .armor-preview .preview-name {
-  flex-grow: 0; width: 100%; font-size: 13px; white-space: normal; -unity-text-align: middle-center;
-}
-.subpage-open .armor-preview .preview-status { width: 100%; -unity-text-align: middle-center; }
-.subpage-short.subpage-open .armor-preview { height: 148px; }
-.subpage-short.subpage-open .armor-preview .preview-art { height: 73px; }
-.subpage-short.subpage-open .armor-preview .preview-name { font-size: 11px; }
-
-.subpage-back, .skill-node-icon { align-items: center; justify-content: center; }
-.subpage-back-icon, .skill-icon, .skill-lock-icon { -unity-background-scale-mode: scale-to-fit; }
+.subpage-back { align-items: center; justify-content: center; }
+.subpage-back-icon { -unity-background-scale-mode: scale-to-fit; }
 .subpage-back-icon {
   width: 54%; height: 54%;
   background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/menu-back-penpot.png");
 }
-.skill-icon { width: 58%; height: 58%; }
-.talent-vitality { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/talent-vitality-penpot.png"); }
-.talent-firepower { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/talent-firepower-penpot.png"); }
-.talent-rapid-fire { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/talent-rapid-fire-penpot.png"); }
-.skill-lock-icon {
-  display: none; width: 17px; height: 17px; margin-left: 4px; flex-shrink: 0;
-  background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/talent-lock-penpot.png");
+.skill-node-copy { flex-basis: 0; }
+.loadout-portrait { transition-property: scale; transition-duration: 165ms; }
+.kit-pulse { scale: 1.12 1.12; }
+.armor-options { flex-grow: 1; }
+.subpage-open .hull-option { height: 22%; margin-bottom: 2%; padding-left: 16px; }
+.preview-card .skill-node-copy { align-items: flex-start; justify-content: center; }
+.preview-card .preview-name { flex-grow: 0; margin: 0; padding: 0; }
+.preview-card .part-description { padding: 0; -unity-font-style: normal; }
+.part-description, .catalog-hint { color: #b8d5df; font-size: 14px; white-space: normal; margin: 1px 0; }
+.catalog-hint { margin-top: 9px; }
+.subpage-open .weapon-columns { height: 80%; }
+.subpage-open .weapon-column { height: 100%; }
+.subpage-open .weapon-preview { height: 20%; padding: 3px 6px; margin-bottom: 3%; }
+.weapon-preview .part-icon { width: 25px; height: 25px; margin-right: 6px; }
+.weapon-preview .preview-name { font-size: 14px; }
+.weapon-preview .part-description { font-size: 13px; white-space: nowrap; }
+.preview-card { transition-property: background-color, border-color; transition-duration: 140ms; }
+.apply-kit {
+  flex-shrink: 0; height: 56px; padding: 0; margin: 6px 0 0;
+  background-color: #7be8dd; color: #0b2637; border-radius: 10px; border-width: 0;
+  font-size: 18px; -unity-font-style: bold; -unity-text-align: middle-center;
 }
-.skill-node.is-locked .skill-lock-icon { display: flex; }
-.skill-node-title { white-space: normal; }
-.skill-detail-header { flex-direction: row; align-items: center; }
-.skill-detail-icon { width: 60px; height: 60px; background-color: #19414d; }
-.skill-detail-bonus { font-size: 19px; }
-.subpage-short .skill-detail-icon { width: 44px; height: 44px; }
-.subpage-short .skill-detail-bonus { font-size: 16px; }
+.apply-kit:hover { background-color: #a4f6e5; }
+.apply-kit:disabled { background-color: #193748; color: #a6d4d7; opacity: 1; }
+.subpage-short .part-icon { width: 22px; height: 22px; margin-right: 5px; }
+.subpage-short .apply-kit { height: 40px; font-size: 15px; }
+.subpage-short .catalog-page { padding-top: 6px; }
+.subpage-short .catalog-hint, .subpage-short .part-description { font-size: 12px; }
+.subpage-short .weapon-column { padding: 4px; }
+.subpage-short .weapon-column-title { height: 20px; }
+.subpage-short .catalog-hint { margin-top: 3px; }
+.subpage-short.subpage-open .weapon-preview { height: 21%; margin-bottom: 2%; }
+.subpage-short.subpage-open .hull-option { height: 22%; margin-bottom: 2%; }
 

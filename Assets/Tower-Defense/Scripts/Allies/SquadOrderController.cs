@@ -11,17 +11,12 @@ public sealed class SquadOrderController : MonoBehaviour
 {
     [Header("Scene references")]
     [SerializeField] private Camera gameplayCamera;
-    [SerializeField] private Behaviour cameraBrain;
     [SerializeField] private Transform playerTarget;
-    [SerializeField] private Collider orderSurface;
-    [SerializeField] private LevelGrid mapGrid;
     [SerializeField] private LineRenderer routeLine;
 
     [Header("Input and feedback")]
     [SerializeField] private float maximumTapMovement = 30f;
     [SerializeField] private float routeDisplaySeconds = 3f;
-    [SerializeField] private float mapViewPadding = 1.2f;
-    [Min(1f)] [SerializeField] private float cameraDistanceMultiplier = 1.8f;
 
     private BarracksBuilding selected;
     private GameObject selectionMarker;
@@ -29,21 +24,20 @@ public sealed class SquadOrderController : MonoBehaviour
     private bool orderModeActive;
     public bool IsOrderModeActive => orderModeActive;
     private PlayerHealth playerHealth;
-    private bool brainWasEnabled;
     private bool pressStarted;
     private bool pressedOnUi;
     private Vector2 pressPosition;
-    private Vector3 cameraPosition;
-    private Quaternion cameraRotation;
-    private float cameraOrthographicSize;
     private Vector2 orderCursor;
+
+    private MapCameraBounds view;
+    private bool cursorPending;
 
     private void Awake()
     {
-        if (gameplayCamera == null || playerTarget == null || orderSurface == null || mapGrid == null ||
-            routeLine == null || cameraBrain == null)
+        if (gameplayCamera == null || playerTarget == null || routeLine == null ||
+            !gameplayCamera.TryGetComponent(out view))
         {
-            Debug.LogError("[SquadOrderController] Assign the camera with CinemachineBrain, level grid, order surface and route line.", this);
+            Debug.LogError("[SquadOrderController] Assign the gameplay camera with MapCameraBounds, player and route line.", this);
             enabled = false;
             return;
         }
@@ -63,6 +57,7 @@ public sealed class SquadOrderController : MonoBehaviour
     {
         StopRouteFeedback();
         EndOrderMode();
+        if (view != null) view.ReturnToPlayer(true);
     }
 
     private void Update()
@@ -72,7 +67,7 @@ public sealed class SquadOrderController : MonoBehaviour
             CancelOrder();
             return;
         }
-        if (orderModeActive && selected == null)
+        if (orderModeActive && (selected == null || !selected.isActiveAndEnabled))
         {
             CancelOrder();
             return;
@@ -107,7 +102,8 @@ public sealed class SquadOrderController : MonoBehaviour
             selectionMarker = Instantiate(barracks.OrderMarkerPrefab);
             selectionMarker.transform.position = barracks.SelectionMarkerPosition;
         }
-        EnterMapView();
+        cursorPending = true;
+        view.FocusMap();
     }
 
     public void CancelOrder()
@@ -137,6 +133,12 @@ public sealed class SquadOrderController : MonoBehaviour
             CancelOrder();
             return;
         }
+        if (!view.IsMapReady) return;
+        if (cursorPending)
+        {
+            orderCursor = gameplayCamera.WorldToViewportPoint(selected.SelectionMarkerPosition);
+            cursorPending = false;
+        }
         var direction = new Vector2(
             (keyboard.rightArrowKey.isPressed ? 1f : 0f) - (keyboard.leftArrowKey.isPressed ? 1f : 0f),
             (keyboard.upArrowKey.isPressed ? 1f : 0f) - (keyboard.downArrowKey.isPressed ? 1f : 0f));
@@ -145,7 +147,7 @@ public sealed class SquadOrderController : MonoBehaviour
         orderCursor += direction.normalized * (0.45f * Time.unscaledDeltaTime);
         orderCursor.x = Mathf.Clamp(orderCursor.x, 0.04f, 0.96f);
         orderCursor.y = Mathf.Clamp(orderCursor.y, 0.08f, 0.90f);
-        if (!orderSurface.Raycast(gameplayCamera.ViewportPointToRay(orderCursor), out var ground, 1000f)) return;
+        if (!view.Ground.Raycast(gameplayCamera.ViewportPointToRay(orderCursor), out var ground, 1000f)) return;
         if (selectionMarker != null) selectionMarker.transform.position = ground.point + Vector3.up * 0.08f;
         if (confirm) AssignOrder(ground.point);
     }
@@ -172,6 +174,7 @@ public sealed class SquadOrderController : MonoBehaviour
 
     private void BeginPress(Vector2 position)
     {
+        if (orderModeActive && !view.IsMapReady) return;
         pressStarted = true;
         pressPosition = position;
         pressedOnUi = IsOverUi(position);
@@ -206,7 +209,7 @@ public sealed class SquadOrderController : MonoBehaviour
             return;
         }
 
-        if (orderSurface.Raycast(ray, out RaycastHit groundHit, 1000f))
+        if (view.Ground.Raycast(ray, out RaycastHit groundHit, 1000f))
             AssignOrder(groundHit.point);
     }
 
@@ -215,30 +218,6 @@ public sealed class SquadOrderController : MonoBehaviour
         if (!selected.TryAssignGuardPosition(position, out Vector3[] corners)) return;
         ShowRoute(corners);
         EndOrderMode();
-    }
-
-    private void EnterMapView()
-    {
-        cameraPosition = gameplayCamera.transform.position;
-        cameraRotation = gameplayCamera.transform.rotation;
-        cameraOrthographicSize = gameplayCamera.orthographicSize;
-        brainWasEnabled = cameraBrain.enabled;
-        cameraBrain.enabled = false;
-
-        float halfWidth = mapGrid.Columns * mapGrid.CellSize * 0.5f * mapViewPadding;
-        float halfDepth = mapGrid.Rows * mapGrid.CellSize * 0.5f * mapViewPadding;
-        float visibleHalfHeight = Mathf.Max(halfDepth, halfWidth / Mathf.Max(0.1f, gameplayCamera.aspect));
-        if (gameplayCamera.orthographic)
-            gameplayCamera.orthographicSize = visibleHalfHeight;
-        else
-        {
-            float halfFov = gameplayCamera.fieldOfView * Mathf.Deg2Rad * 0.5f;
-            Vector3 fromPlayer = cameraPosition - playerTarget.position;
-            float distance = Mathf.Max(fromPlayer.magnitude * cameraDistanceMultiplier,
-                visibleHalfHeight / Mathf.Tan(halfFov));
-            gameplayCamera.transform.position = playerTarget.position + fromPlayer.normalized * distance;
-        }
-        orderCursor = gameplayCamera.WorldToViewportPoint(selected.SelectionMarkerPosition);
     }
 
     private void EndOrderMode()
@@ -251,15 +230,7 @@ public sealed class SquadOrderController : MonoBehaviour
             Destroy(selectionMarker);
         selectionMarker = null;
 
-        if (gameplayCamera != null)
-        {
-            gameplayCamera.transform.position = cameraPosition;
-            gameplayCamera.transform.rotation = cameraRotation;
-            gameplayCamera.orthographicSize = cameraOrthographicSize;
-        }
-        if (cameraBrain != null)
-            cameraBrain.enabled = brainWasEnabled;
-
+        if (view != null) view.ReturnToPlayer();
     }
 
     private void ShowRoute(Vector3[] corners)

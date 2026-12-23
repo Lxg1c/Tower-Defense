@@ -22,6 +22,7 @@ public class ChargeOrbProjectile : MonoBehaviour
     private GameObject explosionPrefab;
     private float      explosionLifetime;
 
+    internal PlayerGun? SourceGun { get; set; }
     private float age;
     private static readonly Collider[] buffer = new Collider[32];
     private static readonly RaycastHit[] hitBuffer = new RaycastHit[32];
@@ -153,6 +154,7 @@ public class ChargeOrbProjectile : MonoBehaviour
         if (explosionPrefab != null)
         {
             var vfx = Instantiate(explosionPrefab, transform.position, Quaternion.identity);
+            if (SourceGun.HasValue) R07ShotColor.Apply(vfx, SourceGun.Value, R07ShotColor.Effect.Blast);
             if (explosionLifetime > 0f) Destroy(vfx, explosionLifetime);
         }
 

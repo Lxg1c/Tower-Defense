@@ -28,7 +28,7 @@ namespace TowerDefense.Tests
             var muzzles = new SerializedObject(shooter).FindProperty("firePoints");
             Assert.That(muzzles.arraySize, Is.EqualTo(2));
             for (int i = 0; i < muzzles.arraySize; i++)
-                Assert.That(((Transform)muzzles.GetArrayElementAtIndex(i).objectReferenceValue).IsChildOf(second), Is.True);
+                Assert.That(((Transform)muzzles.GetArrayElementAtIndex(i).objectReferenceValue).IsChildOf(i == 0 ? second : first), Is.True);
             var ultimate = new SerializedObject(prefab.GetComponent<PlayerUltimate>());
             Assert.That(((Transform)ultimate.FindProperty("firePoint").objectReferenceValue).IsChildOf(first), Is.True);
         }

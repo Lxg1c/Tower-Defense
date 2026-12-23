@@ -11,9 +11,9 @@ internal sealed class CampaignTerrain
     private readonly Transform root;
     private readonly WallSpan wall;
     private readonly Mesh tile;
-    private readonly Material ground, asphalt, threshold;
+    private readonly Material threshold;
     private readonly List<NavMeshBuildSource> shapes = new();
-    private readonly Dictionary<Vector2, (GameObject left, GameObject right)> gateSides = new();
+    private readonly Dictionary<Vector2, GameObject> sectors = new();
 
     private readonly CampaignAssets assets;
 
@@ -23,8 +23,6 @@ internal sealed class CampaignTerrain
         root = parent;
         this.wall = wall;
         tile = assets.tile;
-        asphalt = assets.asphalt;
-        ground = assets.ground;
         threshold = assets.threshold;
     }
 
@@ -39,36 +37,6 @@ internal sealed class CampaignTerrain
         return panel;
     }
 
-    // Roof-mounted props never add collision or navigation geometry on the streets.
-    private void Roof(Lot lot, float height)
-    {
-        if (lot.facade) return;
-        bool power = lot.model == "PowerSubstation";
-        bool office = lot.model == "K7CornerOffice";
-        var prefab = office ? assets.dish : power ? assets.generator : assets.wireless;
-        int count = lot.rect.width > 20 ? 3 : 1;
-        float width = count == 3 ? 5 : 3.8f;
-        for (int i = 0; i < count; i++)
-        {
-            Vector3 p = Position(lot.rect.center) + Vector3.up * height + Vector3.right * (7 * (i - count / 2));
-            Panel("Equipment plinth", p - Vector3.up * .32f, new Vector3(width + .7f, .8f, width + .7f), assets.frame);
-            Panel("Roof stripe", p + new Vector3(0, .1f, width * .5f), new Vector3(width, .05f, .25f),
-                power || office ? assets.cyan : assets.amber);
-            var unit = UnityEngine.Object.Instantiate(prefab, root);
-            var renderers = unit.GetComponentsInChildren<Renderer>();
-            var neutral = new MaterialPropertyBlock();
-            neutral.SetColor("_BaseColor", new Color(.42f, .52f, .60f));
-            neutral.SetColor("_Color", new Color(.42f, .52f, .60f));
-            foreach (var renderer in renderers) renderer.SetPropertyBlock(neutral);
-            var bounds = renderers[0].bounds;
-            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
-            unit.transform.localScale *= width / Mathf.Max(bounds.size.x, bounds.size.z);
-            bounds = renderers[0].bounds;
-            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
-            unit.transform.position += p + Vector3.up * .08f - new Vector3(bounds.center.x, bounds.min.y, bounds.center.z);
-        }
-    }
-
     private void Shape(Vector3 center, Vector3 size, bool blocker)
     {
         shapes.Add(new NavMeshBuildSource
@@ -78,146 +46,104 @@ internal sealed class CampaignTerrain
         });
     }
 
-    private void Block(Lot lot)
+    internal Mesh Windows(Map layout, DistrictBlock[] blocks)
     {
-        var rect = lot.rect;
-        string model = lot.model;
-        var source = assets.GetBuilding(model);
-        var mesh = source.mesh;
-        var center = Position(rect.center);
-        var height = Mathf.Min(8, rect.width * mesh.bounds.size.y / mesh.bounds.size.x);
-        Roof(lot, height);
-        var size = new Vector3(rect.width, height, rect.height);
-        center.y += height / 2;
-        var obj = new GameObject(model);
-        obj.layer = LayerMask.NameToLayer("Obstacle");
-        obj.transform.SetParent(root, false);
-        obj.transform.position = center;
-        obj.AddComponent<BoxCollider>().size = size;
-        Shape(center, size, true);
-        var visual = new GameObject("Facade");
-        visual.transform.SetParent(obj.transform, false);
-        visual.AddComponent<MeshFilter>().sharedMesh = mesh;
-        visual.AddComponent<MeshRenderer>().sharedMaterials = source.materials;
-        var extents = mesh.bounds.size;
-        var scale = new Vector3(size.x / extents.x, size.y / extents.y, size.z / extents.z);
-        visual.transform.localScale = scale;
-        visual.transform.localPosition = -Vector3.Scale(mesh.bounds.center, scale);
+        var glass = new GameObject("District glazing");
+        glass.transform.SetParent(root, false);
+        var mesh = CampaignFacades.Windows(layout, assets, blocks);
+        glass.AddComponent<MeshFilter>().sharedMesh = mesh;
+        var renderer = glass.AddComponent<MeshRenderer>();
+        renderer.sharedMaterial = assets.windowGlass;
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+        var neutral = new MaterialPropertyBlock();
+        neutral.SetColor("_BaseColor", new Color(.42f, .52f, .60f));
+        neutral.SetColor("_Color", new Color(.42f, .52f, .60f));
+        foreach (var block in blocks) block.ApplyRoofTint(neutral);
+        return mesh;
     }
 
-    // The opening stays three cells wide even before purchase. The built wall
-    // takes over both side colliders and keeps them when its doors are breached.
-    internal void BindGate(Vector2 point, TowerPlacementZone zone)
+    internal void Perimeter(Map map, TowerPlacementZone[] gates)
     {
-        var sides = gateSides[point];
-        zone.onTowerBuilt.AddListener(() =>
-        {
-            sides.left.SetActive(false);
-            sides.right.SetActive(false);
-        });
-    }
-
-    private void Perimeter(Map map)
-    {
-        const float halfSpan = WallCells * WallCell / 2;
-        const float halfPassage = PassageWidth / 2;
         float halfDepth = wall.GetComponent<BoxCollider>().size.z * wall.transform.localScale.z * .5f;
-        void Edge(Vector2 from, Vector2 to, Vector3 outward)
+        foreach (var gate in map.gates)
+        {
+            var sector = new GameObject("Gate perimeter");
+            sector.SetActive(false);
+            sector.transform.SetParent(root, false);
+            sector.transform.position = Position(gate);
+            sectors.Add(gate, sector);
+        }
+
+        // Every run belongs to one purchase. The gate prefab supplies its own
+        // seven cells. No baked obstacles are left under an unbuilt perimeter.
+        void Edge(Vector2 from, Vector2 to, Vector3 outward, Vector2 owner)
         {
             Vector2 axis = (to - from).normalized;
             float length = Vector2.Distance(from, to);
-            float start = 0;
-            GameObject Section(float end)
+            bool cornerStart = from.x == map.yard.xMin || from.x == map.yard.xMax;
+            bool cornerEnd = to.x == map.yard.xMin || to.x == map.yard.xMax;
+            void Section(float start, float end)
             {
-                if (end <= start) return null;
+                if (end <= start) return;
                 Vector3 p = Position(from + axis * ((start + end) / 2));
                 float span = end - start;
                 var size = new Vector3(axis.x == 0 ? 1 : span, 2.4f, axis.y == 0 ? 1 : span);
                 var section = new GameObject("Yard wall") { layer = LayerMask.NameToLayer("Obstacle") };
-                section.transform.SetParent(root, false);
+                section.transform.SetParent(sectors[owner].transform, false);
                 section.transform.position = new Vector3(p.x, 1.15f, p.z);
                 section.AddComponent<BoxCollider>().size = size;
-                Shape(section.transform.position, size, true);
+                var obstacle = section.AddComponent<NavMeshObstacle>();
+                obstacle.shape = NavMeshObstacleShape.Box;
+                obstacle.center = Vector3.zero;
+                obstacle.size = size;
+                obstacle.carving = true;
+                obstacle.carveOnlyStationary = false;
 
                 // Fit the side facades between the front and back runs. Only
                 // the visual ends move, never the collision or gate opening.
                 float corner = axis.x == 0 ? -halfDepth : halfDepth;
-                float a = start == 0 ? -corner : start;
-                float b = end == length ? length + corner : end;
+                float a = start == 0 && cornerStart ? -corner : start;
+                float b = end == length && cornerEnd ? length + corner : end;
                 var models = new GameObject("Wall sections").transform;
                 models.SetParent(section.transform, false);
                 models.SetPositionAndRotation(Position(from + axis * ((a + b) / 2)), Quaternion.LookRotation(outward));
                 models.localScale = wall.transform.localScale;
                 wall.BuildSectionModels(models, (b - a) / models.localScale.x, WallCell, Quaternion.identity);
                 GraphicsMaterialProfiles.Apply(section);
-                start = end;
-                return section;
             }
-            // Lane order follows the wave data, which need not follow the wall.
-            foreach (var gate in map.gates.OrderBy(p => Vector2.Dot(axis, p - from)))
+            float distance = Vector2.Dot(axis, owner - from);
+            if (owner - from != axis * distance || distance < 0 || distance > length)
             {
-                var delta = gate - from;
-                float distance = Vector2.Dot(axis, delta);
-                if (delta != axis * distance) continue;
-                if (distance - halfSpan < start || distance + halfSpan > length)
-                    throw new ArgumentException($"Wall span at {gate} overlaps another gate or corner.");
-                Section(distance - halfSpan);
-                var left = Section(distance - halfPassage);
-                start = distance + halfPassage;
-                var right = Section(distance + halfSpan);
-                gateSides.Add(gate, (left, right));
+                Section(0, length);
+                return;
             }
-            Section(length);
+            var plot = gates[Array.IndexOf(map.gates, owner)].GetComponent<LevelGridPlacedZone>();
+            float halfSpan = Mathf.Max(plot.BuildingCells.width, plot.BuildingCells.height) * plot.SourceGrid.CellSize / 2;
+            if (distance < halfSpan || distance + halfSpan > length)
+                throw new ArgumentException($"No room for gate at {owner}.");
+            Section(0, distance - halfSpan);
+            Section(distance + halfSpan, length);
         }
+
         var yard = map.yard;
         Vector2 topLeft = new(yard.xMin, yard.yMax), bottomRight = new(yard.xMax, yard.yMin);
-        Edge(yard.min, bottomRight, Vector3.forward);
-        Edge(yard.min, topLeft, Vector3.right);
-        Edge(bottomRight, yard.max, Vector3.left);
-        Edge(topLeft, yard.max, Vector3.back);
-    }
-
-    internal MeshCollider Build(Map layout)
-    {
-        var center = new Vector3(0, -.45f, 0);
-        var size = new Vector3(108, 1, 84);
-        Panel("Outside paving", new Vector3(0, -1.1f, 0), new Vector3(185, 1, 150), asphalt);
-        var floor = Panel("Playtest floor", center, size, ground).AddComponent<MeshCollider>();
-        floor.sharedMesh = tile;
-        Shape(center, size, false);
-        foreach (var sign in new[] { -1, 1 })
+        Vector2 rear = new(yard.center.x, yard.yMax), front = new(yard.center.x, yard.yMin);
+        Vector2 left = map.gates.First(), right = map.gates.Last();
+        Edge(yard.min, topLeft, Vector3.right, left);
+        Edge(bottomRight, yard.max, Vector3.left, right);
+        Edge(topLeft, rear, Vector3.back, left);
+        Edge(rear, yard.max, Vector3.back, right);
+        if (map.location == 2)
         {
-            Boundary(new Vector3(53 * sign, 1, 0), new Vector3(2, 4, 84));
-            Boundary(new Vector3(0, 1, 41 * sign), new Vector3(108, 4, 2));
+            Edge(yard.min, front, Vector3.forward, left);
+            Edge(front, bottomRight, Vector3.forward, right);
         }
-        Perimeter(layout);
-        var segments = new HashSet<(Vector2, Vector2)>();
-        foreach (var lane in layout.lanes)
-        {
-            var path = lane.path;
-            for (int j = 1; j < path.Length; j++)
-            {
-                if (!segments.Add((path[j-1], path[j]))) continue;
-                var delta = path[j] - path[j-1];
-                var strip = new Vector3(Mathf.Abs(delta.x) + 6.5f, .012f, Mathf.Abs(delta.y) + 6.5f);
-                Panel("Approach", Position((path[j-1] + path[j]) / 2) - Vector3.up * .016f, strip, asphalt);
-            }
-            Panel("Spawn line", Position(path[0]), new Vector3(6, .02f, .32f), threshold);
-        }
-        foreach (var gate in layout.gates)
-            Panel("Gate line", Position(gate), Outside(layout, gate).x == 0 ?
+        else Edge(yard.min, bottomRight, Vector3.forward, map.gates[1]);
+        for (int i = 0; i < gates.Length; i++) gates[i].SetWallSector(sectors[map.gates[i]]);
+        foreach (var gate in map.gates)
+            Panel("Gate line", Position(gate), Outside(map, gate).x == 0 ?
                 new Vector3(PassageWidth, .02f, .3f) : new Vector3(.3f, .02f, PassageWidth), threshold);
 
-        foreach (var lot in layout.lots) Block(lot);
-        return floor;
-    }
-
-    private void Boundary(Vector3 center, Vector3 size)
-    {
-        var edge = Panel("Map edge", center, size, asphalt);
-        edge.layer = LayerMask.NameToLayer("Obstacle");
-        edge.AddComponent<BoxCollider>();
-        Shape(center, size, true);
     }
 
     // One procedural mesh for the whole plan, grouped by the existing paint materials.
@@ -237,49 +163,16 @@ internal sealed class CampaignTerrain
             vertices.Add(start + side);
             indices[paint].AddRange(new[] { i, i+1, i+2, i, i+2, i+3 });
         }
-        foreach (var lane in layout.lanes)
+        void Outline(Vector2 center, float halfSize, int paint)
         {
-            for (int i = 1; i < lane.path.Length; i++)
-            {
-                var a = lane.path[i - 1];
-                var b = lane.path[i];
-                var dir = (b - a).normalized;
-                var side = Vector2.Perpendicular(dir);
-                foreach (int sign in new[] { -1, 1 })
-                {
-                    // Right-angle turns share one corner. A gate on a straight leg adds no offset.
-                    float margin = sign * 2.92f;
-                    Vector2 start = a + side * margin;
-                    Vector2 end = b + side * margin;
-                    if (i > 1)
-                    {
-                        var previous = (a - lane.path[i - 2]).normalized;
-                        if (previous != dir) start += Vector2.Perpendicular(previous) * margin;
-                    }
-                    if (i + 1 < lane.path.Length)
-                    {
-                        var next = (lane.path[i + 1] - b).normalized;
-                        if (next != dir) end += Vector2.Perpendicular(next) * margin;
-                    }
-                    else end -= dir * Cell;
-                    Line(start, end, .12f, 0);
-                    for (float j = 1; j < (end - start).magnitude - 1; j += 5)
-                        Line(start + dir * j, start + dir * (j + .85f), .22f, 1);
-                }
-            }
-            var p = lane.path[0];
-            for (int i = -4; i <= 4; i++)
-                Line(p + new Vector2(i * .6f, -1.6f), p + new Vector2(i * .6f + .42f, -.7f), .25f, 1);
-        }
-
-        void Outline(Vector2 center, float radius, int paint)
-        {
+            // Reserve a strip of plating on all four sides, including next to a street.
+            float radius = halfSize - .45f;
             foreach (int x in new[] { -1, 1 })
             foreach (int y in new[] { -1, 1 })
             {
                 var corner = center + new Vector2(x, y) * radius;
-                Line(corner, corner - Vector2.right * x * radius * .55f, .16f, paint);
-                Line(corner, corner - Vector2.up * y * radius * .55f, .16f, paint);
+                Line(corner, corner - Vector2.right * x * radius * .6f, .14f, paint);
+                Line(corner, corner - Vector2.up * y * radius * .6f, .14f, paint);
             }
         }
         foreach (var point in layout.mines) Outline(point, Cell / 2, 1);
@@ -297,10 +190,43 @@ internal sealed class CampaignTerrain
         return mesh;
     }
 
-    internal NavMeshData Bake()
+    internal NavMeshData Bake(CampaignPrototype district, DistrictBlock[] blocks)
     {
+        var hatch = district.entrances.Single(t => t.GetComponent<SewerSpawnHatch>() != null);
+        float drain = hatch.position.x;
+        Shape(new Vector3(0, -.45f, -6), new Vector3(108, 1, 72), false);
+        void Slab(float left, float right)
+        {
+            Shape(new Vector3((left + right) / 2, -.45f, 36), new Vector3(right-left,1,12), false);
+        }
+        Slab(-54, drain-4.1f);
+        Slab(drain+4.1f, 54);
+        shapes.Add(new NavMeshBuildSource
+        {
+            shape = NavMeshBuildSourceShape.Box, size = new Vector3(8.2f, .4f, 11),
+            transform = Matrix4x4.TRS(new Vector3(drain, -1.65f, 35), Quaternion.Euler(16.7f,0,0), Vector3.one)
+        });
+        foreach (var edge in district.boundaries.GetComponentsInChildren<BoxCollider>(true)) AddObstacle(edge);
+        foreach (var entrance in district.entrances)
+            foreach (var edge in entrance.GetComponentsInChildren<BoxCollider>(true))
+                if (edge.name == "District limit") AddObstacle(edge);
+        foreach (var block in blocks) AddObstacle(block.GetComponent<BoxCollider>());
+
+        void AddObstacle(BoxCollider box)
+        {
+            var t = box.transform;
+            shapes.Add(new NavMeshBuildSource
+            {
+                shape = NavMeshBuildSourceShape.Box, area = 1,
+                size = Vector3.Scale(box.size, t.lossyScale),
+                transform = Matrix4x4.TRS(t.TransformPoint(box.center), t.rotation, Vector3.one)
+            });
+        }
+        // The middle street runs on x=0. Keep it off the tile seam at (0,0):
+        // a straight ray on that seam can hit a walkable polygon even on a flat road.
+        var origin = new Vector3(1, 0, 1);
         var data = NavMeshBuilder.BuildNavMeshData(NavMesh.GetSettingsByIndex(0), shapes,
-            new Bounds(Vector3.zero, new Vector3(110, 22, 86)), Vector3.zero, Quaternion.identity);
+            new Bounds(-origin, new Vector3(110, 22, 86)), origin, Quaternion.identity);
         if (data == null) throw new ArgumentException("Cannot bake the campaign NavMesh.");
         return data;
     }

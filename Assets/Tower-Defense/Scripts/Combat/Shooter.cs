@@ -39,6 +39,75 @@ public class Shooter : MonoBehaviour
     private float nextShotTime;
     private bool volleyHasFired;
 
+    private R07Build? playerBuild;
+    private double leftReady, rightReady;
+    private float boostedUntil;
+    private int leftSequence, rightSequence;
+    private Rigidbody playerBody;
+    private PlayerHealth hitRecovery;
+    internal void OnOrbLaunched()
+    {
+        if (playerBuild is R07Build kit && kit.Has(PlayerSkill.Afterglow))
+            boostedUntil = Time.time + 4f;
+    }
+    private bool initialStagger;
+    internal event System.Action<int> MuzzleFired;
+
+    internal void ConfigurePlayer(R07Build kit)
+    {
+        if (firePoints == null || firePoints.Length != 2)
+            throw new System.InvalidOperationException("R-07 requires two independent muzzles.");
+        playerBuild = kit;
+        playerBody = GetComponent<Rigidbody>();
+        hitRecovery = kit.Has(PlayerSkill.Leech) ? GetComponent<PlayerHealth>() : null;
+        if (kit.Has(PlayerSkill.Radar)) detectionZone.Radius *= 1.2f;
+        Damage = (kit.Left.Damage + kit.Right.Damage) * .5f;
+        FireRate = (kit.Left.Rate + kit.Right.Rate) * .5f;
+        leftReady = rightReady = 0;
+        initialStagger = true;
+    }
+
+    private void FirePlayer(R07Build kit)
+    {
+        if (SuppressFire || !CurrentTarget || !CurrentTarget.IsTargetable) return;
+        if (initialStagger)
+        {
+            leftReady = Time.timeAsDouble;
+            rightReady = leftReady + delayBetweenFirePoints;
+            initialStagger = false;
+        }
+        FireArm(0, kit.Left, ref leftReady);
+        if (isActiveAndEnabled && !SuppressFire && CurrentTarget && CurrentTarget.IsTargetable)
+            FireArm(1, kit.Right, ref rightReady);
+    }
+
+    private void FireArm(int side, R07Build.Gun gun, ref double ready)
+    {
+        double now = Time.timeAsDouble;
+        if (now < ready) return;
+        var kit = playerBuild.Value;
+        int sequence = (side == 0 ? leftSequence : rightSequence) + 1;
+        var delta = CurrentTarget.transform.position - transform.position;
+        delta.y = 0;
+        float factor = kit.ShotFactor(CurrentTarget.TryGetComponent<FlyingNav>(out _),
+            CurrentTarget.CurrentHealth / CurrentTarget.MaxHealth, delta.magnitude, sequence);
+        if (Time.time < boostedUntil) factor += .3f;
+        if (!ShootFrom(firePoints[side], CurrentTarget, gun, factor)) return;
+        if (side == 0) leftSequence = sequence;
+        else rightSequence = sequence;
+        float interval = 1f / gun.Rate;
+        if (playerBody && kit.Has(PlayerSkill.Strafe))
+        {
+            var velocity = playerBody.linearVelocity;
+            if (velocity.x * velocity.x + velocity.z * velocity.z > .01f) interval /= 1.15f;
+        }
+        // Carry the entire sub-frame remainder while firing. If a shot was
+        // already due last frame (cover, idle or a hitch), restart from now.
+        double late = now - ready;
+        ready = (late <= Time.deltaTime + 1e-6 && late < interval ? ready : now) + interval;
+        MuzzleFired?.Invoke(side);
+    }
+
     private void Awake()
     {
         detectionZone = GetComponent<DetectionZone>();
@@ -119,6 +188,11 @@ public class Shooter : MonoBehaviour
             }
         }
         else AimFirePoints(CurrentTarget);
+        if (playerBuild is R07Build kit)
+        {
+            FirePlayer(kit);
+            return;
+        }
         if (volleyTarget != null && (!volleyTarget.IsTargetable || SuppressFire || CurrentTarget == null))
             volleyTarget = null;
 
@@ -178,7 +252,7 @@ public class Shooter : MonoBehaviour
         return false;
     }
 
-    private bool ShootFrom(Transform point, Damageable target)
+    private bool ShootFrom(Transform point, Damageable target, R07Build.Gun? gun = null, float factor = 1f)
     {
         if (point == null)
             return false;
@@ -194,9 +268,10 @@ public class Shooter : MonoBehaviour
 
         if (tower == null) AimFirePoint(point, aimPoint);
         Projectile shot = Instantiate(projectileTemplate, origin, point.rotation);
-        shot.Init(target, damage, owner: shotOwner);
+        if (gun.HasValue) shot.ConfigureGun(gun.Value, hitRecovery);
+        shot.Init(target, (gun?.Damage ?? damage) * factor, owner: shotOwner);
 
-        if (!volleyHasFired)
+        if (!gun.HasValue && !volleyHasFired)
         {
             fireCooldown = 1f / fireRate;
             volleyHasFired = true;

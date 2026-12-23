@@ -13,7 +13,23 @@ internal sealed class MapCameraBounds : MonoBehaviour
     private readonly Vector3[] frustumCorners = new Vector3[4];
     private Camera gameplayCamera;
 
-    internal void SetGround(MeshCollider surface) => ground = surface;
+    private Vector3 normalPosition;
+    private Quaternion normalRotation;
+    private float normalSize;
+    private CameraClearFlags normalClear;
+    private Color normalBackground;
+    private bool following, showingMap, ownsView;
+    private float journey;
+    internal MeshCollider Ground => ground;
+    internal bool IsMapReady => showingMap && journey >= 1f;
+
+    private bool district;
+
+    internal void SetGround(MeshCollider surface, bool isDistrict = true)
+    {
+        ground = surface;
+        district = isDistrict;
+    }
 
     private void Awake()
     {
@@ -24,8 +40,96 @@ internal sealed class MapCameraBounds : MonoBehaviour
         enabled = false;
     }
 
+    internal void FocusMap()
+    {
+        if (!ownsView)
+        {
+            normalPosition = transform.position;
+            normalRotation = transform.rotation;
+            normalSize = gameplayCamera.orthographicSize;
+            normalClear = gameplayCamera.clearFlags;
+            normalBackground = gameplayCamera.backgroundColor;
+            following = followCamera.enabled;
+            followCamera.enabled = false;
+            gameplayCamera.clearFlags = CameraClearFlags.SolidColor;
+            gameplayCamera.backgroundColor = new Color(.033f, .085f, .115f);
+            ownsView = true;
+        }
+        showingMap = true;
+    }
+
+    internal void ReturnToPlayer(bool immediate = false)
+    {
+        showingMap = false;
+        if (ownsView && (immediate || journey <= 0)) Restore();
+    }
+
+    private void OnDisable()
+    {
+        if (ownsView) Restore();
+    }
+
+    private void Restore()
+    {
+        journey = 0;
+        ownsView = showingMap = false;
+        transform.SetPositionAndRotation(normalPosition, normalRotation);
+        if (gameplayCamera != null)
+        {
+            gameplayCamera.orthographicSize = normalSize;
+            gameplayCamera.clearFlags = normalClear;
+            gameplayCamera.backgroundColor = normalBackground;
+        }
+        if (followCamera != null) followCamera.enabled = following;
+    }
+
+    // Frame the active ground, including the near edge in perspective. Reserve
+    // headroom for the order prompt and keep the player's compass direction.
+    private static void Overview(Camera camera, Bounds ground, Quaternion heading,
+        out Vector3 position, out Quaternion rotation, out float size)
+    {
+        rotation = Quaternion.Euler(74, heading.eulerAngles.y, 0);
+        Vector3 right = rotation * Vector3.right;
+        Vector3 forward = rotation * Vector3.forward;
+        Vector3 up = rotation * Vector3.up;
+        var half = ground.extents;
+        float width = Mathf.Abs(right.x) * half.x + Mathf.Abs(right.z) * half.z;
+        float depth = Mathf.Abs(right.z) * half.x + Mathf.Abs(right.x) * half.z;
+        float vertical = depth * Mathf.Sin(74 * Mathf.Deg2Rad);
+        float near = depth * Mathf.Cos(74 * Mathf.Deg2Rad);
+        float slope = Mathf.Tan(camera.fieldOfView * Mathf.Deg2Rad * .5f);
+        // In perspective the near and far edges project at different depths.
+        // Leave the bottom 5% and the top 16% for touch and the order prompt.
+        const float bottom = .9f, top = .68f;
+        float offset = camera.orthographic ? 0f : near * slope;
+        size = Mathf.Max((2 * vertical + offset * (bottom - top)) / (top + bottom),
+            width / (.91f * camera.aspect) + offset);
+        float distance = camera.orthographic ? 80f : size / slope;
+        float shift = (bottom * (size - offset) - top * (size + offset)) * .5f;
+        position = new Vector3(ground.center.x, ground.max.y, ground.center.z) - forward * distance + up * shift;
+    }
+
     private void LateUpdate()
     {
+        if (ownsView)
+        {
+            journey = Mathf.MoveTowards(journey, showingMap ? 1f : 0f,
+                Time.unscaledDeltaTime / (showingMap ? .5f : .4f));
+            if (!showingMap && journey <= 0)
+            {
+                Restore();
+                return;
+            }
+            var frame = ground.bounds;
+            // Include the elevated vehicle entrances along the near street.
+            if (district) frame.Encapsulate(frame.max + Vector3.forward * 6);
+            Overview(gameplayCamera, frame, normalRotation, out var end, out var overviewRotation, out float size);
+            float t = Mathf.SmoothStep(0, 1, journey);
+            transform.SetPositionAndRotation(Vector3.Lerp(normalPosition, end, t),
+                Quaternion.Slerp(normalRotation, overviewRotation, t));
+            if (gameplayCamera.orthographic) gameplayCamera.orthographicSize = Mathf.Lerp(normalSize, size, t);
+            return;
+        }
         if (followCamera.isActiveAndEnabled) return;
 
         Bounds groundBounds = ground.bounds;

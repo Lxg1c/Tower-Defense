@@ -18,7 +18,6 @@ namespace TowerDefense.Tests
         public IEnumerator CampaignControlShooterFollowsEastRoadWhenTheWallBlocksItsTarget()
         {
             var map = Object.FindFirstObjectByType<CampaignPrototype>().Layout;
-            yield return Buy(AtPlot(map.core));
             var pad = AtPlot(map.towers[2]);
             yield return Buy(pad, "Cannon Turret");
             TowerSelectionModal.Instance.Close();
@@ -32,13 +31,23 @@ namespace TowerDefense.Tests
                 "Assets/Tower-Defense/Prefabs/Mobs/EnemyShooter.prefab");
             var position = CampaignLayouts.Position(new Vector2(85, 52)) + Vector3.up * .55f;
             var mob = Object.Instantiate(prefab, position, Quaternion.identity, waves.transform).GetComponent<MobCore>();
+            Physics.SyncTransforms();
+            var attack = mob.GetComponent<RangedAttack>();
+            Assert.That(attack.HasFiringLine(mob, target), Is.True, "Unbuilt sector must not block shots");
+            // Keep the exact same shooter and target on opposite sides of the new wall.
+            mob.gameObject.SetActive(false);
+            yield return Buy(AtPlot(map.gates[2]));
+            TowerSelectionModal.Instance.Close();
+            StandAt(CampaignLayouts.Position(map.start));
+            yield return new WaitForSeconds(2);
+            mob.gameObject.SetActive(true);
             var nav = mob.GetComponent<DefaultNav>();
             nav.SetApproachRoute(new[] { turn, road.Last() });
             Physics.SyncTransforms();
             Assert.That(mob.Agent.isOnNavMesh, Is.True);
             Assert.That(Vector3.Distance(mob.transform.position, mob.GetTargetPoint(target)),
                 Is.LessThan(mob.CombatBehavior.AttackRange));
-            Assert.That(mob.GetComponent<RangedAttack>().HasFiringLine(mob, target), Is.False);
+            Assert.That(attack.HasFiringLine(mob, target), Is.False);
             nav.UpdateDestination(mob, target);
             Assert.That(Vector3.Distance(mob.Agent.destination, turn.position), Is.LessThan(1),
                 $"A covered target must not pull the shooter off its road to {mob.Agent.destination}.");

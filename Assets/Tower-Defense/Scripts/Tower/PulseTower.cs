@@ -209,6 +209,8 @@ internal class MobSlowEffect : MonoBehaviour
             baseSpeed = agent.speed;
         }
 
+        // A cryo hit must not cancel a stronger pulse already on this unit.
+        if (active && baseSpeed > 0 && agent.speed / baseSpeed < multiplier) return;
         slowMultiplier = Mathf.Clamp(multiplier, 0.01f, 1f);
         duration = Mathf.Max(0.01f, effectDuration);
         timer = duration;

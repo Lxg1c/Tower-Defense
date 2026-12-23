@@ -323,6 +323,7 @@ MonoBehaviour:
     preview: {fileID: 21300000, guid: f804962d15fce2d418041074edffe2ca, type: 3}
   loadingScreen: {fileID: 9197481963319205126, guid: ef26845d9502918478df957928c3e07c, type: 3}
   editorPreview: 0
+  robotPreview: {fileID: 1786963645246230582, guid: bd768a140d82bcf4c9cdf966b32ca8ff, type: 3}
 --- !u!114 &728504445
 MonoBehaviour:
   m_ObjectHideFlags: 0

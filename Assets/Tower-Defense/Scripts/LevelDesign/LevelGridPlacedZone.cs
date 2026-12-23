@@ -17,7 +17,11 @@ public sealed class LevelGridPlacedZone : MonoBehaviour
 
     public LevelGrid SourceGrid => sourceGrid;
     public RectInt BuildingCells => buildingCells;
+    // The full set of reserved cells. A 2x1 or 1x2 pair has a single marker at its midpoint.
     public RectInt ZoneCell => zoneCell;
+    public string MarkerCoordinates => zoneCell.size == Vector2Int.one
+        ? $"[{zoneCell.x}, {zoneCell.y}]"
+        : $"[{zoneCell.x}, {zoneCell.y}] ↔ [{zoneCell.xMax - 1}, {zoneCell.yMax - 1}]";
     public GameObject PreviewPrefab => previewPrefab;
     public int WallGateCells => Mathf.Clamp(wallGateCells, 1, Mathf.Max(1, buildingCells.width, buildingCells.height));
     public float WallPassageWidth => wallPassageWidth;
@@ -40,4 +44,8 @@ public sealed class LevelGridPlacedZone : MonoBehaviour
     }
 
     public bool ContainsCell(RectInt cell) => buildingCells.Overlaps(cell) || zoneCell.Overlaps(cell);
+
+    public bool ContainsPoint(Vector3 point) =>
+        sourceGrid.ContainsMarkerPoint(zoneCell, point) ||
+        (sourceGrid.TryGetPlacement(point, Vector2Int.one, out var cell) && buildingCells.Overlaps(cell));
 }

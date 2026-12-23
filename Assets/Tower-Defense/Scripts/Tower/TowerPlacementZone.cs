@@ -58,6 +58,8 @@ public class TowerPlacementZone : MonoBehaviour
     internal GameObject BuiltObject => slot?.BuiltObject;
     internal bool HasCannon => IsBuilt && slot.BuiltOption?.displayName == "Cannon Turret";
     internal Vector3 BuildingPosition => spawnPoint != null ? spawnPoint.position : transform.position;
+    public Transform BuildingAnchor => spawnPoint;
+    internal TowerLoadout Loadout => loadout;
     internal BuildSlotType BuildingType => allowedType;
     /// <summary>True after the player has used this zone (built or upgraded) in the current build phase.</summary>
     public bool UsedThisPhase => Slot.UsedThisPhase;
@@ -82,6 +84,8 @@ public class TowerPlacementZone : MonoBehaviour
     private bool modalOpenedByMe;
     private Color currentColor;
     private SpriteRenderer worldIcon;
+    private SpriteRenderer outsideIcon;
+    private bool usingOutside;
     private LineRenderer worldProgressTrack;
     private LineRenderer worldProgressFill;
     private BuildingSlot slot;
@@ -164,6 +168,7 @@ public class TowerPlacementZone : MonoBehaviour
         CloseModal();
         CancelProgress();
         if (worldIcon != null) worldIcon.enabled = false;
+        if (outsideIcon != null) outsideIcon.enabled = false;
         wasPlayerInZone = false;
         gateControlsDismissed = false;
     }
@@ -197,10 +202,9 @@ public class TowerPlacementZone : MonoBehaviour
         SetVisualActive(MarkerAvailable);
     }
 
-    internal void ConfigurePlacement(Vector3 position, Vector3 outward, TowerLoadout catalog, int requiredLevel)
+    internal void ConfigurePlacement(Vector3 position, Quaternion facing, TowerLoadout catalog, int requiredLevel)
     {
-        spawnPoint.position = position;
-        if (outward != Vector3.zero) spawnPoint.rotation = Quaternion.LookRotation(outward);
+        spawnPoint.SetPositionAndRotation(position, facing);
         if (catalog != null) loadout = catalog;
         requiredBuiltZone = null;
         requiredTownHallLevel = requiredLevel;
@@ -227,6 +231,7 @@ public class TowerPlacementZone : MonoBehaviour
         // also disable the controller, preventing a later unlock from appearing.
         if (visualRoot != null && visualRoot != gameObject) visualRoot.SetActive(on);
         if (worldIcon != null) worldIcon.enabled = on;
+        if (outsideIcon != null) outsideIcon.enabled = on;
         if (!on) CancelProgress();
     }
 
@@ -290,9 +295,60 @@ public class TowerPlacementZone : MonoBehaviour
         }
     }
 
+    // Reflect the authored pad across the threshold. This also handles the side entrances.
+    private Vector3 OutsidePad
+    {
+        get
+        {
+            Vector3 offset = BuildingPosition - transform.position;
+            offset.y = 0;
+            return transform.position + offset * 2;
+        }
+    }
+
+    // Reserve the area used by R-07 even before a plot becomes affordable or visible.
+    internal bool OverlapsInteraction(Vector3 position, float clearance)
+    {
+        float radius = zoneRadius + clearance;
+        bool Near(Vector3 pad)
+        {
+            Vector3 delta = position - pad;
+            return delta.x * delta.x + delta.z * delta.z < radius * radius;
+        }
+        return Near(transform.position) || (allowedType == BuildSlotType.Wall && Near(OutsidePad));
+    }
+
+    internal bool OverlapsBuildingPlot(Vector3 position, float clearance)
+    {
+        if (allowedType == BuildSlotType.Wall) return false;
+        int cells = allowedType is BuildSlotType.Barracks or BuildSlotType.TownHall ? 2 : 1;
+        float halfSize = cells * CampaignLayouts.Cell * .5f + clearance;
+        Vector3 offset = BuildingPosition - position;
+        return Mathf.Abs(offset.x) < halfSize && Mathf.Abs(offset.z) < halfSize;
+    }
+
+    private void SelectGateSide()
+    {
+        var player = PlayerWallet.Instance;
+        if (player == null) return;
+        Vector3 position = player.transform.position;
+        bool outside = (position - OutsidePad).sqrMagnitude < (position - transform.position).sqrMagnitude;
+        if (outside == usingOutside) return;
+        usingOutside = outside;
+        CloseModal();
+        CancelProgress();
+        gateControlsDismissed = false;
+        wasPlayerInZone = false;
+        if (worldProgressTrack == null) return;
+        var offset = outside ? transform.InverseTransformPoint(OutsidePad) : Vector3.zero;
+        worldProgressTrack.transform.localPosition = worldProgressFill.transform.localPosition =
+            offset + Vector3.up * .10f;
+    }
+
     private void DetectPlayer()
     {
-        Collider[] hits = Physics.OverlapSphere(transform.position, zoneRadius);
+        if (builtGate != null) SelectGateSide();
+        Collider[] hits = Physics.OverlapSphere(usingOutside ? OutsidePad : transform.position, zoneRadius);
         PlayerWallet foundWallet = null;
         foreach (Collider c in hits)
         {
@@ -533,9 +589,21 @@ public class TowerPlacementZone : MonoBehaviour
         if (allowedType == BuildSlotType.Wall && building.TryGetComponent(out WallGate gate))
         {
             builtGate = gate;
+            if (worldIcon != null)
+            {
+                outsideIcon = Instantiate(worldIcon, transform);
+                outsideIcon.name = "Outside gate icon";
+                outsideIcon.transform.position = OutsidePad + (worldIcon.transform.position - transform.position);
+            }
             gate.SetRestorationProjection(constructionProjection);
             gateControlsDismissed = true;
             CancelProgress();
+        }
+        if (wallSector != null && !wallSector.activeSelf)
+        {
+            wallSector.SetActive(true);
+            if (constructionProjection != null)
+                wallSector.AddComponent<BuildingProjection>().PlayPerimeter(constructionProjection);
         }
         PlayBuildingSpawnAnimation(building);
         PlayConstructionSound(building.transform);
@@ -567,6 +635,9 @@ public class TowerPlacementZone : MonoBehaviour
         audioSource.Play();
         Destroy(emitter, clip.length);
     }
+
+    private GameObject wallSector;
+    internal void SetWallSector(GameObject sector) => wallSector = sector;
 
     private void PlayBuildingSpawnAnimation(GameObject builtObject)
     {

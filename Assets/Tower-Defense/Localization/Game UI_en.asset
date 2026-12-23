@@ -399,15 +399,15 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1584390239
-    m_Localized: +15% maximum health per rank
+    m_Localized: Max health
     m_Metadata:
       m_Items: []
   - m_Id: 1584390240
-    m_Localized: +10% damage per rank
+    m_Localized: Damage per gun
     m_Metadata:
       m_Items: []
   - m_Id: 1584390241
-    m_Localized: +8% fire rate per rank
+    m_Localized: Normal shot rate
     m_Metadata:
       m_Items: []
   - m_Id: 1584390242
@@ -439,11 +439,11 @@ MonoBehaviour:
     m_Metadata:
       m_Items: []
   - m_Id: 1584390249
-    m_Localized: Heavy
+    m_Localized: Twin
     m_Metadata:
       m_Items: []
   - m_Id: 1584390250
-    m_Localized: Rapid fire
+    m_Localized: Rotor
     m_Metadata:
       m_Items: []
   - m_Id: 1584390251
@@ -1295,6 +1295,492 @@ MonoBehaviour:
       m_Items: []
   - m_Id: 13412205939646464
     m_Localized: Beat the previous level on Normal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078725996929024
+    m_Localized: Requires rank 1 in {0}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815104
+    m_Localized: Rank 1 unlocks {0} and {1}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815105
+    m_Localized: Unlocked {0} and {1}.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815106
+    m_Localized: '{0} branch'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815107
+    m_Localized: Short by {0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815108
+    m_Localized: Aegis
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815109
+    m_Localized: Cryo
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815110
+    m_Localized: Equip loadout
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815111
+    m_Localized: Loadout equipped
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815112
+    m_Localized: Shield
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815113
+    m_Localized: "DPS \xB7 left"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815114
+    m_Localized: "DPS \xB7 right"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815115
+    m_Localized: Compared with equipped gear, including skills and module
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815116
+    m_Localized: Balanced speed and health
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815117
+    m_Localized: More health, less speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815118
+    m_Localized: Fast hull with light plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815119
+    m_Localized: +35 shield, recharges after 4 s without damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815120
+    m_Localized: "Damage \xD7 shots/s. Cryo slows ground units by 45% for 1.2 s."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815121
+    m_Localized: "Overdrive affects both arms. Fire rate +40%, damage per shot \u221215%.
+      Module changes save immediately."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815122
+    m_Localized: Barrier
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815123
+    m_Localized: Shield on any hull
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815124
+    m_Localized: Repair
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815125
+    m_Localized: Health regeneration
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815126
+    m_Localized: Reassembly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815127
+    m_Localized: Time to rejoin combat
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815128
+    m_Localized: Drive
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815129
+    m_Localized: Movement speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815130
+    m_Localized: Assembly
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815131
+    m_Localized: Speed in the build phase
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815132
+    m_Localized: Accelerant
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815133
+    m_Localized: Normal projectile speed
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815134
+    m_Localized: Impulse
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815135
+    m_Localized: Ultimate damage
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815136
+    m_Localized: Cooling
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815137
+    m_Localized: Ultimate cooldown
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815138
+    m_Localized: Reach
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14078726080815139
+    m_Localized: Ultimate radius
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407727394816
+    m_Localized: Arsenal
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783424
+    m_Localized: Defense
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783425
+    m_Localized: Mobility
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783426
+    m_Localized: Ultimate
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783427
+    m_Localized: Junction
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783428
+    m_Localized: Learned
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783429
+    m_Localized: Available
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783430
+    m_Localized: Path
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783431
+    m_Localized: Learn
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783432
+    m_Localized: Go to next step
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783433
+    m_Localized: Requires
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783434
+    m_Localized: Next
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783435
+    m_Localized: Learned {0} of {1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783436
+    m_Localized: '{0}   /   Step {1} of 8'
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783437
+    m_Localized: Requires both skills
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783438
+    m_Localized: Path complete
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783439
+    m_Localized: Skill
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783440
+    m_Localized: Maximum hull health increases by 15%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783441
+    m_Localized: Each regular shot deals 10% more damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783442
+    m_Localized: Both guns fire 8% faster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783443
+    m_Localized: Flak
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783444
+    m_Localized: Regular shots deal 25% more damage to flying enemies.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783445
+    m_Localized: Ambush
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783446
+    m_Localized: Guns deal 20% more damage to enemies at 80% health or above.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783447
+    m_Localized: Point blank
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783448
+    m_Localized: Regular shots deal 20% more damage within 3 m.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783449
+    m_Localized: Finisher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783450
+    m_Localized: Guns deal 25% more damage to enemies at 30% health or below.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783451
+    m_Localized: Fifth shot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783452
+    m_Localized: Every fifth shot deals 75% more damage. Each gun counts separately.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783453
+    m_Localized: Adds 6 points of rechargeable shield to any hull.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783454
+    m_Localized: Health regenerates 20% faster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783455
+    m_Localized: "R\u201107 spends 10% less time waiting and rebuilding after destruction."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783456
+    m_Localized: Shield relay
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783457
+    m_Localized: Shield recharge starts 3 s after a hit instead of 4 s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783458
+    m_Localized: Power flux
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783459
+    m_Localized: The shield recovers 15 points per second instead of 10.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783460
+    m_Localized: Plating
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783461
+    m_Localized: The hull takes 10% less damage after shield absorption.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783462
+    m_Localized: Safe return
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783463
+    m_Localized: "R\u201107 is immune to damage for 2 s after reassembly."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783464
+    m_Localized: Failsafe
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783465
+    m_Localized: A lethal hit leaves 1 HP and grants 1 s of immunity. Recharges in
+      45 s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783466
+    m_Localized: "R\u201107 moves 5% faster."
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783467
+    m_Localized: Move an additional 10% faster during the build phase.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783468
+    m_Localized: Regular projectiles fly 15% faster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783469
+    m_Localized: Servos
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783470
+    m_Localized: The hull turns toward targets 35% faster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783471
+    m_Localized: Drift
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783472
+    m_Localized: The energy core moves 50% faster during reassembly.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783473
+    m_Localized: Radar
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783474
+    m_Localized: Target detection range increases by 20%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783475
+    m_Localized: Evasion
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783476
+    m_Localized: Taking damage increases movement speed by 20% for 2 s.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783477
+    m_Localized: Strafing fire
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783478
+    m_Localized: Both guns fire 15% faster while moving.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783479
+    m_Localized: Ultimate damage increases by 8% at any charge level.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783480
+    m_Localized: Ultimate cooldown is 6% shorter.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783481
+    m_Localized: Ultimate blast radius increases by 6%.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783482
+    m_Localized: Ignition
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783483
+    m_Localized: The ultimate charges in 25% less time.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783484
+    m_Localized: Orb launcher
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783485
+    m_Localized: Ultimate projectiles fly 30% faster.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783486
+    m_Localized: Overload
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783487
+    m_Localized: At 60% charge or higher, the volley deals 20% extra damage.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783488
+    m_Localized: Feedback
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783489
+    m_Localized: Each ultimate volley restores 10 HP.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783490
+    m_Localized: Afterglow
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783491
+    m_Localized: Regular shots deal 30% more damage for 4 s after the volley.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783492
+    m_Localized: Leech
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783493
+    m_Localized: Every fifth gun hit on enemies restores 3 HP.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783494
+    m_Localized: Shield circuit
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783495
+    m_Localized: Each ultimate volley restores up to 15 shield points.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783496
+    m_Localized: Dual core
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783497
+    m_Localized: Both guns keep firing while the ultimate charges.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783498
+    m_Localized: Long shot
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14089407735783499
+    m_Localized: Guns deal 25% more damage at a distance of 6 m or greater.
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14090111548383232
+    m_Localized: "Locked   \xB7   Cost {0}"
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554423933001728
+    m_Localized: No core hits   {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424029470720
+    m_Localized: Best {0}/{1}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424029470721
+    m_Localized: New best
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424029470722
+    m_Localized: Perfect
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424033665024
+    m_Localized: Goal {0}/{0}
+    m_Metadata:
+      m_Items: []
+  - m_Id: 14554424033665025
+    m_Localized: Wave {0} reached the core. Fall back to defend it.
     m_Metadata:
       m_Items: []
   references:

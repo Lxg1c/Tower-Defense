@@ -214,7 +214,11 @@ public class WaveSpawner : MonoBehaviour
 
     // ── Public API ─────────────────────────────────────────────────────────────
 
-    internal void SetSpawnPoints(Transform[] points) => spawnPoints = points;
+    internal void SetSpawnPoints(Transform[] points, Transform[] approach = null)
+    {
+        spawnPoints = points;
+        groundApproach = approach ?? System.Array.Empty<Transform>();
+    }
 
     public void ConfigureLevel(LevelDefinition level, int difficulty = 1)
     {

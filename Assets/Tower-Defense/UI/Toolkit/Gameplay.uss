@@ -236,6 +236,19 @@
 .home-icon { background-image: url("project://database/Assets/Tower-Defense/Art/UI/Images/Controls/hud-home-penpot.png"); }
 .small-action:hover .action-icon, .small-action:active .action-icon { background-color: #286578; }
 .small-action:disabled .action-disc { opacity: 0.55; }
+.follow-check {
+  display: none; position: absolute; right: -1px; bottom: -1px;
+  width: 32px; height: 32px; border-radius: 16px; background-color: #082635;
+}
+.follow-check > VisualElement { position: absolute; height: 4px; background-color: #ffd15e; }
+.follow-short { left: 6px; top: 16px; width: 10px; rotate: 45deg; }
+.follow-long { left: 11px; top: 13px; width: 16px; rotate: -45deg; }
+.rally-action.is-following .action-disc { border-color: #ffd15e; background-color: #082635; }
+.rally-action.is-following .action-icon { background-color: #ffd15e; }
+.rally-action.is-following .rally-icon { -unity-background-image-tint-color: #082635; }
+.rally-action.is-following .follow-check { display: flex; }
+.rally-action.is-following .action-label,
+.rally-action.is-following .desktop-action-caption-text { color: #ffd15e; }
 .action-label {
   position: absolute; left: 0; right: 0; bottom: 0; height: 22px; margin: 0; padding: 0;
   -unity-text-align: middle-center; color: #efffff; font-size: 15px; -unity-font-style: bold;
@@ -435,6 +448,18 @@
 .outcome-defeat .outcome-title { font-size: 36px; }
 .outcome-copy { color: #afcbd8; font-size: 18px; margin: 5px 0 0; padding: 0; white-space: normal; }
 .replay-hint { color: #80e8e0; margin: 0 0 14px; }
+.defense-result { flex-direction: row; align-items: center; flex-shrink: 0; height: 26px; margin-bottom: 12px; }
+.defense-score { margin: 0; padding: 0; font-size: 17px; color: #82ece4; -unity-font-style: bold; }
+.defense-marks { flex-direction: row; margin-left: 8px; }
+.defense-mark {
+    margin: 0 0 0 4px; padding: 0; width: 22px; height: 22px; border-radius: 4px;
+    background-color: #1d524f; color: #94fff3; font-size: 14px;
+    -unity-font-style: bold; -unity-text-align: middle-center;
+}
+.defense-mark.hit { background-color: #673941; color: #ffb5a2; }
+.defense-best { flex-grow: 1; font-size: 16px; color: #ffda73; -unity-text-align: middle-right; }
+.defense-result.long-run .defense-mark { width: 20px; margin-left: 3px; }
+.defense-result.long-run .defense-score { font-size: 15px; }
 .outcome-reward { flex-direction: row; align-items: center; background-color: #162e3e; border-radius: 10px; height: 54px; padding: 0 18px; margin-bottom: 18px; }
 .outcome-credit { width: 18px; height: 18px; border-radius: 3px; background-color: #ffda73; justify-content: center; align-items: center; margin-right: 12px; }
 .outcome-credit-center { width: 7px; height: 7px; border-radius: 1px; background-color: #162e3e; }

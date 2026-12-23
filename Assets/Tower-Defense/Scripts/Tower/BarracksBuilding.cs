@@ -23,6 +23,8 @@ public class BarracksBuilding : MonoBehaviour
     [SerializeField] private float spawnInterval = 0.15f;
     [SerializeField] private GameObject orderMarkerPrefab;
     [SerializeField] private Material allyProjection;
+    [SerializeField] private AudioClip assemblyClip;
+    private SquadPositions positions;
 
     private readonly List<AllySoldier> soldiers = new();
     private readonly HashSet<int> pendingRespawns = new();
@@ -156,6 +158,7 @@ public class BarracksBuilding : MonoBehaviour
             || path.status != NavMeshPathStatus.PathComplete)
             return false;
 
+        if (!Positions.HasHome || !Positions.SetGuard(hit.position)) return false;
         guardPosition = hit.position;
         hasGuardPosition = true;
         pathCorners = path.corners;
@@ -220,6 +223,12 @@ public class BarracksBuilding : MonoBehaviour
                 yield return null;
         }
 
+        // Navigation can still be updating after construction or repair.
+        while (!Positions.HasHome)
+        {
+            yield return new WaitForSeconds(.5f);
+            positions = null;
+        }
         foreach (int slot in missing)
         {
             if (soldiers[slot] == null || !soldiers[slot].isActiveAndEnabled)
@@ -236,12 +245,15 @@ public class BarracksBuilding : MonoBehaviour
     private void SpawnOne(int slot)
     {
         AllySoldier prefab = GetSelectedPrefab();
-        Vector3 position = spawnPoint != null ? spawnPoint.position : transform.position;
+        Vector3 position = Positions.Home[slot];
         Quaternion rotation = spawnPoint != null ? spawnPoint.rotation : transform.rotation;
         AllySoldier soldier = Instantiate(prefab, position, rotation);
         GraphicsMaterialProfiles.Apply(soldier.gameObject);
         if (allyProjection != null)
+        {
             soldier.gameObject.AddComponent<BuildingProjection>().PlayAlly(allyProjection);
+            soldier.PlayAssembly(assemblyClip);
+        }
 
         soldier.Died += OnSoldierDied;
         soldiers[slot] = soldier;
@@ -254,7 +266,7 @@ public class BarracksBuilding : MonoBehaviour
         if (soldier == null)
             return;
 
-        soldier.Init(GetFormationCenter(), GetSlotOffset(index), ResolvePlayer());
+        soldier.Init(Positions.Home[index], Vector3.zero, ResolvePlayer());
         soldier.AssignBarracks(this);
     }
 
@@ -298,7 +310,7 @@ public class BarracksBuilding : MonoBehaviour
         if (AllyCommand.FollowPlayer)
             soldier.SetFollowPlayerMode();
         else if (hasGuardPosition)
-            soldier.SetGuardPositionMode(guardPosition + GetSlotOffset(soldiers.IndexOf(soldier)), combatActive);
+            soldier.SetGuardPositionMode(Positions.Guard[soldiers.IndexOf(soldier)], combatActive);
         else if (combatActive)
             soldier.SetAttackMode();
         else
@@ -310,11 +322,8 @@ public class BarracksBuilding : MonoBehaviour
         return formationCenter != null ? formationCenter.position : transform.position + transform.forward * 2f;
     }
 
-    private Vector3 GetSlotOffset(int index)
-    {
-        float centered = index - (squadSize - 1) * 0.5f;
-        return transform.right * (centered * formationSpacing);
-    }
+    private SquadPositions Positions =>
+        positions ??= new SquadPositions(transform, GetFormationCenter(), squadSize, formationSpacing);
 
     private AllySoldier GetSelectedPrefab()
     {

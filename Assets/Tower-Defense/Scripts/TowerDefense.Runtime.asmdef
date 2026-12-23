@@ -1,6 +1,7 @@
 {
     "name": "TowerDefense.Runtime",
     "references": [
+        "Unity.AI.Navigation",
         "Unity.InputSystem",
         "Unity.Localization",
         "Unity.RenderPipelines.Core.Runtime",

@@ -4,13 +4,14 @@ using UnityEngine;
 // Explicit references keep the campaign's shared art and catalogs available in player builds.
 public sealed class CampaignAssets : ScriptableObject
 {
+    [SerializeField] internal CampaignCity city;
     [SerializeField] internal TowerLoadout defense;
     [SerializeField] internal TowerLoadout mortar;
     [SerializeField] internal TowerLoadout barracks;
     [SerializeField] internal Material frame, amber, cyan, marking;
     [SerializeField] internal GameObject dish, generator, wireless;
     [SerializeField] internal Mesh tile;
-    [SerializeField] internal Material ground, asphalt, threshold;
+    [SerializeField] internal Material ground, asphalt, threshold, windowGlass;
     [SerializeField] private Building[] buildings;
 
     [Serializable]

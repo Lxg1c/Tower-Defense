@@ -20,14 +20,17 @@ public sealed class MobAttackWindup : MonoBehaviour
     private float started;
     private float nextStart;
     private Damageable pending;
+    private HeavyRobotMotion heavy;
 
     internal float Duration => duration;
+    internal float Progress => Mathf.Clamp01((Time.time - started) / duration);
     internal bool IsPreparing => !ReferenceEquals(pending, null);
     internal bool CanStart => isActiveAndEnabled && Time.time >= nextStart && Time.deltaTime > 0f;
     internal bool Due => IsPreparing && Time.time - started >= duration;
 
     private void Awake()
     {
+        TryGetComponent(out heavy);
         if (body == null || limb == null || body.sharedMaterial == null || !body.sharedMaterial.HasProperty(Emission))
         {
             Debug.LogError("Assign the attack joint and emissive body renderer.", this);
@@ -58,6 +61,7 @@ public sealed class MobAttackWindup : MonoBehaviour
         if (!Due || Time.deltaTime <= 0f) return false;
         // Count preparation inside the interval between consecutive strikes.
         nextStart = started + interval;
+        if (heavy != null) heavy.Strike(target);
         Cancel();
         return true;
     }
@@ -92,9 +96,12 @@ public sealed class MobAttackWindup : MonoBehaviour
         float age = Time.time - started;
         float weight = age < peakTime ? Mathf.SmoothStep(0f, 1f, age / peakTime)
             : Mathf.SmoothStep(1f, 0f, (age - peakTime) / Mathf.Max(.001f, duration - peakTime));
-        animatedRotation = limb.localRotation;
-        limb.rotation = Quaternion.AngleAxis(liftDegrees * weight, transform.right) * limb.rotation;
-        posed = true;
+        if (heavy == null)
+        {
+            animatedRotation = limb.localRotation;
+            limb.rotation = Quaternion.AngleAxis(liftDegrees * weight, transform.right) * limb.rotation;
+            posed = true;
+        }
         properties.SetColor(Emission, Color.Lerp(idleColor, warningColor, weight));
         body.SetPropertyBlock(properties);
     }

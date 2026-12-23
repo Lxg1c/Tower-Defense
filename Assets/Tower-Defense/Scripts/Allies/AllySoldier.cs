@@ -105,6 +105,7 @@ public class AllySoldier : Damageable
     {
         base.OnEnable();
         ResetToMaxHealth();
+        if (player != null) SetPlayerCollisionIgnore(true);
         attackCooldown = 0f;
         refreshTimer = 0f;
         currentTarget = null;
@@ -135,6 +136,7 @@ public class AllySoldier : Damageable
         this.formationPoint = formationPoint;
         this.slotOffset = slotOffset;
         this.player = player != null ? player : FindPlayer();
+        SetPlayerCollisionIgnore(true);
         SetFormationMode();
     }
 
@@ -247,6 +249,12 @@ public class AllySoldier : Damageable
         attackCooldown = 1f / Mathf.Max(0.01f, attackRate);
     }
 
+    internal void PlayAssembly(AudioClip clip)
+    {
+        if (clip != null && hitAudioSource != null)
+            hitAudioSource.PlayOneShot(clip, .8f);
+    }
+
     private void PlayHitAudio()
     {
         if (hitAudioSource == null)
@@ -354,11 +362,7 @@ public class AllySoldier : Damageable
 
     private Transform ResolvePlayer()
     {
-        if (player != null)
-        {
-            SetPlayerCollisionIgnore(true);
-            return player;
-        }
+        if (player != null) return player;
 
         player = FindPlayer();
         SetPlayerCollisionIgnore(true);

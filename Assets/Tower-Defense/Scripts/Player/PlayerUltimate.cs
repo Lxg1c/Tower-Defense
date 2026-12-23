@@ -4,10 +4,8 @@ using UnityEngine;
 /// <summary>
 /// Ultimate with automatic tap-to-fire or manual hold-to-charge input.
 ///
-/// BeginCharge spawns an orb at <see cref="firePoint"/>. It grows from
-/// <see cref="minScale"/> to <see cref="maxScale"/> over <see cref="maxChargeTime"/>,
-/// with damage scaling the same way. Automatic mode fires at the configured
-/// charge level; manual mode fires on release or at full charge.
+/// The right gun supplies one to three muzzles. All orbs share one charge,
+/// damage budget and cooldown. Without a rig the single fire point is used.
 /// </summary>
 [DisallowMultipleComponent]
 public class PlayerUltimate : MonoBehaviour
@@ -111,7 +109,25 @@ public class PlayerUltimate : MonoBehaviour
     private float lastCooldownDuration;
     private float lastChargeProgress;
     private Coroutine routine;
-    private GameObject activeOrb;
+    private readonly GameObject[] charges = new GameObject[3];
+    private int chargeCount = 1;
+    private R07Rig gunRig;
+
+    private R07Build build;
+    internal void Configure(R07Build kit, R07Rig rig = null)
+    {
+        build = kit;
+        gunRig = rig;
+        chargeCount = rig ? rig.ChargeCount : 1;
+        if (kit.Has(PlayerSkill.Ignition)) maxChargeTime *= .75f;
+        if (kit.Has(PlayerSkill.Rail)) projectileSpeed *= 1.3f;
+        minDamage *= kit.UltimateDamage;
+        maxDamage *= kit.UltimateDamage;
+        hitRadius *= kit.UltimateRadius;
+        cooldownSeconds *= kit.UltimateCooldown;
+        maxCooldownSeconds *= kit.UltimateCooldown;
+        ultimateCooldown *= kit.UltimateCooldown;
+    }
 
     private void Awake()
     {
@@ -144,7 +160,7 @@ public class PlayerUltimate : MonoBehaviour
         ChargeProgress = 0f;
         float targetChargeTime = activeChargeIsAutomatic ? maxChargeTime * autoChargeLevel : maxChargeTime;
         PlayChargeAudio(targetChargeTime);
-        SetNormalShooterEnabled(false);
+        if (!build.Has(PlayerSkill.DualCore)) SetNormalShooterEnabled(false);
         routine = StartCoroutine(Run(targetChargeTime));
     }
 
@@ -160,13 +176,30 @@ public class PlayerUltimate : MonoBehaviour
         CleanupCancelled();
     }
 
+    private void PrepareCharge(int i)
+    {
+        Transform parent = firePoint;
+        Vector3 offset = Vector3.zero;
+        if (gunRig) parent = gunRig.ChargeSocket(i, out offset);
+        GameObject orb = Instantiate(chargeOrbPrefab, parent, false);
+        charges[i] = orb;
+        orb.transform.localPosition = offset;
+        orb.transform.localRotation = Quaternion.identity;
+        orb.transform.localScale = Vector3.one * minScale;
+        R07ShotColor.Apply(orb, build.Right.Type, R07ShotColor.Effect.Orb);
+        if (build.Right.Type == PlayerGun.Standard) return;
+
+        if (orb.transform.childCount > 0)
+        {
+            float visualScale = chargeCount == 2 ? .46f : chargeCount == 3 ? .265f : .91f;
+            orb.transform.GetChild(0).localScale *= visualScale;
+        }
+    }
+
     private IEnumerator Run(float targetChargeTime)
     {
         if (chargeOrbPrefab != null)
-        {
-            activeOrb = Instantiate(chargeOrbPrefab, firePoint.position, firePoint.rotation, firePoint);
-            activeOrb.transform.localScale = Vector3.one * minScale;
-        }
+            for (int i = 0; i < chargeCount; i++) PrepareCharge(i);
         
         float charge = 0f;
         while (charge < targetChargeTime && !released)
@@ -174,7 +207,8 @@ public class PlayerUltimate : MonoBehaviour
             charge = Mathf.Min(charge + Time.deltaTime, targetChargeTime);
             ChargeProgress = Mathf.Clamp01(charge / maxChargeTime);
             float s = Mathf.Lerp(minScale, maxScale, ChargeProgress);
-            if (activeOrb != null) activeOrb.transform.localScale = Vector3.one * s;
+            for (int i = 0; i < chargeCount; i++)
+                if (charges[i]) charges[i].transform.localScale = Vector3.one * s;
 
             yield return null;
         }
@@ -197,8 +231,11 @@ public class PlayerUltimate : MonoBehaviour
 
     private void CleanupCancelled()
     {
-        if (activeOrb != null) Destroy(activeOrb);
-        activeOrb = null;
+        for (int i = 0; i < chargeCount; i++)
+        {
+            if (charges[i]) Destroy(charges[i]);
+            charges[i] = null;
+        }
         IsCharging = false;
         ChargeProgress = 0f;
         routine = null;
@@ -214,12 +251,32 @@ public class PlayerUltimate : MonoBehaviour
     private void Launch(float chargeNorm)
     {
         StopChargeAudio();
-        if (activeOrb == null) return;
+        int first = 0;
+        while (first < chargeCount && !charges[first]) first++;
+        if (first == chargeCount) return;
 
         var target = normalShooter != null && normalShooter.HasTarget ? normalShooter.CurrentTarget : null;
-        Vector3 offset = target != null ? GetAimPoint(target) - activeOrb.transform.position : Vector3.zero;
-        Vector3 dir = offset.sqrMagnitude > .001f ? offset.normalized : GetFallbackLaunchDirection();
+        Vector3 aim = target ? GetAimPoint(target) : Vector3.zero;
         PlayFireAudio(chargeNorm);
+        if (playerHealth && build.Has(PlayerSkill.Siphon)) playerHealth.Heal(10);
+        if (playerHealth && build.Has(PlayerSkill.ShieldBurst)) playerHealth.RestoreShield(15);
+        if (normalShooter) normalShooter.OnOrbLaunched();
+        if (gunRig) gunRig.UltimateReleased();
+        float damage = Mathf.Lerp(minDamage, maxDamage, chargeNorm) *
+            (build.Has(PlayerSkill.Surge) && chargeNorm >= .6f ? 1.2f : 1f);
+        // The leading projectile owns the shared burst. Each orb checks cover separately.
+        for (int i = first; i < chargeCount; i++)
+        {
+            if (!charges[i]) continue;
+            LaunchOrb(charges[i], target, aim, damage / chargeCount, i == first);
+            charges[i] = null;
+        }
+    }
+
+    private void LaunchOrb(GameObject activeOrb, Damageable target, Vector3 aim, float damage, bool lead)
+    {
+        Vector3 offset = target ? aim - activeOrb.transform.position : Vector3.zero;
+        Vector3 dir = offset.sqrMagnitude > .001f ? offset.normalized : GetFallbackLaunchDirection();
         activeOrb.transform.SetParent(null, true);
         activeOrb.transform.rotation = Quaternion.LookRotation(dir);
 
@@ -228,16 +285,16 @@ public class PlayerUltimate : MonoBehaviour
         projectile.Init(
             direction: dir,
             speed: projectileSpeed,
-            fullDamage: Mathf.Lerp(minDamage, maxDamage, chargeNorm),
+            fullDamage: damage,
             lifetime: projectileLifetime,
             explosionRadius: hitRadius,
             hitMask: hitMask,
             obstacleMask: obstacleMask,
             owner: ownerDamageable,
-            explosionPrefab: explosionPrefab,
+            explosionPrefab: lead ? explosionPrefab : null,
             explosionLifetime: explosionLifetime);
+        projectile.SourceGun = build.Right.Type;
         projectile.TrackFlyer(target);
-        activeOrb = null;
     }
 
     private void PlayChargeAudio(float targetChargeTime)

@@ -14,7 +14,8 @@ public class WaveEnvironmentLighting : MonoBehaviour
     [SerializeField] private Light directionalLight;
     [SerializeField] private Volume lightingVolume;
     [SerializeField] private Renderer groundGlow;
-    [SerializeField] private DesktopLevelArt desktopArt;
+    private DesktopLevelArt desktopArt;
+    internal void BindStreetLighting(DesktopLevelArt art) => desktopArt = art;
 
     private WaveSpawner spawner;
     private Coroutine transitionRoutine;

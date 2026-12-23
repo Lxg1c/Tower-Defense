@@ -69,6 +69,10 @@
             <ui:VisualElement class="action-icon" picking-mode="Ignore">
               <ui:VisualElement class="action-icon-art rally-icon" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:VisualElement class="follow-check" picking-mode="Ignore">
+              <ui:VisualElement class="follow-short" picking-mode="Ignore" />
+              <ui:VisualElement class="follow-long" picking-mode="Ignore" />
+            </ui:VisualElement>
           </ui:VisualElement>
           <ui:Label name="rallyLabel" text="ЗА МНОЙ" class="action-label" picking-mode="Ignore" />
         </ui:Button>
@@ -92,6 +96,10 @@
         <ui:VisualElement class="action-disc" picking-mode="Ignore">
           <ui:VisualElement class="action-icon" picking-mode="Ignore">
             <ui:VisualElement class="action-icon-art rally-icon" picking-mode="Ignore" />
+          </ui:VisualElement>
+          <ui:VisualElement class="follow-check" picking-mode="Ignore">
+            <ui:VisualElement class="follow-short" picking-mode="Ignore" />
+            <ui:VisualElement class="follow-long" picking-mode="Ignore" />
           </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement class="desktop-action-caption" picking-mode="Ignore">
@@ -252,6 +260,11 @@
             <ui:Label text="Врагов уничтожено" class="outcome-stat-caption l10n-outcome-enemies" />
             <ui:Label name="enemiesDestroyed" class="outcome-stat-value" />
           </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="defenseResult" class="defense-result is-hidden" picking-mode="Ignore">
+          <ui:Label name="cleanWaves" class="defense-score" picking-mode="Ignore" />
+          <ui:VisualElement name="waveMarks" class="defense-marks" picking-mode="Ignore" />
+          <ui:Label name="bestDefense" class="defense-score defense-best" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:Label name="replayHint" class="outcome-copy replay-hint is-hidden" picking-mode="Ignore" />
         <ui:Button name="nextLevelButton" text="СЛЕДУЮЩИЙ УРОВЕНЬ" class="outcome-button outcome-primary l10n-next-level" />

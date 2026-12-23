@@ -16,6 +16,8 @@ MonoBehaviour:
   description: Flying enemies join the assault. Cover multiple approaches.
   difficulty: STANDARD
   progressionId: level-2
+  mapLayout: 2
+  mapPrefab: {fileID: 7295088484630304597, guid: a493ccb2c46ea5544a80660aa6f0c328, type: 3}
   moneyReward: 100
   nextLevel: {fileID: 11400000, guid: cb5c51150a1d00246a4c47227a8a3809, type: 2}
   unlockAfter: {fileID: 11400000, guid: bc3ccb7702bb15f498eb1b10478fdb29, type: 2}

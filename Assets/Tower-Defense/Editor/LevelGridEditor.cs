@@ -2,6 +2,7 @@ using UnityEditor;
 using UnityEngine;
 using UnityEngine.Rendering;
 using System.Collections.Generic;
+using System.Linq;
 
 [CustomEditor(typeof(LevelGrid))]
 public sealed class LevelGridEditor : Editor
@@ -30,7 +31,16 @@ public sealed class LevelGridEditor : Editor
         public GameObject instance;
     }
 
-    private void OnEnable() => SceneView.duringSceneGui += DrawSceneTools;
+    private bool IsLayoutPreview => UnityEditor.SceneManagement.StageUtility.GetCurrentStage()
+        is CampaignMapStage stage && ((LevelGrid)target).gameObject.scene == stage.scene;
+
+    private void OnEnable()
+    {
+        var selected = CampaignMapStage.GridSelection;
+        if (selected != null && CanSelectPlacement((LevelGrid)target, selected))
+            selectedPlacement = selected;
+        if (!IsLayoutPreview) SceneView.duringSceneGui += DrawSceneTools;
+    }
 
     private void OnDisable()
     {
@@ -41,12 +51,29 @@ public sealed class LevelGridEditor : Editor
     public override void OnInspectorGUI()
     {
         var grid = (LevelGrid)target;
+        if (IsLayoutPreview)
+        {
+            EditorGUILayout.HelpBox("Выберите здание или место покупки в окне Scene для поворота.",
+                MessageType.Info);
+            EditorGUILayout.LabelField("Сетка", $"{grid.Columns} × {grid.Rows}");
+            EditorGUILayout.LabelField("Сторона клетки", $"{grid.CellSize} м");
+            return;
+        }
+        if (grid.transform.root.GetComponentInChildren<MapPaving>() != null && !EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            if (GUILayout.Button("Просмотр карты с постройками"))
+            {
+                int location = CampaignMapStage.EditingLocation();
+                if (location != 0) CampaignMapStage.RequestView(location);
+            }
+        }
+        DrawSelectedPlacement(grid);
         bool validPrefab = grid.ZonePrefab != null
             && EditorUtility.IsPersistent(grid.ZonePrefab)
             && grid.ZonePrefab.GetComponent<TowerPlacementZone>() != null;
 
         using (new EditorGUI.DisabledScope(Application.isPlaying || !grid.isActiveAndEnabled || !validPrefab))
-            if (GUILayout.Button(painting ? "Stop placing zones" : "Place building zones"))
+            if (GUILayout.Button(painting ? "Завершить расстановку" : "Добавить площадку"))
             {
                 painting = !painting;
                 if (painting)
@@ -62,8 +89,8 @@ public sealed class LevelGridEditor : Editor
                 SceneView.RepaintAll();
             }
         EditorGUILayout.LabelField(grid.ShowPlacedModels
-                ? "Cyan models: placed previews. Red cells: occupied building space; orange cells: interaction zones."
-                : "Red cells: occupied building space; orange cells: interaction zones.",
+                ? "Голубые модели показывают постройки. Красным отмечены занятые клетки, оранжевым — метки покупки."
+                : "Красным отмечены занятые клетки, оранжевым — метки покупки.",
             EditorStyles.wordWrappedMiniLabel);
 
         EditorGUI.BeginChangeCheck();
@@ -73,12 +100,12 @@ public sealed class LevelGridEditor : Editor
         EditorGUILayout.Space();
         EditorGUILayout.HelpBox(
             choosingZone
-                ? "Click a highlighted adjacent cell for the interaction zone. Esc cancels the move."
+                ? "Выберите центр клетки или точку на стыке. Для узла по умолчанию выбран стык. Shift — одна клетка, Esc — отмена."
                 : stretchingWall
-                    ? "Move to the wall's end cell and click. The span follows the dominant grid axis; Esc cancels."
+                    ? "Укажите конец стены. Esc — отмена."
                     : movingBuilding
-                        ? "Click a free footprint for the selected building, then choose its interaction zone. Esc cancels."
-                        : "Click a building or its interaction zone to edit the pair. For a wall, click its first and last cells, then choose an interaction cell on a long side. 1-5 choose building type; Delete/Backspace removes the zone under the pointer; Ctrl+Z undoes edits.",
+                        ? "Выберите свободные клетки для здания, затем место покупки. Esc — отмена."
+                        : "Щёлкните по зданию или метке для правки. При добавлении выберите тип клавишами 1–5, затем место и метку. Delete удаляет площадку под курсором, Ctrl+Z отменяет правку.",
             MessageType.Info);
         if (!validPrefab)
             EditorGUILayout.HelpBox("Assign the TowerBuildZone prefab asset before painting.", MessageType.Warning);
@@ -86,7 +113,7 @@ public sealed class LevelGridEditor : Editor
             EditorGUILayout.HelpBox("No preview model for this building type in the zone loadout.",
                 MessageType.Warning);
 
-        if ((choosingZone || stretchingWall || movingBuilding) && GUILayout.Button("Cancel placement"))
+        if ((choosingZone || stretchingWall || movingBuilding) && GUILayout.Button("Отмена"))
         {
             choosingZone = false;
             stretchingWall = false;
@@ -94,9 +121,8 @@ public sealed class LevelGridEditor : Editor
             editingPlacement = null;
             SceneView.RepaintAll();
         }
-        DrawSelectedPlacement(grid);
         using (new EditorGUI.DisabledScope(Application.isPlaying))
-            if (GUILayout.Button("Align existing buildings and interaction zones to grid"))
+            if (GUILayout.Button("Выровнять здания и метки по сетке"))
                 AlignExistingPlacements(grid);
     }
 
@@ -131,6 +157,18 @@ public sealed class LevelGridEditor : Editor
             movingBuilding = false;
             editingPlacement = null;
             DestroyGhost();
+            if (!current.alt && current.type == EventType.MouseDown && current.button == 0 &&
+                GUIUtility.hotControl == 0 && TryGetMousePoint(grid, current.mousePosition, out var hit))
+            {
+                var plot = FindPlacedZoneAt(grid, hit);
+                if (plot != null)
+                {
+                    selectedPlacement = plot;
+                    current.Use();
+                    Repaint();
+                    SceneView.RepaintAll();
+                }
+            }
             return;
         }
 
@@ -195,13 +233,16 @@ public sealed class LevelGridEditor : Editor
             TowerPlacementZone ignored = editingPlacement != null
                 ? editingPlacement.GetComponent<TowerPlacementZone>() : null;
             DrawFootprint(grid, chosenBuilding, true, chosenType);
-            DrawAdjacentZones(grid, chosenBuilding, ignored, chosenType);
+            bool centerNode = !current.shift;
+            DrawAdjacentZones(grid, chosenBuilding, ignored, chosenType, centerNode);
             bool near = grid.TryGetAdjacentZoneCell(chosenBuilding, point, out RectInt zoneCell,
-                chosenType);
+                chosenType, centerNode);
             bool free = near && IsZoneCellFree(grid, zoneCell, ignored);
             if (near)
                 DrawZoneCell(grid, zoneCell, free, true);
-            Quaternion rotation = near
+            Quaternion rotation = editingPlacement != null
+                ? ExistingRotation(editingPlacement, chosenBuilding)
+                : near
                 ? grid.GetBuildingRotation(chosenBuilding, zoneCell)
                 : grid.transform.rotation;
             UpdateGhost(grid, chosenBuilding, true, true, GetEditingPreview(grid), rotation);
@@ -272,12 +313,14 @@ public sealed class LevelGridEditor : Editor
             bool free = inBounds && IsBuildingFootprintFree(grid, cells, ignored, type);
             if (inBounds && (hoveredZone == null || movingBuilding))
                 DrawFootprint(grid, cells, free, type);
-            Quaternion previewRotation = type == BuildSlotType.Wall && cells.height > 1
+            Quaternion previewRotation = editingPlacement != null
+                ? ExistingRotation(editingPlacement, cells)
+                : type == BuildSlotType.Wall && cells.height > 1
                 ? grid.transform.rotation * Quaternion.Euler(0f, 90f, 0f)
                 : grid.transform.rotation;
             UpdateGhost(grid, inBounds ? cells : default, inBounds && (hoveredZone == null || movingBuilding),
                 free, movingBuilding ? GetEditingPreview(grid)
-                    : GetDefaultPreview(grid, grid.SelectedType), previewRotation);
+                    : PlacementPreview(grid, grid.SelectedType), previewRotation);
 
             if (current.type == EventType.MouseDown && current.button == 0)
             {
@@ -289,7 +332,7 @@ public sealed class LevelGridEditor : Editor
                 }
                 else if (free)
                 {
-                    if (!movingBuilding)
+                    if (!movingBuilding && selectedPlacement && GetPlacementType(selectedPlacement) != type)
                         selectedPlacement = null;
                     if (type == BuildSlotType.Wall && !movingBuilding)
                     {
@@ -365,6 +408,9 @@ public sealed class LevelGridEditor : Editor
             return null;
 
         GameObject instance = Object.Instantiate(prefab);
+        var scene = ((LevelGrid)target).gameObject.scene;
+        if (instance.scene != scene)
+            UnityEngine.SceneManagement.SceneManager.MoveGameObjectToScene(instance, scene);
         instance.name = $"Placement preview: {prefab.name}";
         foreach (Transform child in instance.GetComponentsInChildren<Transform>(true))
             child.gameObject.hideFlags = HideFlags.HideAndDontSave;
@@ -430,11 +476,18 @@ public sealed class LevelGridEditor : Editor
         ghostMaterial = null;
     }
 
+    // Prefab Mode uses an isolated scene, invisible to Object.FindObjectsByType.
+    private static IEnumerable<T> InGridScene<T>(LevelGrid grid) where T : Component
+    {
+        foreach (var root in grid.gameObject.scene.GetRootGameObjects())
+            foreach (var component in root.GetComponentsInChildren<T>(true))
+                yield return component;
+    }
+
     private void DrawOccupiedZones(LevelGrid grid)
     {
         var visiblePlacements = new HashSet<LevelGridPlacedZone>();
-        foreach (TowerPlacementZone zone in Object.FindObjectsByType<TowerPlacementZone>(
-                     FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (TowerPlacementZone zone in InGridScene<TowerPlacementZone>(grid))
         {
             if (zone.gameObject.scene != grid.gameObject.scene
                 || (zone.gameObject.hideFlags & HideFlags.DontSaveInEditor) != 0)
@@ -450,11 +503,10 @@ public sealed class LevelGridEditor : Editor
                 || spawn != null && grid.TryGetPlacement(spawn.position, type, out building);
             if (hasBuilding)
                 DrawOccupiedArea(grid, building, new Color(1f, 0.22f, 0.24f), "BLOCKED");
-            if (grid.TryGetPlacement(zone.transform.position, BuildSlotType.Defense,
-                    out RectInt interaction))
-                DrawOccupiedArea(grid, interaction, new Color(1f, 0.62f, 0.12f), "ZONE");
+            if (TryGetMarker(grid, zone, placement, out var interaction))
+                DrawOccupiedArea(grid, interaction, new Color(1f, 0.62f, 0.12f), "ZONE", true);
 
-            if (!grid.ShowPlacedModels || placement == null || placement.SourceGrid != grid || spawn == null)
+            if (!grid.ShowPlacedModels || placement == null || !CanSelectPlacement(grid, placement) || spawn == null)
                 continue;
             visiblePlacements.Add(placement);
             GameObject model = placement.PreviewPrefab != null
@@ -496,8 +548,7 @@ public sealed class LevelGridEditor : Editor
         if (preview?.instance == null)
             return;
 
-        preview.instance.transform.SetPositionAndRotation(spawn.position,
-            placement.SourceGrid.GetBuildingRotation(placement.BuildingCells, placement.ZoneCell));
+        preview.instance.transform.SetPositionAndRotation(spawn.position, spawn.rotation);
         if (preview.instance.TryGetComponent(out WallSpan wall))
             wall.Configure(Mathf.Max(placement.BuildingCells.width, placement.BuildingCells.height),
                 placement.SourceGrid.CellSize, placement.WallGateCells, placement.WallPassageWidth,
@@ -525,10 +576,11 @@ public sealed class LevelGridEditor : Editor
         return zone == null ? null : FindDefaultPreview(new SerializedObject(zone), type);
     }
 
-    private static void DrawOccupiedArea(LevelGrid grid, RectInt cells, Color color, string label)
+    private static void DrawOccupiedArea(LevelGrid grid, RectInt cells, Color color, string label,
+        bool marker = false)
     {
         Vector3 lift = grid.transform.up * 0.23f;
-        Vector3[] corners =
+        Vector3[] corners = marker ? grid.GetMarkerCorners(cells, .23f) : new[]
         {
             grid.GetCorner(cells.xMin, cells.yMin) + lift,
             grid.GetCorner(cells.xMin, cells.yMax) + lift,
@@ -542,7 +594,8 @@ public sealed class LevelGridEditor : Editor
         Handles.DrawAAPolyLine(3f, corners[0], corners[2]);
         Handles.DrawAAPolyLine(3f, corners[1], corners[3]);
         Handles.color = previous;
-        Handles.Label(grid.GetPlacementCenter(cells) + grid.transform.up * 0.3f,
+        var center = marker ? grid.GetMarkerCenter(cells) : grid.GetPlacementCenter(cells);
+        Handles.Label(center + grid.transform.up * 0.3f,
             label, ReadableLabelStyle);
     }
 
@@ -628,22 +681,26 @@ public sealed class LevelGridEditor : Editor
     }
 
     private static void DrawAdjacentZones(LevelGrid grid, RectInt building,
-        TowerPlacementZone ignored, BuildSlotType type)
+        TowerPlacementZone ignored, BuildSlotType type, bool centerNode)
     {
-        foreach (RectInt cell in grid.GetAdjacentZoneCells(building, type))
-            DrawZoneCell(grid, cell, IsAreaFree(grid, cell, ignored), false);
+        if (Event.current.type != EventType.Repaint) return;
+        foreach (RectInt anchor in grid.GetAdjacentZoneAnchors(building, type, centerNode))
+        {
+            bool free = IsAreaFree(grid, anchor, ignored);
+            if (anchor.size == Vector2Int.one)
+                DrawZoneCell(grid, anchor, free, false);
+            else if (free)
+            {
+                using (new Handles.DrawingScope(new Color(1f, .9f, .25f)))
+                    Handles.DrawSolidDisc(grid.GetMarkerCenter(anchor) + grid.transform.up * .24f,
+                        grid.transform.up, grid.CellSize * .08f);
+            }
+        }
     }
 
     private static void DrawZoneCell(LevelGrid grid, RectInt cell, bool free, bool selected)
     {
-        Vector3 lift = grid.transform.up * 0.2f;
-        Vector3[] corners =
-        {
-            grid.GetCorner(cell.xMin, cell.yMin) + lift,
-            grid.GetCorner(cell.xMin, cell.yMax) + lift,
-            grid.GetCorner(cell.xMax, cell.yMax) + lift,
-            grid.GetCorner(cell.xMax, cell.yMin) + lift
-        };
+        Vector3[] corners = grid.GetMarkerCorners(cell, .2f);
         Color outline = free ? new Color(1f, 0.9f, 0.25f) : new Color(1f, 0.22f, 0.2f);
         Color fill = new(outline.r, outline.g, outline.b, selected ? 0.45f : 0.18f);
         Handles.DrawSolidRectangleWithOutline(corners, fill, outline);
@@ -653,7 +710,7 @@ public sealed class LevelGridEditor : Editor
             Handles.color = outline;
             Handles.DrawAAPolyLine(5f, corners[0], corners[1], corners[2], corners[3], corners[0]);
             Handles.color = previous;
-            Handles.Label(grid.GetPlacementCenter(cell) + grid.transform.up * 0.25f,
+            Handles.Label(grid.GetMarkerCenter(cell) + grid.transform.up * 0.25f,
                 free ? "ZONE" : "BLOCKED", ReadableLabelStyle);
         }
     }
@@ -676,11 +733,21 @@ public sealed class LevelGridEditor : Editor
         TowerPlacementZone ignored)
         => grid.Contains(cell) && IsAreaFree(grid, cell, ignored);
 
+    private static bool TryGetMarker(LevelGrid grid, TowerPlacementZone zone,
+        LevelGridPlacedZone placement, out RectInt marker)
+    {
+        if (placement != null && placement.SourceGrid == grid)
+        {
+            marker = placement.ZoneCell;
+            return true;
+        }
+        return grid.TryGetPlacement(zone.transform.position, Vector2Int.one, out marker);
+    }
+
     private static bool IsAreaFree(LevelGrid grid, RectInt candidate,
         TowerPlacementZone ignored = null)
     {
-        foreach (TowerPlacementZone zone in Object.FindObjectsByType<TowerPlacementZone>(
-                     FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (TowerPlacementZone zone in InGridScene<TowerPlacementZone>(grid))
         {
             if (zone == ignored || zone.gameObject.scene != grid.gameObject.scene)
                 continue;
@@ -696,8 +763,7 @@ public sealed class LevelGridEditor : Editor
             if (hasBuilding
                 && LevelGrid.Overlaps(candidate, occupied))
                 return false;
-            if (grid.TryGetPlacement(zone.transform.position, BuildSlotType.Defense,
-                    out RectInt marker) && LevelGrid.Overlaps(candidate, marker))
+            if (TryGetMarker(grid, zone, placement, out var marker) && LevelGrid.Overlaps(candidate, marker))
                 return false;
         }
         return true;
@@ -723,17 +789,26 @@ public sealed class LevelGridEditor : Editor
             return;
 
         EditorGUILayout.Space();
-        EditorGUILayout.LabelField("Selected building zone", EditorStyles.boldLabel);
-        EditorGUILayout.ObjectField("Zone", selectedPlacement, typeof(LevelGridPlacedZone), true);
+        EditorGUILayout.LabelField("Выбранная площадка", EditorStyles.boldLabel);
+        EditorGUILayout.ObjectField("Площадка", selectedPlacement, typeof(LevelGridPlacedZone), true);
         LevelGrid owner = selectedPlacement.SourceGrid;
-        if (owner != grid)
-            EditorGUILayout.LabelField("Grid", owner.name);
-        EditorGUILayout.LabelField("Building cells", selectedPlacement.BuildingCells.ToString());
-        EditorGUILayout.LabelField("Interaction cell", selectedPlacement.ZoneCell.ToString());
-        using (new EditorGUI.DisabledScope(owner != grid || !painting || Application.isPlaying))
+        if (owner != grid && GUILayout.Button("Перейти к сетке «" + owner.name + "»"))
         {
-            if (GUILayout.Button("Move building"))
+            var selected = selectedPlacement;
+            EditorApplication.delayCall += () => { if (selected) CampaignMapStage.SelectGrid(selected); };
+        }
+        bool lane = CampaignPlotEditing.IsLaneGate(selectedPlacement);
+        EditorGUILayout.LabelField("Клетки постройки", selectedPlacement.BuildingCells.ToString());
+        EditorGUILayout.LabelField("Метка покупки", selectedPlacement.MarkerCoordinates);
+        using (new EditorGUI.DisabledScope(Application.isPlaying || editingPlacement != null))
+        using (new EditorGUILayout.HorizontalScope())
+            PlotRotationTool.Controls(selectedPlacement, step => PlotRotationTool.RotateAuthored(selectedPlacement, step));
+        if (lane && !Application.isPlaying) CampaignPlotEditing.GateControls(selectedPlacement);
+        using (new EditorGUI.DisabledScope(owner != grid || Application.isPlaying))
+        {
+            if (!lane && GUILayout.Button("Перенести постройку"))
             {
+                painting = true;
                 choosingZone = false;
                 stretchingWall = false;
                 movingBuilding = true;
@@ -741,9 +816,10 @@ public sealed class LevelGridEditor : Editor
                 DestroyGhost();
                 SceneView.RepaintAll();
             }
-            if (GetPlacementType(selectedPlacement) == BuildSlotType.Wall
-                && GUILayout.Button("Resize wall"))
+            if (!lane && GetPlacementType(selectedPlacement) == BuildSlotType.Wall
+                && GUILayout.Button("Изменить длину стены"))
             {
+                painting = true;
                 RectInt cells = selectedPlacement.BuildingCells;
                 wallStartCell = new RectInt(cells.xMin, cells.yMin, 1, 1);
                 editingPlacement = selectedPlacement;
@@ -754,8 +830,9 @@ public sealed class LevelGridEditor : Editor
                 DestroyGhost();
                 SceneView.RepaintAll();
             }
-            if (GUILayout.Button("Move interaction zone"))
+            if (GUILayout.Button("Перенести метку покупки"))
             {
+                painting = true;
                 stretchingWall = false;
                 movingBuilding = false;
                 editingPlacement = selectedPlacement;
@@ -766,13 +843,14 @@ public sealed class LevelGridEditor : Editor
                 SceneView.RepaintAll();
             }
         }
-        using (new EditorGUI.DisabledScope(Application.isPlaying))
-            if (GUILayout.Button("Delete selected zone"))
+        using (new EditorGUI.DisabledScope(Application.isPlaying || CampaignPlotEditing.Required(selectedPlacement)))
+            if (GUILayout.Button("Удалить площадку"))
                 DeletePlacement(selectedPlacement);
     }
 
     private void DeletePlacement(LevelGridPlacedZone placement)
     {
+        if (CampaignPlotEditing.Required(placement)) return;
         if (placement == selectedPlacement)
             selectedPlacement = null;
         editingPlacement = null;
@@ -794,10 +872,14 @@ public sealed class LevelGridEditor : Editor
             : (BuildSlotType)new SerializedObject(zone).FindProperty("allowedType").enumValueIndex;
     }
 
+    private GameObject PlacementPreview(LevelGrid grid, BuildSlotType type) =>
+        selectedPlacement && GetPlacementType(selectedPlacement) == type && selectedPlacement.PreviewPrefab
+            ? selectedPlacement.PreviewPrefab : GetDefaultPreview(grid, type);
+
     private GameObject GetEditingPreview(LevelGrid grid)
     {
         if (editingPlacement == null)
-            return GetDefaultPreview(grid, chosenType);
+            return PlacementPreview(grid, chosenType);
         if (editingPlacement.PreviewPrefab != null)
             return editingPlacement.PreviewPrefab;
         var zone = editingPlacement.GetComponent<TowerPlacementZone>();
@@ -812,7 +894,7 @@ public sealed class LevelGridEditor : Editor
         CompareFunction previousDepth = Handles.zTest;
         Handles.zTest = CompareFunction.Always;
         Vector3 building = grid.GetPlacementCenter(placement.BuildingCells) + grid.transform.up * 0.55f;
-        Vector3 interaction = grid.GetPlacementCenter(placement.ZoneCell) + grid.transform.up * 0.55f;
+        Vector3 interaction = grid.GetMarkerCenter(placement.ZoneCell) + grid.transform.up * 0.55f;
         Handles.color = new Color(0.05f, 0.08f, 0.1f);
         Handles.DrawAAPolyLine(9f, building, interaction);
         Handles.color = new Color(0.15f, 1f, 0.95f);
@@ -822,26 +904,25 @@ public sealed class LevelGridEditor : Editor
         Handles.zTest = previousDepth;
         Handles.color = previous;
         DrawOccupiedArea(grid, placement.BuildingCells, new Color(0.1f, 0.9f, 0.95f), "BUILDING");
-        DrawOccupiedArea(grid, placement.ZoneCell, new Color(1f, 0.9f, 0.22f), "ZONE");
+        DrawOccupiedArea(grid, placement.ZoneCell, new Color(1f, 0.9f, 0.22f), "ZONE", true);
+        PlotRotationTool.DrawDirection(placement);
     }
 
     private static LevelGridPlacedZone FindPlacedZoneAt(LevelGrid grid, Vector3 point)
     {
-        bool insideGrid = grid.TryGetPlacement(point, Vector2Int.one, out RectInt cell);
         LevelGridPlacedZone sharedMarker = null;
-        foreach (LevelGridPlacedZone placement in Object.FindObjectsByType<LevelGridPlacedZone>(
-                     FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (LevelGridPlacedZone placement in InGridScene<LevelGridPlacedZone>(grid))
         {
             if (!CanSelectPlacement(grid, placement))
                 continue;
             LevelGrid owner = placement.SourceGrid;
             if (owner == grid)
             {
-                if (insideGrid && placement.ContainsCell(cell))
+                if (placement.ContainsPoint(point))
                     return placement;
             }
-            else if (sharedMarker == null && owner.TryGetPlacement(point, Vector2Int.one, out RectInt ownerCell)
-                && placement.ZoneCell.Overlaps(ownerCell))
+            else if (sharedMarker == null && (owner.ContainsMarkerPoint(placement.ZoneCell, point) ||
+                     placement.ContainsPoint(point) && CampaignPlotEditing.Required(placement)))
             {
                 sharedMarker = placement;
             }
@@ -860,6 +941,16 @@ public sealed class LevelGridEditor : Editor
         return zones != null && zones == owner.ZonesParent && placement.transform.IsChildOf(zones);
     }
 
+    private static Quaternion ExistingRotation(LevelGridPlacedZone plot, RectInt footprint)
+    {
+        var zone = plot.GetComponent<TowerPlacementZone>();
+        var rotation = zone.BuildingAnchor.rotation;
+        if (GetPlacementType(plot) == BuildSlotType.Wall &&
+            (plot.BuildingCells.height > 1) != (footprint.height > 1))
+            rotation *= Quaternion.Euler(0, 90, 0);
+        return rotation;
+    }
+
     private void MovePlacement(LevelGrid grid, LevelGridPlacedZone placement,
         RectInt building, RectInt zoneCell)
     {
@@ -876,12 +967,13 @@ public sealed class LevelGridEditor : Editor
         Undo.SetCurrentGroupName("Move building zone on grid");
         Undo.RecordObjects(new Object[] { placement, zone.gameObject, zone.transform, spawn },
             "Move building zone on grid");
-        zone.transform.SetPositionAndRotation(grid.GetPlacementCenter(zoneCell)
-            + grid.transform.up * 0.12f, grid.transform.rotation);
-        spawn.SetPositionAndRotation(grid.GetPlacementCenter(building),
-            grid.GetBuildingRotation(building, zoneCell));
+        var rotation = ExistingRotation(placement, building);
+        var height = Vector3.Project(zone.transform.position - grid.transform.position, grid.transform.up);
+        zone.transform.SetPositionAndRotation(grid.GetMarkerCenter(zoneCell) + height, grid.transform.rotation);
+        spawn.SetPositionAndRotation(grid.GetPlacementCenter(building), rotation);
         placement.Configure(grid, building, zoneCell, placement.PreviewPrefab);
-        zone.gameObject.name = $"{GetPlacementType(placement)} Zone [{building.x},{building.y}]";
+        if (zone.name.Contains(" Zone ["))
+            zone.gameObject.name = $"{GetPlacementType(placement)} Zone [{building.x},{building.y}]";
         PrefabUtility.RecordPrefabInstancePropertyModifications(placement);
         PrefabUtility.RecordPrefabInstancePropertyModifications(zone.transform);
         PrefabUtility.RecordPrefabInstancePropertyModifications(spawn);
@@ -892,6 +984,15 @@ public sealed class LevelGridEditor : Editor
 
     private void PlaceZone(LevelGrid grid, RectInt building, RectInt zoneCell)
     {
+        var example = InGridScene<LevelGridPlacedZone>(grid)
+            .Where(p => CanSelectPlacement(grid, p) && GetPlacementType(p) == grid.SelectedType)
+            .OrderByDescending(p => p == selectedPlacement).FirstOrDefault();
+        if (grid.SelectedType == BuildSlotType.TownHall && example != null && CampaignPlotEditing.Required(example))
+        {
+            selectedPlacement = example;
+            SceneView.lastActiveSceneView?.ShowNotification(new GUIContent("Узел уже есть. Используйте перенос."));
+            return;
+        }
         var source = new SerializedObject(grid.ZonePrefab.GetComponent<TowerPlacementZone>());
         if (source.FindProperty("spawnPoint").objectReferenceValue == null)
         {
@@ -915,7 +1016,7 @@ public sealed class LevelGridEditor : Editor
         var placement = Undo.AddComponent<LevelGridPlacedZone>(instance);
         Undo.RecordObject(placement, "Record grid placement");
         placement.Configure(grid, building, zoneCell,
-            GetDefaultPreview(grid, grid.SelectedType));
+            example != null ? example.PreviewPrefab : GetDefaultPreview(grid, grid.SelectedType));
         PrefabUtility.RecordPrefabInstancePropertyModifications(placement);
         var serialized = new SerializedObject(zone);
         serialized.FindProperty("allowedType").enumValueIndex = (int)grid.SelectedType;
@@ -926,12 +1027,21 @@ public sealed class LevelGridEditor : Editor
             BuildSlotType.Mine => 1,
             _ => 2
         };
+        float height = .12f;
+        if (example != null)
+        {
+            using var template = new SerializedObject(example.GetComponent<TowerPlacementZone>());
+            foreach (string field in new[] { "loadout", "firstLocationLoadout", "requiredTownHallLevel" })
+                serialized.CopyFromSerializedProperty(template.FindProperty(field));
+            height = Vector3.Dot(example.transform.position - example.SourceGrid.transform.position,
+                example.SourceGrid.transform.up);
+        }
         Transform spawn = serialized.FindProperty("spawnPoint").objectReferenceValue as Transform;
         serialized.ApplyModifiedProperties();
 
-        Vector3 marker = grid.GetPlacementCenter(zoneCell);
+        Vector3 marker = grid.GetMarkerCenter(zoneCell);
         Undo.RecordObject(instance.transform, "Position building zone");
-        instance.transform.SetPositionAndRotation(marker + grid.transform.up * 0.12f,
+        instance.transform.SetPositionAndRotation(marker + grid.transform.up * height,
             grid.transform.rotation);
         Undo.RecordObject(spawn, "Align building spawn point");
         spawn.SetPositionAndRotation(grid.GetPlacementCenter(building),
@@ -946,8 +1056,7 @@ public sealed class LevelGridEditor : Editor
     public static int AlignExistingPlacements(LevelGrid grid)
     {
         int changed = 0;
-        foreach (LevelGridPlacedZone placement in Object.FindObjectsByType<LevelGridPlacedZone>(
-                     FindObjectsInactive.Include, FindObjectsSortMode.None))
+        foreach (LevelGridPlacedZone placement in InGridScene<LevelGridPlacedZone>(grid))
         {
             if (placement.SourceGrid != grid || placement.gameObject.scene != grid.gameObject.scene)
                 continue;
@@ -958,16 +1067,14 @@ public sealed class LevelGridEditor : Editor
                 as Transform;
             if (spawn == null)
                 continue;
-            Quaternion rotation = grid.GetBuildingRotation(placement.BuildingCells, placement.ZoneCell);
             Vector3 building = grid.GetPlacementCenter(placement.BuildingCells);
-            Vector3 marker = grid.GetPlacementCenter(placement.ZoneCell);
+            Vector3 marker = grid.GetMarkerCenter(placement.ZoneCell);
             marker += Vector3.Project(zone.transform.position - marker, grid.transform.up);
-            if (Quaternion.Angle(spawn.rotation, rotation) < 0.01f &&
-                Vector3.Distance(spawn.position, building) < .001f && Vector3.Distance(zone.transform.position, marker) < .001f)
+            if (Vector3.Distance(spawn.position, building) < .001f && Vector3.Distance(zone.transform.position, marker) < .001f)
                 continue;
             Undo.RecordObjects(new Object[] { zone.transform, spawn }, "Align building and interaction zone");
             zone.transform.position = marker;
-            spawn.SetPositionAndRotation(building, rotation);
+            spawn.position = building;
             PrefabUtility.RecordPrefabInstancePropertyModifications(zone.transform);
             PrefabUtility.RecordPrefabInstancePropertyModifications(spawn);
             changed++;

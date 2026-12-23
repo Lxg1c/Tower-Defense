@@ -41,11 +41,36 @@ namespace TowerDefense.Tests
             Progress.SetValue(null, new SkillTreeState());
             Time.timeScale = 1;
             var scenario = TestContext.CurrentContext.Test.Name;
+            if (scenario == nameof(ArmorySelectedKitInLevel))
+            {
+                PlayerProgression.State.TryEquip(PlayerChassis.Aegis, PlayerGun.Cryo, PlayerGun.Heavy);
+                PlayerProgression.State.RecordDefeatReward(50);
+                PlayerProgression.State.TryUpgrade(PlayerSkill.Barrier);
+            }
+            else if (scenario == nameof(ArmoryRotorSpinsOnlyWhileFiringAndCoasting))
+                PlayerProgression.State.TryEquip(PlayerChassis.Standard, PlayerGun.Rapid, PlayerGun.Cryo);
+            else if (scenario == nameof(ArmoryTwinVolley))
+                PlayerProgression.State.TryEquip(PlayerChassis.Assault, PlayerGun.Rapid, PlayerGun.Heavy);
+            else if (scenario is nameof(ArmoryRapidVolley) or nameof(ArmoryDeathCancelsAllCharges))
+                PlayerProgression.State.TryEquip(PlayerChassis.Scout, PlayerGun.Cryo, PlayerGun.Rapid);
+            else if (scenario == nameof(ArmoryCryoVolley))
+                PlayerProgression.State.TryEquip(PlayerChassis.Aegis, PlayerGun.Heavy, PlayerGun.Cryo);
+            else if (scenario == nameof(ArmoryStandardVolley))
+                PlayerProgression.State.TryEquip(PlayerChassis.Standard, PlayerGun.Heavy, PlayerGun.Standard);
+            else if (scenario == nameof(ArmoryRapidVolleyBonusesApplyOnce))
+            {
+                var profile = PlayerProgression.State;
+                profile.TryEquip(PlayerChassis.Aegis, PlayerGun.Heavy, PlayerGun.Rapid);
+                profile.RecordDefeatReward(5000);
+                for (int i = 0; i < SkillWeb.Count; i++)
+                    Assert.That(profile.TryUpgrade((PlayerSkill)i), Is.True);
+            }
             int location = scenario.StartsWith("CampaignFactory", System.StringComparison.Ordinal) ? 2 :
                 scenario.StartsWith("CampaignControl", System.StringComparison.Ordinal) ? 3 : 1;
             var map = AssetDatabase.LoadAssetAtPath<LevelDefinition>($"Assets/Tower-Defense/Levels/Level{location}.asset");
             bool recovery = scenario is nameof(BuildingRecoveryWithMeleeSquad) or nameof(BuildingRecoveryWithRangedSquad)
-                or nameof(BuildingRecoveryScreenshots) or nameof(RetentionFixAllyBlast) or nameof(AllyEffectsPictures);
+                or nameof(BuildingRecoveryScreenshots) or nameof(RetentionFixAllyBlast) or nameof(AllyEffectsPictures)
+                or nameof(FirstLocationOrderView) or nameof(FirstLocationFullYardAssembly);
             if (recovery)
             {
                 // Use the full catalog on the existing single-entrance layout without editing campaign data.
@@ -72,6 +97,14 @@ namespace TowerDefense.Tests
             };
             if (defenseStudy)
                 PrepareProgress(map, difficulty, scenario.EndsWith("Trained", System.StringComparison.Ordinal));
+            if (scenario.Contains("SkillTrial") && scenario.EndsWith("Full", System.StringComparison.Ordinal))
+            {
+                var profile = PlayerProgression.State;
+                profile.RecordDefeatReward(5000);
+                foreach (PlayerSkill skill in System.Enum.GetValues(typeof(PlayerSkill)))
+                    Assert.That(profile.TryUpgrade(skill), Is.True, skill.ToString());
+                profile.Validate();
+            }
             // Preserve the original Nightmare comparisons. Budget tests use the live campaign asset.
             if (defenseStudy && difficulty == 3 && !scenario.StartsWith("StageTwoBudget", System.StringComparison.Ordinal))
             {
@@ -102,7 +135,9 @@ namespace TowerDefense.Tests
                 - (start > 0 ? 10 : 0);
             int initialBase = recovery ? 3 : start > 0 ? 2 : 0;
             if (scenario == nameof(CityLightsTrackTheCoreAndPowerDownOnDefeat)) budget = 10;
-            if (location > 1 && scenario.Contains("FullYard"))
+            if (scenario == nameof(CampaignControlShooterFollowsEastRoadWhenTheWallBlocksItsTarget))
+                initialBase = 2;
+            if (scenario.Contains("FullYard"))
             {
                 budget = 200;
                 initialBase = 3;
@@ -150,7 +185,7 @@ namespace TowerDefense.Tests
         private IEnumerator Buy(TowerPlacementZone zone, string option = null)
         {
             var modal = TowerSelectionModal.Instance;
-            if (modal.IsOpen) modal.Close();
+            if (modal.IsOpen && modal.Owner != zone) modal.Close();
             if (timeline == null) StandAt(zone.transform.position);
             else yield return DriveTo(zone.transform.position, zone.name);
             float arrival = Time.time;

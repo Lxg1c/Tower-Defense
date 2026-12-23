@@ -16,6 +16,31 @@ namespace TowerDefense.Tests
         private const string StudyFolder = "TestResults/Preview/Fronts";
 
         [UnityTest]
+        public IEnumerator CityCenteredNodePurchase() => CheckCenteredNodePurchase();
+
+        [UnityTest]
+        public IEnumerator CampaignFactoryCenteredNodePurchase() => CheckCenteredNodePurchase();
+
+        [UnityTest]
+        public IEnumerator CampaignControlCenteredNodePurchase() => CheckCenteredNodePurchase();
+
+        private IEnumerator CheckCenteredNodePurchase()
+        {
+            var node = Slot(BuildSlotType.TownHall);
+            var placement = node.GetComponent<LevelGridPlacedZone>();
+            var building = node.BuildingPosition;
+            Assert.That(placement.ZoneCell.size, Is.EqualTo(new Vector2Int(2, 1)));
+            Assert.That(node.transform.position.x, Is.EqualTo(building.x).Within(.001f));
+            Assert.That(node.transform.position.z, Is.GreaterThan(building.z));
+            Assert.That(Vector3.Distance(hero.position, node.transform.position), Is.GreaterThan(2.5f));
+            yield return new WaitForSecondsRealtime(1.25f);
+            Assert.That(TowerSelectionModal.Instance.IsOpen, Is.False);
+            yield return Buy(node);
+            Assert.That(node.IsBuilt, Is.True);
+            Assert.That(Vector3.Distance(node.BuiltBase.transform.position, building), Is.LessThan(.01f));
+        }
+
+        [UnityTest]
         public IEnumerator CampaignFactoryOpening() => PlayOpening(2, false);
 
         [UnityTest]
@@ -45,11 +70,11 @@ namespace TowerDefense.Tests
                 var placement = zone.GetComponent<LevelGridPlacedZone>();
                 var grid = placement.SourceGrid;
                 Assert.That(grid.CellSize, Is.EqualTo(zone.BuildingType == BuildSlotType.Wall ? WallCell : Cell));
-                Assert.That(grid.GetAdjacentZoneCells(placement.BuildingCells, zone.BuildingType),
+                Assert.That(grid.GetAdjacentZoneAnchors(placement.BuildingCells, zone.BuildingType),
                     Does.Contain(placement.ZoneCell), zone.name);
                 Assert.That(Vector3.Distance(grid.GetPlacementCenter(placement.BuildingCells),
                     zone.BuildingPosition), Is.LessThan(.01f), zone.name);
-                Assert.That(Vector3.Distance(grid.GetPlacementCenter(placement.ZoneCell),
+                Assert.That(Vector3.Distance(grid.GetMarkerCenter(placement.ZoneCell),
                     zone.transform.position), Is.LessThan(.1f), zone.name);
             }
             for (int tier = 1; tier <= 3; tier++)
@@ -76,7 +101,7 @@ namespace TowerDefense.Tests
                         NavMesh.AllAreas, path), Is.True);
                     Assert.That(path.status, Is.EqualTo(NavMeshPathStatus.PathComplete));
                     Assert.That(NavMesh.Raycast(Position(lane.path[i-1]), Position(lane.path[i]), out var hit,
-                        NavMesh.AllAreas), Is.False, $"Blocked {lane.path[i-1]} to {lane.path[i]} at {hit.position}");
+                        NavMesh.AllAreas), Is.False, $"Blocked {lane.path[i-1]} to {lane.path[i]} at {hit.position}, mask {hit.mask}, path {string.Join(" -> ", path.corners.Select(p => p.ToString()))}");
                 }
             }
 
@@ -264,8 +289,8 @@ namespace TowerDefense.Tests
             var map = prototype.Layout;
             var walls = prototype.GetComponentsInChildren<BoxCollider>()
                 .Where(c => c.name == "Yard wall").ToArray();
-            // Each gate splits one straight run and replaces two temporary ends.
-            Assert.That(walls.Length, Is.EqualTo(4 + map.gates.Length * (built ? 1 : 3)));
+            Assert.That(walls.Length, Is.EqualTo(built ? 8 : 0));
+            if (!built) return;
             var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>(
                 "Assets/Tower-Defense/Prefabs/Buildings/Wall.prefab");
             var model = prefab.transform.Find("WallModel").GetComponent<MeshFilter>().sharedMesh;
@@ -293,7 +318,7 @@ namespace TowerDefense.Tests
             foreach (var gate in map.gates)
             {
                 var axis = Vector2.Perpendicular(Outside(map, gate));
-                float half = (built ? WallCells : GateCells) * WallCell / 2;
+                float half = WallCells * WallCell / 2;
                 foreach (int sign in new[] { -1, 1 })
                 {
                     var seam = Position(gate + axis * (sign * half)) + Vector3.up;
@@ -328,6 +353,13 @@ namespace TowerDefense.Tests
                     var a = Position(side + outward * 2);
                     var b = Position(side - outward * 2);
                     string label = $"Gate {point}, offset {offset}, built {doors.Count}";
+                    if (doors.Count == 0)
+                    {
+                        Assert.That(Physics.Linecast(a + Vector3.up, b + Vector3.up, solids,
+                            QueryTriggerInteraction.Ignore), Is.False, label);
+                        Assert.That(NavMesh.Raycast(a, b, out _, enemyAreas), Is.False, label);
+                        continue;
+                    }
                     Assert.That(Physics.Linecast(a + Vector3.up, b + Vector3.up, solids,
                         QueryTriggerInteraction.Ignore), Is.True, label);
                     Assert.That(NavMesh.Raycast(a, b, out _, enemyAreas), Is.True, label);
@@ -344,7 +376,7 @@ namespace TowerDefense.Tests
             foreach (var point in map.gates)
             {
                 CheckEntrance(point, false, false);
-                yield return WalkIntoWall(map, point, -6, true);
+                yield return WalkIntoWall(map, point, -10, false);
             }
             foreach (var point in map.gates)
             {
@@ -354,6 +386,12 @@ namespace TowerDefense.Tests
                 var door = zone.BuiltObject.GetComponent<WallGate>();
                 Assert.That(zone.TrySetGateMode(door, player, WallGate.GateMode.LockedClosed), Is.True);
                 doors.Add(door);
+                var sectors = prototype.GetComponentsInChildren<Transform>(true)
+                    .Where(t => t.name == "Gate perimeter").ToArray();
+                Assert.That(sectors.Count(t => t.gameObject.activeInHierarchy), Is.EqualTo(doors.Count));
+                foreach (var sector in sectors)
+                    Assert.That(sector.gameObject.activeInHierarchy,
+                        Is.EqualTo(doors.Any(g => Vector3.Distance(g.transform.position, sector.position) < .1f)));
             }
             TowerSelectionModal.Instance.Close();
             yield return new WaitForSeconds(1.5f);
@@ -436,6 +474,12 @@ namespace TowerDefense.Tests
             StandAt(Position(map.start));
             yield return new WaitForSeconds(2);
             Assert.That(zones.All(z => z.IsBuilt), Is.True);
+            var troops = Object.FindObjectsByType<AllySoldier>(FindObjectsSortMode.None);
+            Assert.That(troops.Length, Is.EqualTo(map.barracks.Length * 3));
+            foreach (var unit in troops)
+            foreach (var pad in zones)
+                Assert.That(pad.OverlapsInteraction(unit.transform.position, 1f), Is.False,
+                    $"Soldier at {unit.transform.position} blocks {pad.name}");
             var gates = zones.Where(z => z.BuildingType == BuildSlotType.Wall).ToArray();
             Assert.That(gates.Length, Is.EqualTo(map.gates.Length));
             var player = hero.GetComponent<PlayerHealth>();

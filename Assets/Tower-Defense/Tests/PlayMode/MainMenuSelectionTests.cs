@@ -226,6 +226,73 @@ namespace TowerDefense.Tests
             }
         }
 
+        [UnityTest]
+        public IEnumerator ArmoryAppliesBothHandsAndHullOnlyOnConfirmationAndRestoresAfterReload()
+        {
+            const string key = PlayerProgression.SaveKey;
+            var cache = typeof(PlayerProgression).GetField("state", BindingFlags.Static | BindingFlags.NonPublic);
+            var prior = cache.GetValue(null);
+            var saved = PlayerPrefs.HasKey(key) ? PlayerPrefs.GetString(key) : null;
+            var test = new SkillTreeState();
+            test.RecordDefeatReward(50);
+            cache.SetValue(null, test);
+            try
+            {
+                yield return SceneManager.LoadSceneAsync("MainMenu", LoadSceneMode.Additive);
+                menuScene = SceneManager.GetSceneByName("MainMenu");
+                yield return null;
+                var ui = menuScene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<UIDocument>())
+                    .Single().rootVisualElement;
+                void Press(string name) => Submit(ui.Q<Button>(name));
+                Press("skillsButton");
+                Press("reassemblySkill");
+                Assert.That(ui.Q("upgradeSkillPrice").ClassListContains("is-hidden"), Is.True);
+                Press("upgradeSkill");
+                Assert.That(test.Money, Is.EqualTo(50));
+                Assert.That(ui.Q("barrierSkill").ClassListContains("is-selected"), Is.True);
+                Press("upgradeSkill");
+                Assert.That(test.Has(PlayerSkill.Barrier), Is.True);
+                Assert.That(ui.Q("reassemblySkill").ClassListContains("is-locked"), Is.True);
+                Assert.That(ui.Q("repairSkill").ClassListContains("is-locked"), Is.False);
+                Press("webLink0");
+                Assert.That(ui.Q("repairSkill").ClassListContains("is-selected"), Is.True);
+                Assert.That(ui.Q<Button>("upgradeSkill").enabledSelf, Is.False);
+                Press("leechSkill");
+                Press("webLink1");
+                Assert.That(ui.Q("fluxSkill").ClassListContains("is-selected"), Is.True);
+                Press("skillsBack");
+                Press("loadoutButton");
+                Press("aegisArmorPreview");
+                Press("weaponTab");
+                Press("leftCryoPreview");
+                Press("rightRapidPreview");
+                Assert.That(test.Chassis, Is.EqualTo(PlayerChassis.Standard));
+                Assert.That(ui.Q<Label>("statPreview1").text, Is.EqualTo("41"));
+                Assert.That(ui.Q<Label>("statPreview3").text,
+                    Is.EqualTo(7.2f.ToString("0.##", GameLocalization.NumberCulture)));
+                Press("applyKit");
+                Assert.That(ui.Q<Button>("applyKit").enabledSelf, Is.False);
+                cache.SetValue(null, null);
+                Assert.That(PlayerProgression.State.LeftGun, Is.EqualTo(PlayerGun.Cryo));
+                Assert.That(PlayerProgression.State.RightGun, Is.EqualTo(PlayerGun.Rapid));
+                Assert.That(PlayerProgression.State.Chassis, Is.EqualTo(PlayerChassis.Aegis));
+                Assert.That(PlayerProgression.State.Money, Is.Zero);
+                Press("leftHeavyPreview");
+                Press("loadoutBack");
+                Press("loadoutButton");
+                Assert.That(ui.Q("leftCryoPreview").ClassListContains("is-selected"), Is.True);
+                yield return null;
+                Assert.That(ui.Q("loadoutPortrait").resolvedStyle.backgroundImage.renderTexture, Is.Not.Null);
+            }
+            finally
+            {
+                cache.SetValue(null, prior);
+                if (saved == null) PlayerPrefs.DeleteKey(key);
+                else PlayerPrefs.SetString(key, saved);
+                PlayerPrefs.Save();
+            }
+        }
+
         private Scene campaignScene;
 
         private static void Submit(Button button)

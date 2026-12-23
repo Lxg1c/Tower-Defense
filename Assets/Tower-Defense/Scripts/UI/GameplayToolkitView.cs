@@ -615,6 +615,7 @@ public sealed class GameplayToolkitView : MonoBehaviour
     private static void UpdateRallyButton(Button button, bool visible, bool enabled, bool trap, bool recover)
     {
         button.EnableInClassList("is-hidden", !visible);
+        button.EnableInClassList("is-following", visible && !trap && AllyCommand.FollowPlayer);
         button.EnableInClassList("trap-action", trap && !recover);
         button.EnableInClassList("recover-trap-action", recover);
         button.SetEnabled(enabled);
@@ -670,6 +671,14 @@ public sealed class GameplayToolkitView : MonoBehaviour
             }
             SetText(panel.Q<Label>("victoryCopy"), GameLocalization.Format(summary, totalWaves));
             SetText(panel.Q<Label>("victoryReward"), $"+{levelSetup.VictoryMoneyReward}");
+            var defense = panel.Q("defenseResult");
+            defense.EnableInClassList("is-hidden", !levelSetup.HasAwardedVictory);
+            if (levelSetup.HasAwardedVictory)
+            {
+                ShowDefenseRecord(defense, totalWaves);
+                if (levelSetup.FirstCoreHitWave > 0)
+                    hint = GameLocalization.Format(LocalizationKeys.OutcomeGuard, levelSetup.FirstCoreHitWave);
+            }
         }
         else
         {
@@ -688,6 +697,29 @@ public sealed class GameplayToolkitView : MonoBehaviour
         SetText(panel.Q<Label>("damageDealt"), levelSetup.DamageDealt.ToString("0"));
         SetText(panel.Q<Label>("damageTaken"), levelSetup.DamageTaken.ToString("0"));
         SetText(panel.Q<Label>("enemiesDestroyed"), levelSetup.EnemiesDestroyed.ToString());
+    }
+
+    private void ShowDefenseRecord(VisualElement row, int total)
+    {
+        int clean = levelSetup.CleanWaves;
+        int? best = levelSetup.PreviousBestDefense;
+        row.EnableInClassList("long-run", total > 7);
+        SetText(row.Q<Label>("cleanWaves"), GameLocalization.Format(LocalizationKeys.OutcomeDefense, clean, total));
+        var marks = row.Q("waveMarks");
+        marks.Clear();
+        for (int i = 0; i < total; i++)
+        {
+            bool hit = levelSetup.CoreWasHit(i);
+            var mark = new Label(hit ? "×" : (i + 1).ToString()) { pickingMode = PickingMode.Ignore };
+            mark.AddToClassList("defense-mark");
+            mark.EnableInClassList("hit", hit);
+            marks.Add(mark);
+        }
+        string comparison = clean == total ? GameLocalization.Text(LocalizationKeys.OutcomePerfect)
+            : !best.HasValue ? GameLocalization.Format(LocalizationKeys.OutcomeGoal, total)
+            : clean > best.Value ? GameLocalization.Text(LocalizationKeys.OutcomeImproved)
+            : GameLocalization.Format(LocalizationKeys.OutcomeBest, best.Value, total);
+        SetText(row.Q<Label>("bestDefense"), comparison);
     }
 
     private void OnApplicationPause(bool paused)

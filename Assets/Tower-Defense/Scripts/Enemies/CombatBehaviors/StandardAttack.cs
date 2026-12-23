@@ -35,6 +35,7 @@ public class StandardAttack : MonoBehaviour, ICombatBehavior
     void Awake()
     {
         _animator = GetComponentInChildren<Animator>();
+        if (_animator != null && !_animator.enabled) _animator = null;
     }
 
     public void OnTargetChanged(MobCore mob, Damageable newTarget)

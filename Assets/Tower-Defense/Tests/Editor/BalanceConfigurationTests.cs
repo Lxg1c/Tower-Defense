@@ -28,7 +28,7 @@ namespace TowerDefense.Tests
         [Test]
         public void LevelOnePlacementZonesOpenAsTheTownHallGrows()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
+            var scene = CityTestScene.Open();
             try
             {
                 var zones = scene.GetRootGameObjects()

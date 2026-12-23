@@ -390,6 +390,7 @@ MonoBehaviour:
   spawnInterval: 0.15
   orderMarkerPrefab: {fileID: 7682425960517319793, guid: 6bf1007adb7281e4db45f9ff42cc0a9e, type: 3}
   allyProjection: {fileID: 2100000, guid: 5b100699cfb17ef4fa369bf697709243, type: 2}
+  assemblyClip: {fileID: 8300000, guid: 45039bb59a839ec47b85787a21f99493, type: 3}
 --- !u!114 &644430562202995675
 MonoBehaviour:
   m_ObjectHideFlags: 0

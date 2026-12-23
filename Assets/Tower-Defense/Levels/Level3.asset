@@ -16,6 +16,8 @@ MonoBehaviour:
   description: Armored attackers and mixed waves test your complete defense.
   difficulty: CHALLENGING
   progressionId: level-3
+  mapLayout: 3
+  mapPrefab: {fileID: 7909857906211061593, guid: dea2e7c3e7eea99419947a4ef1bf2b33, type: 3}
   moneyReward: 100
   nextLevel: {fileID: 0}
   unlockAfter: {fileID: 11400000, guid: 08356835dcd40d449ac51205d131c9c5, type: 2}

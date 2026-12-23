@@ -243,7 +243,7 @@ namespace TowerDefense.Tests
         [Test]
         public void LevelOneHasZoneIconsAndToolkitMovement()
         {
-            var scene = EditorSceneManager.OpenPreviewScene(ScenePaths[1]);
+            var scene = CityTestScene.Open();
             try
             {
                 var roots = scene.GetRootGameObjects();
@@ -304,10 +304,11 @@ namespace TowerDefense.Tests
                 {
                     var level = menu.GetLevel(i);
                     Assert.That(level.progressionId, Is.EqualTo($"level-{i + 1}"));
+                    Assert.That(level.CampaignNumber, Is.EqualTo(i + 1));
                     Assert.That(level.unlockAfter, Is.EqualTo(menu.GetLevel(i - 1)));
                     Assert.That(level.nextLevel, Is.EqualTo(menu.GetLevel(i + 1)));
                     Assert.DoesNotThrow(() => level.ValidateAll(i + 1));
-                    if (i > 0) Assert.That(level.campaignAssets, Is.Not.Null);
+                    Assert.That(level.campaignAssets.city, Is.Not.Null);
                 }
                 Assert.That(EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => s.path), Is.EqualTo(ScenePaths));
                 var tree = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(

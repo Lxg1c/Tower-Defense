@@ -31,6 +31,19 @@ public sealed class LevelSetup : MonoBehaviour
     internal int LostIncome { get; private set; }
     internal int IncomeLossWave { get; private set; }
     internal int FirstCoreHitWave { get; private set; }
+    private bool[] coreHit;
+    internal int CleanWaves
+    {
+        get
+        {
+            int clean = 0;
+            for (int i = 0; i < spawner.NextWaveIndex; i++)
+                if (!coreHit[i]) clean++;
+            return clean;
+        }
+    }
+    internal int? PreviousBestDefense { get; private set; }
+    internal bool CoreWasHit(int waveIndex) => coreHit[waveIndex];
 
     private void OnEnable()
     {
@@ -95,8 +108,11 @@ public sealed class LevelSetup : MonoBehaviour
         else
         {
             DamageTaken += damage;
-            if (target is Base && damage > 0 && FirstCoreHitWave == 0)
-                FirstCoreHitWave = spawner.DisplayWaveNumber;
+            if (target is Base && damage > 0 && !coreHit[spawner.NextWaveIndex])
+            {
+                coreHit[spawner.NextWaveIndex] = true;
+                if (FirstCoreHitWave == 0) FirstCoreHitWave = spawner.DisplayWaveNumber;
+            }
         }
     }
 
@@ -118,6 +134,7 @@ public sealed class LevelSetup : MonoBehaviour
             GamePerformanceSettings.ApplyAndroidQuality();
             CampaignPrototype.Prepare(spawner, level);
             spawner.ConfigureLevel(level, difficulty);
+            coreHit = new bool[spawner.WaveCount];
             wallet.ConfigureStartingCoins(RunSelection.TestSettings?.Credits ?? level.GetStartingCoins(difficulty));
             CurrentLevel = level;
             CurrentDifficulty = difficulty;
@@ -164,7 +181,10 @@ public sealed class LevelSetup : MonoBehaviour
         int reward = CurrentLevel.GetMoneyReward(CurrentDifficulty);
         return rewardGate.TryAward(() =>
         {
-            PlayerProgression.RecordVictory(CurrentLevel.progressionId, CurrentDifficulty, reward);
+            PreviousBestDefense = PlayerProgression.State.BestDefense(
+                CurrentLevel.progressionId, CurrentDifficulty, spawner.WaveCount);
+            PlayerProgression.RecordVictory(CurrentLevel.progressionId, CurrentDifficulty, reward,
+                spawner.WaveCount, CleanWaves);
             VictoryMoneyReward = reward;
         });
     }

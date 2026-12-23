@@ -36,6 +36,42 @@ namespace TowerDefense.Tests
         }
 
         [UnityTest]
+        public IEnumerator WindupRamDrivesForwardAtChestHeightAndResetsBetweenSpawns()
+        {
+            var mob = WindupEnemy("EnemyDestoyer");
+            var animator = mob.GetComponentInChildren<Animator>(true);
+            Assert.That(animator.enabled, Is.False);
+            var wrist = animator.transform.Find("Armature/body/arm_r1/arm_r2/arm_r2_end");
+            Assert.That(wrist, Is.Not.Null);
+            var rest = wrist.parent.localRotation;
+            var victim = Target(mob.transform.position + Vector3.forward * 3);
+            Physics.SyncTransforms();
+            float frame = Time.captureDeltaTime;
+            try
+            {
+                Time.captureFramerate = 40;
+                yield return null;
+                yield return new WaitForSeconds(.275f);
+                Assert.That(victim.CurrentHealth, Is.EqualTo(100));
+                var pull = wrist.position - mob.transform.position;
+                Assert.That(pull.y, Is.InRange(-.55f, -.06f));
+                float deadline = Time.time + .5f;
+                while (victim.CurrentHealth == 100 && Time.time < deadline) yield return null;
+                Assert.That(victim.CurrentHealth, Is.EqualTo(65));
+                yield return null;
+                var extension = wrist.position - mob.transform.position - pull;
+                Assert.That(extension.z, Is.GreaterThan(1f));
+                Assert.That(Mathf.Abs(extension.y), Is.LessThan(.25f));
+                mob.gameObject.SetActive(false);
+                Assert.That(Quaternion.Angle(rest, wrist.parent.localRotation), Is.LessThan(.1f));
+            }
+            finally
+            {
+                Time.captureDeltaTime = frame;
+            }
+        }
+
+        [UnityTest]
         public IEnumerator WindupCrusherWaitsForSwingAndKeepsCadence()
         {
             var mob = WindupEnemy("EnemyDestoyer");

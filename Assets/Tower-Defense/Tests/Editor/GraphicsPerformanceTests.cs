@@ -12,7 +12,7 @@ namespace TowerDefense.Tests
         [Test]
         public void CourtyardDetailsStayInsideTheFloorAndDoNotAffectCombatOrNavigation()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
+            var scene = CityTestScene.Open();
             try
             {
                 var renderers = scene.GetRootGameObjects()
@@ -55,7 +55,7 @@ namespace TowerDefense.Tests
         [Test]
         public void LevelWiresPhaseLightingAndUsesASinglePoweredYardSurface()
         {
-            var scene = EditorSceneManager.OpenPreviewScene("Assets/Tower-Defense/Scenes/Level.unity");
+            var scene = CityTestScene.Open();
             try
             {
                 var phase = scene.GetRootGameObjects()
@@ -289,6 +289,54 @@ namespace TowerDefense.Tests
                 Assert.That(noNormals.GetTexture("_BaseMap"), Is.EqualTo(variant.source.GetTexture("_BaseMap")));
             }
             Assert.That(variant.source.IsKeywordEnabled("_NORMALMAP"), Is.True);
+        }
+
+        [Test]
+        public void SimpleLightingKeepsMaterialSlotsAndIncludesInactiveChildren()
+        {
+            var profiles = Resources.Load<GraphicsMaterialProfiles>(GraphicsMaterialProfiles.ResourceName);
+            var variant = profiles.variants.First(v => v.simple != null && v.source != null);
+            const string lighting = GamePerformanceSettings.LightingKey, normals = GamePerformanceSettings.NormalMapsKey;
+            int? oldLight = PlayerPrefs.HasKey(lighting) ? PlayerPrefs.GetInt(lighting) : null;
+            int? oldNormal = PlayerPrefs.HasKey(normals) ? PlayerPrefs.GetInt(normals) : null;
+            var root = new GameObject("Material profile test");
+            try
+            {
+                PlayerPrefs.SetInt(lighting, (int)GamePerformanceSettings.LightingMode.Simple);
+                PlayerPrefs.SetInt(normals, 1);
+                GamePerformanceSettings.LoadGraphicsPreferences();
+                var a = root.AddComponent<MeshRenderer>();
+                a.sharedMaterials = new[] { variant.source, null, variant.source };
+                var child = new GameObject("Pooled model");
+                child.transform.SetParent(root.transform);
+                var b = child.AddComponent<MeshRenderer>();
+                b.sharedMaterial = variant.source;
+                child.SetActive(false);
+                GraphicsMaterialProfiles.Apply(root);
+                Assert.That(a.sharedMaterials, Is.EqualTo(new[] { variant.simple, null, variant.simple }));
+                Assert.That(b.sharedMaterials, Is.EqualTo(new[] { variant.simple }));
+                Assert.That(child.activeSelf, Is.False);
+            }
+            finally
+            {
+                Object.DestroyImmediate(root);
+                Restore(lighting, oldLight);
+                Restore(normals, oldNormal);
+                GamePerformanceSettings.LoadGraphicsPreferences();
+            }
+        }
+
+        [Test]
+        public void P99DistinguishesRecurringSlowFramesFromTheWorstFrame()
+        {
+            using var measurement = new PerformanceMeasurement();
+            Assert.That(measurement.Metrics.FrameP99, Is.Zero);
+            for (int i = 0; i < 97; i++) measurement.Tick(.015625f, 1, false, 0);
+            measurement.Tick(.03125f, 1, false, 0);
+            measurement.Tick(.03125f, 1, false, 0);
+            measurement.Tick(.5f, 1, false, 0);
+            Assert.That(measurement.Metrics.FrameP95, Is.EqualTo(15.75));
+            Assert.That(measurement.Metrics.FrameP99, Is.EqualTo(31.25));
         }
 
         [Test]

@@ -145,7 +145,7 @@ namespace TowerDefense.Tests
             int alliedArea = NavMesh.GetAreaFromName(WallGate.NavigationArea);
             Assert.That(alliedArea, Is.GreaterThanOrEqualTo(0));
             int enemyAreas = NavMesh.AllAreas & ~(1 << alliedArea);
-            Transform surface = level.GetRootGameObjects().Single(root => root.name == "Surface").transform;
+            var surface = level.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<CampaignCity>()).Single().transform;
             Bounds driveway = Driveway(surface);
             Transform courtyard = surface.Find("Courtyard and service road");
             foreach (var names in new[] { ("Left gate pillar", "West gate signal"), ("Right gate pillar", "East gate signal") })
@@ -225,7 +225,7 @@ namespace TowerDefense.Tests
             // The test-run core spawns in the active scene, which is the test runner here.
             SceneManager.MoveGameObjectToScene(Base.Instance.transform.root.gameObject, level);
 
-            var surface = level.GetRootGameObjects().Single(root => root.name == "Surface").transform;
+            var surface = level.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<CampaignCity>()).Single().transform;
             var loadout = UnityEditor.AssetDatabase.LoadAssetAtPath<TowerLoadout>(
                 "Assets/Tower-Defense/Data/Loadouts/TowerLoadout.asset");
             var option = loadout.options.Single(item => item.slotType == BuildSlotType.Wall);
@@ -504,6 +504,12 @@ namespace TowerDefense.Tests
             Assert.That(modal.IsOpen, Is.False);
             yield return new WaitForSeconds(0.2f);
             Assert.That(modal.IsOpen, Is.False);
+            var outsideMarker = marker + (zone.BuildingPosition - zone.transform.position) * 2;
+            playerBody.position = outsideMarker;
+            yield return new WaitForSeconds(1.8f);
+            Assert.That(modal.IsGateControls && modal.Owner == zone, Is.True);
+            modal.ActiveOffers.Single(o => o.Mode == WallGate.GateMode.LockedClosed).Activate();
+            Assert.That(gate.Mode, Is.EqualTo(WallGate.GateMode.LockedClosed));
         }
 
         private IEnumerator CheckGroupBreachesClosedAutomaticGate(WallGate gate, Transform mount, BoxCollider barrier)

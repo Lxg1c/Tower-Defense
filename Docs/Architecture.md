@@ -33,7 +33,7 @@ footprints, and creates static collisions with stationary NavMesh carving. It
 does not generate geometry at runtime or overwrite the floor/NavMesh asset.
 Stacked barrels, individual tanks and open cages are excluded from the bake.
 
-The `CourtyardDetails` prefab sits at the top centre of the base floor in Level.
+The `CourtyardDetails` prefab sits at the top centre of the base floor in `Levels/City.prefab`.
 The Editor command **Tools → Tower Defense → Rebuild Courtyard Details** bakes
 the approach markings, K-7 stencil and service kit from `Level1DesktopApproach`
 into one mesh grouped by shared material. It preserves the mesh GUID. The prefab
@@ -41,12 +41,12 @@ has no lights, colliders, navigation obstacles or runtime scripts. The floor,
 power conduits and construction zones remain separate.
 
 The `Level1DesktopApproach` prefab adds the front gate beacons, service channels,
-node junctions, and local lighting to the Level 1 scene. `DesktopLevelArt` uses the
+node junctions, and local lighting to the city. `DesktopLevelArt` uses the
 same build-target check as the desktop HUD to activate this visual layer.
 The outer loading bay and power yard have desktop route markings and a service
 enclosure with its own collider and stationary NavMesh carving. Perimeter and
 terrain collision remain authored in the level.
-The two front gate signal boxes match the visible models in the Level scene and
+The two front gate signal boxes match the visible models in the city and
 are included in the baked NavMesh.
 The four `Map bounds` colliders stop the player inside the playable terrain.
 `Outer terrain` extends the paving beyond the playable area at the edges of the
@@ -85,10 +85,12 @@ The rear run already faces outward. Gate mounts and collision use the authored o
 `WallGate` moves the leaves, configures the passage colliders and chooses the navigation link.
 Automatic mode uses the Allied Gate area and keeps the leaves closed while ground
 enemies approach from the street. Locked closed removes the link, and locked open
-uses the Walkable area once the leaves clear the passage. The wall placement marker
-opens the construction modal with gate controls after the approach timer, including during
-combat. During preparation it can also show the wall upgrade. The leaves indicate the
-mode with their existing emissive strips.
+uses the Walkable area once the leaves clear the passage. The inner marker sells the wall.
+After purchase the same `TowerPlacementZone` mirrors its marker across the gate.
+The nearer marker hosts the shared timer and opens gate controls even in combat.
+Crossing the threshold clears the old interaction. Both markers follow gate health
+and share one slot and mode. During preparation the panel also offers the wall upgrade.
+The existing emissive strips on the leaves indicate the mode.
 `WallCollision` opens only the gateway on death. The rest of the perimeter
 retains its renderers, colliders and NavMesh carving. Wave completion closes the
 breach and retains the gate's selected mode.
@@ -115,8 +117,8 @@ starts `GameSession` at the requested wave index. The test route skips campaign 
 
 ## Permanent player progression
 
-`SkillTreeState` owns permanent money, purchased ranks, the selected weapon
-module, prerequisites, and the highest cleared difficulty of each level.
+`SkillTreeState` owns permanent money, 36 one-time skills, prerequisites,
+the hull, two guns, the shared module and each level's highest cleared difficulty.
 `PlayerProgression` saves that state to PlayerPrefs and migrates old skill
 points at 100 money per point; it never spends `PlayerWallet` coins. `LevelSetup`
 resolves the selected difficulty and configures its waves. It grants the
@@ -127,9 +129,33 @@ allows only one outcome award per run; replaying a level can pay again.
 The Victory Skills button requests the skill screen
 in the next MainMenu scene. `MenuToolkitView` displays the skill tree and submits
 purchases. `PlayerSkillBonus` on the Player prefab
-applies the purchased health, shot-damage, and fire-rate bonuses once when the
-level starts. New levels need a unique progression ID and three authored
+applies an immutable `R07Build` to health, movement, both guns, the rig and
+the ultimate once at level start. New levels need a unique progression ID and three authored
 difficulty configurations.
+
+`SkillWeb` defines the persisted bit indices, prices and direct prerequisite
+masks. A junction requires every bit in its mask. `SkillWebView` draws links
+from the same masks and highlights the ancestors of the selected node. The
+36 UXML buttons serve both touch and keyboard input. The first available
+step action only changes the selection. Only a separate purchase spends money.
+The new save key is `TowerDefense.Progression.v3`. On first load, v2 takes
+precedence over v1. Validation grants missing predecessors, returns the cost of
+obsolete extra ranks, then writes a validated v3 profile while preserving the
+older record. `R07Build` takes an immutable skill snapshot for combat.
+Each arm in `Shooter` schedules its next shot using double-precision game time.
+Only the delay within the current frame carries over. Suppression and long
+interruptions never queue a burst of missed shots.
+Conditional gun effects are evaluated at launch. Only successful enemy hits
+count toward healing. Recovery, shield and ultimate effects belong to the
+player, so towers and friendly soldiers retain their own stats.
+
+`LevelSetup.RecordDamage` marks the current wave on actual core damage.
+Healing and multiple hits cannot change a marked wave. The victory transaction
+saves the clean count with the reward in the existing v3 profile. Each level
+has one optional score per difficulty. `BestDefense` compares runs of equal
+length and distinguishes older saves from a recorded zero. `GameplayToolkitView`
+renders the marks once on an awarded victory. Defeats, benchmarks and test
+launches leave the record untouched.
 
 Difficulty variants can set enemy health, damage and movement-speed multipliers.
 `WaveSpawner` applies them to each spawned or reused mob; the prefab remains the
@@ -143,7 +169,7 @@ last segment, on leaving the route for combat, at the first navigation refresh
 after taking damage, or on disable. A new route resets the previous march.
 `MobSlowEffect` ends the march before capturing the speed to restore after a
 pulse. Flying enemies use their own navigation and ignore this setting.
-The shared Level 1 scene
+The shared gameplay scene
 uses `LevelSetup.IsFirstLocation` to select first-location building rules.
 `TowerPlacementZone` may hide a point there or use a location-specific loadout
 without removing the point or its general options from later levels.
@@ -204,26 +230,34 @@ zone; overlapping zones cannot steal or close another zone's interaction.
 Build and upgrade submissions recheck physical proximity before spending coins.
 An optional `requiredBuiltZone` reference keeps a point hidden until its source
 point has been built. The prerequisite is checked again when a purchase is submitted.
-The current Level 1 scene has no assigned prerequisite zones. Its town-hall
+The city prefab has no assigned prerequisite zones. Its town-hall
 thresholds and per-pad loadouts unlock the two initial cannon pads, then two
 mixed cannon and Pulse pads, then two mortar pads.
 The panel roots have no active full-screen backdrop or pointer blocker, and no
 Close buttons. The joystick remains available while a panel is open.
 
 `LevelGrid` defines placement geometry. Its custom Inspector supports level authoring.
-the selected scene grid draws cell and building-footprint previews even with
-Scene view Gizmos turned off. **Place building zones** at the top of the Inspector
+The selected scene grid draws cell and building-footprint previews even with
+Scene view Gizmos turned off. **Добавить площадку** at the top of the Inspector
 focuses the Scene view and starts placing zones. Placement first fixes the
 future building footprint, then restricts the interaction marker
-to adjacent free cells. The connected `TowerBuildZone` prefab keeps its spawn
+to adjacent free cells. `LevelGrid.GetAdjacentZoneAnchors` also offers the shared
+edge between two cells, including either end of a one-cell facade. The node
+defaults to the middle of its chosen side. Shift allows individual cell selection.
+`LevelGridPlacedZone.ZoneCell` stores a 1×1 cell or a 2×1 / 1×2 reservation.
+`GetMarkerCenter` keeps a shared edge aligned with the grid. Rendering and
+selection use a one-cell square there, while occupancy checks reserve both cells.
+The connected `TowerBuildZone` prefab keeps its spawn
 point at the building anchor and its marker at the selected side.
 `LevelGrid.GetPlacementCenter` offsets anchors touching the left, right or rear
 edge by the grid's optional `perimeterInset`. The courtyard uses 1.55 m at
 the sides and 1.20 m at the rear to clear the wall built along the floor edge.
 The floor, power seams, cell indices and separate gate grid stay fixed.
-The inspector's Align command updates saved transforms after inset changes.
-Existing
-building footprints and markers block occupied cells. Runtime purchase
+The inspector's Align command updates saved positions after inset changes.
+The first placement faces the marker. `PlotRotationTool` turns the construction
+anchor independently in quarter turns, or half turns for a gate. Moving a marker
+or aligning a grid preserves that orientation. Resizing a wall along a different
+axis turns the span with it. Existing footprints and markers block occupied cells. Runtime purchase
 and interaction rules remain in `TowerPlacementZone` and `BuildingSlot`.
 Grid-created zones carry `LevelGridPlacedZone` authoring metadata so clicking
 their footprint or marker selects the pair. A line shows their relationship,
@@ -259,9 +293,18 @@ restores the original materials.
 an upgrade. The temporary world-space badge uses the same level number as the
 upgrade card, and the pulse restores the building's renderer properties when it ends.
 `LevelGridTileSurface` can generate a separate preview floor with per-cell or
-continuous UVs and an optional collider. The campaign uses the authored
-`Base courtyard` surface, so its grid preview floor is disabled. Select
-`LevelGrid` in the scene to place or move zones on the courtyard.
+continuous UVs and an optional collider. The city's authored `Base courtyard`
+has its own surface. All three maps use `MapPaving` for sparse 4 m cell overrides.
+It combines the edited cells into a temporary mesh with asphalt, sidewalk and
+courtyard submeshes. Erasing cells reveals the imported surface and markings.
+Painting has no effect on navigation, bounds or waypoint data.
+
+The **Редактировать карту** button on any campaign level opens its prefab
+and selects the main grid. `CampaignMapTools` provides the Scene toolbar for
+switching maps, painting, picking whole props and moving route anchors. Grid
+occupancy includes the separate wall grids in the prefab. `CampaignPlotEditing`
+keeps lane gates on their assigned edge, moves the last approach along with
+the gate and protects linked gates and the town hall from grid deletion.
 
 `TowerSelectionModal` owns both construction and upgrades as data for the
 UI Toolkit build panel. Zones supply their validated purchase
@@ -319,19 +362,33 @@ only on projectile impact. The `Ally Ranged` prefab is a variant of `Ally Soldie
 In autonomous combat, each soldier scans the active `MobHealth` set in its scene
 on its destination refresh interval and selects the nearest enemy with a complete
 NavMesh path to a position within attack reach.
-`SquadOrderController` handles touch/mouse orders directly in both gameplay
-scenes: tap the turquoise order badge above a built barracks, then tap the assigned terrain
-collider in the temporary map view during preparation or combat. The map view
-hides gameplay canvases, leaves a separate Cancel button, and pulls the camera
-back from the player without changing its angle. It restores the Cinemachine
-player camera after an order or cancellation. Each
+`SquadOrderController` handles taps and mouse clicks on the barracks badge.
+`MapCameraBounds` uses the active level's ground collider for both framing
+and order raycasts. `CampaignPrototype` supplies this collider from the selected
+prefab. The order view keeps the camera heading and tilts up to
+a 74-degree overhead view, allowing room for the prompt and cancel button.
+Orders wait for the camera to settle. Cancellation preserves the guard point.
+After confirmation or cancellation the view returns to Cinemachine. Each
 `BarracksBuilding` validates the NavMesh destination, returns the route corners
 for brief line feedback, and owns one independent
-guard point for its squad. Soldiers hold their assigned formation and acquire
+guard point for its squad. The follow toggle uses the same `AllyCommand`
+state and highlights both the mobile and desktop controls. Soldiers hold their assigned formation and acquire
 enemies near that point during combat; replacements inherit the order. The
 Rally button temporarily switches all squads to following the hero and restores
 their own guard/default modes when switched off. A lightweight world ring shows
 the selected barracks and each assigned guard point.
+
+`SquadPositions` samples a row on the NavMesh for each barracks and checks
+the approach to each active build site, including both sides of a gate.
+The first candidate faces the road in front of the barracks. If it would
+occupy an interaction area or another plot, the squad checks the flanks
+and rear before trying a more distant row.
+The guard marker retains the point the player selected. If that point is
+reserved, the squad looks for a clear row nearby on the same side of the
+obstacle. A failed search leaves the previous order intact. Each recruit
+or replacement assembles at its home slot and starts `AllyAssembly` on
+the soldier's effects source with the 0.62 s projection. Soldiers ignore
+collisions with the hero in formation, guard, attack and follow modes.
 
 ## Player health and enemy roster
 
@@ -381,8 +438,11 @@ position before measuring travel. It never writes to the navigation transform.
 gate, death or deactivation. The combat behavior commits the hit or projectile
 after the scaled delay. The shooter checks cover at both ends of preparation.
 The next cycle starts one attack interval after the previous start. The
-component animates the assigned joint after the animator runs and restores
-the renderer's previous property block when the warning ends.
+warning restores the previous renderer property block on exit.
+`HeavyRobotMotion` owns the Destroyer's rigid joints while its Animator is disabled.
+Distance travelled drives the step. The two arm segments pull back and thrust
+forward with the existing windup. Only a committed strike plays the follow-through.
+Disabling the pooled robot restores its rest pose.
 
 Enemy combat behaviors report attacks on the core through `MobCore`. The core
 keeps attackers registered between strikes and releases them when they leave
@@ -401,10 +461,14 @@ The render scale overrides the active profile at startup and level entry.
 At level entry and when a mob, building, or ally is created, `GraphicsMaterialProfiles`
 assigns shared material variants from the catalog baked by **Tools → Tower
 Defense → Refresh Graphics Materials**. The catalog supports opaque URP Lit and
-Simple Lit materials and preserves custom Shader Graph materials.
+Simple Lit materials and preserves custom Shader Graph materials. It borrows
+renderer and material lists during each traversal, including inactive children.
+The standard lighting profile with normal maps skips the traversal.
 `PerformanceMeasurement` uses bounded timing distributions to collect frame
-times and optional platform counters throughout each unpaused run. The gameplay
-view stops sampling at the outcome and shows a summary with a copyable report.
+times and optional platform counters throughout each unpaused run. After the
+last benchmark stage, the Player log includes P95 and P99 frame time in ms
+for each stage. The gameplay view stops sampling at the outcome and shows a
+summary with a copyable report.
 The Graphics menu starts `PerformanceBenchmark` on the first map through
 `RunSelection`. It presents the same fixed camera and activates 0, 16, 32 and 64
 enemy models in sequence, sampling each stage separately after warm-up.
@@ -451,13 +515,13 @@ city prefab. `CourtyardLighting` listens for core replacement, death and
 town hall upgrades. It switches the shared mesh from 4 to 28 triangles at
 level II. One transparent renderer uses the existing ground light shader.
 `WaveEnvironmentLighting` drives its strength during phase transitions.
-The inactive city template leaves the factory and control room lighting alone.
+Only the city instantiates the street lights and binds their phase settings.
 
 Both flat campaign maps set the height of R-07 from the top of the floor
 and the sphere collider, then lock vertical movement. The main city keeps its
-original physics. `CampaignLayouts.ServerRoom` supplies the live flank mine
-positions to gameplay and the generated comparison. Only the historical
-positions live in the sketch test. The HUD moves an entrance badge out of
+original physics. The control centre prefab supplies the live flank mine
+positions to gameplay and the generated comparison. The sketch test retains
+the historical comparison. The HUD moves an entrance badge out of
 the tutorial panel when their bounds overlap.
 
 ## Checks
@@ -560,7 +624,7 @@ Outside that radius, each mob follows its configured building-target selector.
 `MenuToolkitView` creates page selectors from `MainMenu`'s Levels list and previews
 the chosen encounter. Start stores the asset and target scene in RunSelection, then loads
 the shared Level scene. LevelSetup executes before the wallet's Awake and the
-spawner's Start: it resolves the selection, validates scene spawn references,
+spawner's Start. It resolves the selection, loads the map, validates its entrances,
 configures waves and sets starting coins. Direct scene entry uses its explicitly
 assigned Direct Play Level. Missing configuration stops setup with an error.
 Restart retains the selection but creates fresh runtime waves and coins.
@@ -586,17 +650,35 @@ in both the menu and `LevelSetup`. Each map keeps its own difficulty record.
 `VictoryScreen` starts the next map on Normal. The final map offers the next
 difficulty. Test runs skip permanent rewards and cannot advance the campaign.
 
-The city uses the authored grid, surface and baked NavMesh. For locations 2
-and 3, `CampaignPrototype.Prepare` uses `CampaignLayouts` and serialized
-`CampaignAssets` before wave configuration. The asset stores each lot's original
-mesh and materials by layout ID, plus the floor mesh and surface materials.
-Looking up the original mesh names in the built scene failed in the Windows
-player. `CampaignSketchTests` checks the persistent references for every lot.
-The map generator disables city templates,
-builds the yard, installs the map's own NavMesh, places slots and binds a
-`SpawnApproach` and route preview to each entrance. Scene unload removes
-the added navigation data and temporary meshes and loadout. Editor test
-launches and ordinary runs share this code path.
+The shared scene contains the player, cameras, lighting controller, HUD, audio
+and session systems. All three definitions reference the same `CampaignAssets`.
+`LevelDefinition.mapLayout` identifies the district independently of the progress ID.
+`LevelDefinition.mapPrefab` references the editable `City.prefab`, `Factory.prefab`
+or `ControlCenter.prefab` in the same folder as the level asset.
+Test runs can change first-location purchasing rules while keeping the city layout.
+`CampaignPrototype.Prepare` creates one district before wave configuration.
+For the first map it instantiates `Levels/City.prefab` under an inactive parent,
+binds the camera ground, route, street lighting, collector and approach, then
+activates the authored grid and baked NavMesh. The player starts at the prefab's
+start marker. Six spatial alarms stay bound to the combat event in the shared scene.
+`CampaignCityNavigation` compares the city's static collider transforms and shapes
+against the previous prefab on save. When they change, it bakes a separate
+navigation asset, preserving the original bake.
+
+Each street lamp has a vertical capsule centred on the pole, leaving the space
+under its arm clear. City poles carve the walking mesh. The background lamps
+on the two other maps stand beyond the walking mesh and only need the capsule.
+
+For locations 2 and 3, `CampaignPrototype` on the map prefab holds the links
+to entrances, routes, gates, yard, floor, boundaries and player start.
+`CampaignDistrict.Read` derives plot locations from the saved building anchors
+and the lane plan from each entrance's `SpawnApproach`. The two districts have
+their own street meshes and share references to art and materials through
+`CampaignAssets`. The factory melee catalog is a persistent loadout asset.
+The runtime builds the gate sectors, pad outlines and window mesh, then
+installs navigation based on the saved colliders and checks purchase positions.
+Unload releases generated meshes and navigation. Editor test launches and
+ordinary runs share this code path.
 
 In the city all waves spawn at one stormwater collector. Ground enemies use the baked
 approach from below street level. Flying raiders spawn above the opening and
@@ -642,7 +724,9 @@ Moving a placement in the editor supplies the branch's new destination on the
 next run.
 
 `PlayerRecoveryView` subscribes to `PlayerHealth` and reuses one instance of
-`R07Recovery` per player. `PlayerRecoveryEffect` scatters nine pieces at the
+`R07Recovery` per player. At destruction, the player spawns `HeroDeathBlast`
+with the dedicated `R07Explosion` audio clip on the effects mixer.
+`PlayerRecoveryEffect` scatters nine pieces at the
 death location while the energy core follows the player. During the last 40%
 of healing, `BuildingProjection` takes its progress and height from the moving
 player. Respawning restores the original renderers and materials. The effect
@@ -678,20 +762,56 @@ reserve space for the start button below the distance label.
 `CampaignSketchTests` uses temporary spawn transforms and the actual
 `WaveSpawner.SpawnSequence` to populate `Tools/CampaignSketch.html` in
 `TestResults/Preview`. It reads both speed settings from the Level scene.
-`CampaignLayouts` shares the lane coordinates, gates, yard and building anchors
-between that test and the playable campaign. The editor shortcut `CampaignPlaytest`
+`CampaignSketchTests.SavedPlan` reads each district prefab using the same conversion
+as gameplay. The HTML file is an exported study. Unity holds the editable map.
+The editor-only `CampaignMapStage` opens an isolated preview from
+**Tools → Tower Defense → Campaign layout**, the level Inspector or the grid
+Inspector. It instantiates the chosen prefab and assembles the same perimeter,
+windows and pad outlines as gameplay. Only play mode installs navigation.
+The preview uses each plot's authored model or the first matching option
+in its loadout. Clicking the footprint or marker selects the pair. A rotation
+opens the matching plot in Prefab Mode and updates the saved building anchor.
+Moves preserve this heading. Closing the preview releases its temporary meshes.
+`CampaignMapStageTests` checks the preview. `CampaignAuthoringTests` uses temporary
+asset copies for save/reload checks. `CampaignAuthoringPlayTests` loads edited
+in-memory copies in the shared gameplay scene.
+
+The editor shortcut `CampaignPlaytest`
 selects a test run and temporarily assigns Level as the Play Mode start scene.
-For both new locations, `LevelSetup` calls `CampaignPrototype` before configuring
-the spawner. It deactivates the city templates in memory, keeps the wave alarms
-active, clones placement zones and assigns a separate `SpawnApproach` and route
-preview to each entrance. `CampaignTerrain` builds the playground and navigation
-data from the same shapes. Only the three central cells of each seven-cell
-wall span are walkable in the baked mesh. On purchase the gate replaces the
-two temporary side sections and owns their collision even after a breach.
+For the factory and control centre, `CampaignTerrain` builds navigation
+from the colliders for buildings, boundaries and entrance approaches. The initial navigation surface is open all around
+the yard. Its bake origin is offset by one metre to avoid a polygon seam
+on the straight control-room approach. Every gate owns one inactive perimeter
+sector. A successful purchase enables its colliders and carving obstacles
+and starts the construction projection. Each sector spans half the factory
+yard or one of the three fronts at the control room. A breach opens only
+the three-cell gateway. The flanks retain collision.
+Both districts share a 26 by 20 grid with 4 m cells. Gates use the wall kit's
+2.6 m pitch. Each purchase marker has its own saved grid address. The node's
+marker straddles the two front cells. The painted corners sit 0.45 m inside
+the plot boundary. Both district prefabs include the streets and sidewalks
+beyond the playable area. The surrounding blocks are renderers only. The order surface, edge colliders
+and navigation stay inside the district. Ground units enter via the sliding
+collector or through a covered passage. Only the collector uses the sloping
+navigation surface. The player can walk over the closed hatch. Each entrance
+has a single approach from the district. The piers, hatch housing and rear
+boundary have corresponding colliders and navigation blockers. The decorative
+streets stop at the avenues instead of continuing behind each entrance.
+Each `DistrictBlock` groups the facade, collision and roof equipment.
+`CampaignFacades` applies the block transform to side and rear glazing in a
+single window mesh. The Player releases readable mesh data for the generated
+glazing and lane paint. The Editor keeps it for geometry checks. The saved
+street mesh survives scene unload.
+
+`StreetDetailBatch` marks small, fixed groups of decorative parts on the three
+level prefabs. It merges compatible direct children by shared material at
+startup. Source transforms and colliders stay intact. Disabling the component
+restores individual rendering and unloading the scene releases generated meshes.
+Keep moving parts, warning lights and independently toggled objects outside
+these groups. See the [rendering measurements](Street-Rendering.md).
 The city and the campaign share `WallSpan.BuildSectionModels`. The layout builder
-reads the wall prefab from the city grid, aligns its sections at the corners
-and keeps one collider per straight run. Only the purchased spans have gates
-and health. Scene unload releases the temporary melee catalog and NavMesh instance.
+uses the district's wall kit, aligns its sections at the corners and keeps
+one collider per straight run within each sector. Health belongs to the gate span.
 
 On Android the wall prefab uses the two meshes in `Art/Buildings/Current/Wall/MobileWall.asset`.
 The 856-triangle section retains the original bounds and material. The gate flanks
@@ -778,14 +898,25 @@ gun bones after animation, while `PlayerMovement` owns horizontal turning.
 The Player prefab assigns both bones explicitly; muzzle markers are children of
 their respective guns. Elevation/depression limits and turn speed are tunable on
 `PlayerGunAim`. Target loss returns the guns to the animated pose.
-`SkillTreeState` also stores the purchased and equipped player gun module in the
-existing progression save. `MenuToolkitView` owns the Equipment screen and
-purchase/equip actions. `PlayerSkillBonus` combines skill and module multipliers
-once on level start; the module changes rate/damage without replacing the gun
-prefab. Old progression saves default to Standard.
-The Equipment screen also offers independent left/right weapon and armor
-appearance previews. These switch concept images only; they do not alter the
-saved loadout or player combat until corresponding equipment items exist.
+`MenuToolkitView` holds the draft hull and guns until Equip calls
+`PlayerProgression.TryEquip`. The shared module saves immediately. Old v2
+profiles default to the standard hull and guns. Both preview and gameplay
+derive their numbers from `R07Build`. The menu clones only the model into
+`R07Portrait`, renders during the turn and releases its texture on exit.
+`R07Rig` attaches the selected meshes to the two animated gun bones and
+upper hull. The right arm also carries the ultimate. Each rapid gun has its own
+`R07Rotor` drive. The shot event spins the `RotorBarrels` child on that arm
+around local Z. Its parent handles recoil and the original bone handles aim.
+Each twin gun has two `TwinBarrel` children sharing a mesh. The shot event
+retracts the barrel that fired and aligns the normal muzzle with the next
+barrel. A volley retracts both. All moving parts belong to the recovery view.
+`R07ShotColor` tints spawned player effects and preserves the alpha curves.
+Shared effect assets stay unchanged for mortars, other towers and allies.
+`Shooter` schedules
+per-arm timers for R‑07 and preserves the volley path for everyone else.
+`Projectile` applies cryo through `MobSlowEffect`. `PlayerHealth` absorbs
+damage before applying any remainder to HP. [Equipment reference](R07-Armory.md).
+
 `GameplayToolkitView` shows node damage with a brief red edge alert and reads
 the node's current health directly from `Base`.
 
@@ -816,7 +947,7 @@ to scale all of these sources.
 PauseMenu keeps gameplay paused while its UI Toolkit audio panel is open.
 `GameplayToolkitView` binds the same GameAudioSettings preferences as the home menu.
 Both outcome screens offer replay and the main menu. On victory, an authored
-`LevelDefinition.nextLevel` takes priority. The demo city has no assigned successor.
+`LevelDefinition.nextLevel` takes priority. The city leads to the factory and then the control centre.
 After a campaign win the player can start the same map at the next unlocked
 difficulty, up to Nightmare. Test sessions never unlock progression. Main-menu
 transitions clear the selection and restore time scale.
@@ -835,6 +966,11 @@ gate. Opening the gate leaves the power connection in place.
 PlayerGunAim now also pitches the explicitly assigned head bone, restoring its
 animated pose before each frame and on disable, just like both weapon bones.
 
+`PlayerUltimate` attaches up to three orbs to the right-hand sockets supplied
+by `R07Rig`. It splits damage across the volley and passes the gun type to
+each `ChargeOrbProjectile`. Each projectile checks collision and visibility
+independently. The leading orb owns the burst effect. Launch bonuses, audio
+and cooldown apply once per volley. Cancellation clears every attached orb.
 `PlayerUltimate` adds a five-second delay to its three-to-five-second charge
 cooldown, for eight to ten seconds total. `GameplayToolkitView` shows the remaining
 seconds and charge progress. Both

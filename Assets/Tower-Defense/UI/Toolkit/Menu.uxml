@@ -259,6 +259,7 @@
         <ui:VisualElement class="subpage-heading" picking-mode="Ignore">
           <ui:Button name="skillsBack" tooltip="Назад к выбору уровня" class="subpage-back l10n-tip-back-level"><ui:VisualElement class="subpage-back-icon" picking-mode="Ignore" /></ui:Button>
           <ui:Label text="Дерево талантов" class="subpage-title l10n-talent-tree" picking-mode="Ignore" />
+          <ui:Label name="webProgress" class="web-progress" picking-mode="Ignore" />
           <ui:VisualElement class="campaign-credits subpage-credits" picking-mode="Ignore">
             <ui:VisualElement class="campaign-credit-icon" picking-mode="Ignore"><ui:VisualElement class="campaign-credit-center" picking-mode="Ignore" /></ui:VisualElement>
             <ui:Label name="moneyLabel" class="campaign-credit-value" picking-mode="Ignore" />
@@ -266,51 +267,63 @@
         </ui:VisualElement>
         <ui:VisualElement class="skill-tree-layout" picking-mode="Ignore">
           <ui:VisualElement name="skillList" class="subpage-panel skill-tree" picking-mode="Ignore">
-            <ui:VisualElement class="skill-link skill-link-root" picking-mode="Ignore" />
-            <ui:VisualElement class="skill-link skill-link-branch" picking-mode="Ignore" />
-            <ui:VisualElement class="skill-link skill-link-left" picking-mode="Ignore" />
-            <ui:VisualElement class="skill-link skill-link-right" picking-mode="Ignore" />
-            <ui:Button name="vitalitySkill" class="skill-node skill-node-root">
-              <ui:VisualElement class="skill-node-icon" picking-mode="Ignore"><ui:VisualElement class="skill-icon talent-vitality" picking-mode="Ignore" /></ui:VisualElement>
-              <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
-                <ui:Label text="Живучесть" class="skill-node-title l10n-vitality" picking-mode="Ignore" />
-                <ui:Label name="rank" class="skill-node-rank" picking-mode="Ignore" />
-              </ui:VisualElement>
-            </ui:Button>
-            <ui:Button name="firepowerSkill" class="skill-node skill-node-left">
-              <ui:VisualElement class="skill-node-icon" picking-mode="Ignore"><ui:VisualElement class="skill-icon talent-firepower" picking-mode="Ignore" /></ui:VisualElement>
-              <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
-                <ui:Label text="Огневая мощь" class="skill-node-title l10n-firepower" picking-mode="Ignore" />
-                <ui:Label name="rank" class="skill-node-rank" picking-mode="Ignore" />
-              </ui:VisualElement>
-              <ui:VisualElement class="skill-lock-icon" picking-mode="Ignore" />
-            </ui:Button>
-            <ui:Button name="rapidFireSkill" class="skill-node skill-node-right">
-              <ui:VisualElement class="skill-node-icon" picking-mode="Ignore"><ui:VisualElement class="skill-icon talent-rapid-fire" picking-mode="Ignore" /></ui:VisualElement>
-              <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
-                <ui:Label text="Скорострельность" class="skill-node-title l10n-rapid-fire" picking-mode="Ignore" />
-                <ui:Label name="rank" class="skill-node-rank" picking-mode="Ignore" />
-              </ui:VisualElement>
-              <ui:VisualElement class="skill-lock-icon" picking-mode="Ignore" />
-            </ui:Button>
+            <ui:VisualElement name="webCore" class="web-core preview-base" picking-mode="Ignore" />
+            <ui:Label name="webPath0" class="web-name web-0 l10n-web-arsenal" picking-mode="Ignore" />
+            <ui:Label name="webPath1" class="web-name web-1 l10n-web-defense" picking-mode="Ignore" />
+            <ui:Label name="webPath2" class="web-name web-2 l10n-web-drive" picking-mode="Ignore" />
+            <ui:Label name="webPath3" class="web-name web-3 l10n-web-impulse" picking-mode="Ignore" />
+            <ui:Button name="vitalitySkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="firepowerSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="rapidFireSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="flakSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="ambushSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="breachSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="finisherSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="salvoSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="barrierSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="repairSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="reassemblySkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="relaySkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="fluxSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="platingSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="sanctuarySkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="failsafeSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="driveSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="logisticsSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="accelerantSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="servoSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="driftSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="radarSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="evasionSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="strafeSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="capacitorSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="coolingSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="blastSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="ignitionSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="railSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="surgeSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="siphonSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="afterglowSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="leechSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="shieldBurstSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="dualCoreSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
+            <ui:Button name="sniperSkill" class="skill-node"><ui:VisualElement class="talent-icon" picking-mode="Ignore" /></ui:Button>
           </ui:VisualElement>
           <ui:VisualElement class="subpage-panel skill-details" picking-mode="Ignore">
-            <ui:VisualElement class="skill-detail-header" picking-mode="Ignore">
-              <ui:VisualElement class="skill-node-icon skill-detail-icon" picking-mode="Ignore"><ui:VisualElement name="skillDetailIcon" class="skill-icon talent-vitality" picking-mode="Ignore" /></ui:VisualElement>
-              <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
-                <ui:Label name="skillDetailTitle" class="subpage-panel-title" />
-                <ui:Label name="skillDetailRank" class="skill-detail-rank" />
-              </ui:VisualElement>
+            <ui:Label name="skillDetailRank" class="web-heading" />
+            <ui:VisualElement class="web-header" picking-mode="Ignore">
+              <ui:VisualElement name="skillDetailIcon" class="web-symbol" picking-mode="Ignore" />
+              <ui:Label name="skillDetailTitle" class="web-title" />
             </ui:VisualElement>
-            <ui:Label name="skillDetailBonus" class="skill-detail-bonus" />
-            <ui:Label name="skillDetailRequirement" class="skill-detail-requirement" />
-            <ui:VisualElement name="skillRankSteps" class="skill-rank-steps" picking-mode="Ignore">
-              <ui:VisualElement class="skill-rank-step" picking-mode="Ignore" />
-              <ui:VisualElement class="skill-rank-step" picking-mode="Ignore" />
-              <ui:VisualElement class="skill-rank-step" picking-mode="Ignore" />
-            </ui:VisualElement>
+            <ui:Label name="skillDetailBonus" class="web-description" />
+            <ui:Label name="webPathTitle" class="web-route-title l10n-web-path" />
+            <ui:Button name="webLink0" class="web-link" />
+            <ui:Button name="webLink1" class="web-link" />
+            <ui:Button name="webLink2" class="web-link" />
+            <ui:VisualElement class="web-spacer" picking-mode="Ignore" />
+            <ui:Label name="skillShort" class="web-short" />
             <ui:Button name="upgradeSkill" class="skill-upgrade">
-              <ui:Label name="upgradeSkillText" text="Улучшить" class="skill-upgrade-text l10n-upgrade" picking-mode="Ignore" />
+              <ui:Label name="upgradeSkillText" text="Изучить" class="skill-upgrade-text l10n-web-buy" picking-mode="Ignore" />
               <ui:VisualElement name="upgradeSkillPrice" class="skill-upgrade-price" picking-mode="Ignore">
                 <ui:VisualElement class="campaign-credit-icon" picking-mode="Ignore"><ui:VisualElement class="campaign-credit-center" picking-mode="Ignore" /></ui:VisualElement>
                 <ui:Label name="upgradeSkillCost" class="campaign-credit-value" picking-mode="Ignore" />
@@ -353,7 +366,7 @@
                 <ui:Label name="statDelta0" class="loadout-stat-value loadout-stat-delta" />
               </ui:VisualElement>
               <ui:VisualElement class="loadout-stat-row" picking-mode="Ignore">
-                <ui:Label text="Броня" class="loadout-stat-name l10n-armor" />
+                <ui:Label text="Щит" class="loadout-stat-name l10n-shield-stat" />
                 <ui:Label name="statCurrent1" class="loadout-stat-value" />
                 <ui:Label name="statPreview1" class="loadout-stat-value" />
                 <ui:Label name="statDelta1" class="loadout-stat-value loadout-stat-delta" />
@@ -365,18 +378,18 @@
                 <ui:Label name="statDelta2" class="loadout-stat-value loadout-stat-delta" />
               </ui:VisualElement>
               <ui:VisualElement class="loadout-stat-row" picking-mode="Ignore">
-                <ui:Label text="Средний урон" class="loadout-stat-name l10n-avg-damage" />
+                <ui:Label text="Урон/с · левая" class="loadout-stat-name l10n-left-dps" />
                 <ui:Label name="statCurrent3" class="loadout-stat-value" />
                 <ui:Label name="statPreview3" class="loadout-stat-value" />
                 <ui:Label name="statDelta3" class="loadout-stat-value loadout-stat-delta" />
               </ui:VisualElement>
               <ui:VisualElement class="loadout-stat-row" picking-mode="Ignore">
-                <ui:Label text="Скорострельность" class="loadout-stat-name l10n-rapid-fire" />
+                <ui:Label text="Урон/с · правая" class="loadout-stat-name l10n-right-dps" />
                 <ui:Label name="statCurrent4" class="loadout-stat-value" />
                 <ui:Label name="statPreview4" class="loadout-stat-value" />
                 <ui:Label name="statDelta4" class="loadout-stat-value loadout-stat-delta" />
               </ui:VisualElement>
-              <ui:Label text="Броня и пушки: пробные параметры для примерки" class="loadout-stats-note l10n-demo-stats" />
+              <ui:Label class="loadout-stats-note l10n-kit-tip" />
             </ui:VisualElement>
           </ui:VisualElement>
           <ui:VisualElement class="loadout-catalog" picking-mode="Ignore">
@@ -386,28 +399,103 @@
               <ui:Button name="moduleTab" text="МОДУЛЬ" class="loadout-tab l10n-module-tab" />
             </ui:VisualElement>
             <ui:VisualElement name="armorCatalog" class="catalog-page" picking-mode="Ignore">
-              <ui:Label text="ПРЕДПРОСМОТР КОРПУСА" class="catalog-caption l10n-armor-preview" />
               <ui:VisualElement class="armor-options" picking-mode="Ignore">
-                <ui:Button name="baseArmorPreview" class="preview-card armor-preview is-selected"><ui:VisualElement class="preview-art armor-base-art" picking-mode="Ignore" /><ui:Label text="Базовый корпус" class="preview-name l10n-base-armor" picking-mode="Ignore" /><ui:Label text="Показано" class="preview-status l10n-shown" picking-mode="Ignore" /></ui:Button>
-                <ui:Button name="assaultArmorPreview" class="preview-card armor-preview"><ui:VisualElement class="preview-art armor-assault-art" picking-mode="Ignore" /><ui:Label text="Штурмовая броня" class="preview-name l10n-assault-armor" picking-mode="Ignore" /><ui:Label text="Примерить" class="preview-status l10n-try-on" picking-mode="Ignore" /></ui:Button>
-                <ui:Button name="scoutArmorPreview" class="preview-card armor-preview"><ui:VisualElement class="preview-art armor-base-art" picking-mode="Ignore" /><ui:Label text="Разведкорпус" class="preview-name l10n-scout-armor" picking-mode="Ignore" /><ui:Label text="Примерить" class="preview-status l10n-try-on" picking-mode="Ignore" /></ui:Button>
+                <ui:Button name="baseArmorPreview" class="preview-card hull-option">
+                  <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                  <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                    <ui:Label class="preview-name l10n-base-name" picking-mode="Ignore" />
+                    <ui:Label class="part-description l10n-kit-base" picking-mode="Ignore" />
+                  </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="assaultArmorPreview" class="preview-card hull-option">
+                  <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                  <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                    <ui:Label class="preview-name l10n-assault-name" picking-mode="Ignore" />
+                    <ui:Label class="part-description l10n-kit-assault" picking-mode="Ignore" />
+                  </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="scoutArmorPreview" class="preview-card hull-option">
+                  <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                  <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                    <ui:Label class="preview-name l10n-scout-name" picking-mode="Ignore" />
+                    <ui:Label class="part-description l10n-kit-scout" picking-mode="Ignore" />
+                  </ui:VisualElement>
+                </ui:Button>
+                <ui:Button name="aegisArmorPreview" class="preview-card hull-option">
+                  <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                  <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                    <ui:Label class="preview-name l10n-aegis-name" picking-mode="Ignore" />
+                    <ui:Label class="part-description l10n-kit-aegis" picking-mode="Ignore" />
+                  </ui:VisualElement>
+                </ui:Button>
               </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="weaponCatalog" class="catalog-page is-hidden" picking-mode="Ignore">
               <ui:VisualElement class="weapon-columns" picking-mode="Ignore">
-                <ui:VisualElement name="leftWeaponColumn" class="weapon-column is-focused" picking-mode="Ignore">
-                  <ui:Label text="ЛЕВАЯ ПУШКА" class="weapon-column-title l10n-left-weapon" />
-                  <ui:Button name="leftStandardPreview" class="preview-card weapon-preview is-selected"><ui:VisualElement class="preview-art weapon-standard-art" picking-mode="Ignore" /><ui:Label text="СТАНДАРТ" class="preview-name l10n-standard" picking-mode="Ignore" /></ui:Button>
-                  <ui:Button name="leftHeavyPreview" class="preview-card weapon-preview"><ui:VisualElement class="preview-art weapon-heavy-art" picking-mode="Ignore" /><ui:Label text="ТЯЖЁЛАЯ" class="preview-name l10n-heavy" picking-mode="Ignore" /></ui:Button>
-                  <ui:Button name="leftRapidPreview" class="preview-card weapon-preview"><ui:VisualElement class="preview-art weapon-standard-art" picking-mode="Ignore" /><ui:Label text="СКОРОСТРЕЛЬНАЯ" class="preview-name l10n-rapid" picking-mode="Ignore" /></ui:Button>
+                <ui:VisualElement name="leftWeaponColumn" class="weapon-column" picking-mode="Ignore">
+                  <ui:Label class="weapon-column-title l10n-left-weapon" />
+                  <ui:Button name="leftStandardPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-standard-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
+                  <ui:Button name="leftHeavyPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-heavy-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
+                  <ui:Button name="leftRapidPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-rapid-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
+                  <ui:Button name="leftCryoPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-cryo-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
                 </ui:VisualElement>
                 <ui:VisualElement name="rightWeaponColumn" class="weapon-column" picking-mode="Ignore">
-                  <ui:Label text="ПРАВАЯ ПУШКА" class="weapon-column-title l10n-right-weapon" />
-                  <ui:Button name="rightStandardPreview" class="preview-card weapon-preview is-selected"><ui:VisualElement class="preview-art weapon-standard-art" picking-mode="Ignore" /><ui:Label text="СТАНДАРТ" class="preview-name l10n-standard" picking-mode="Ignore" /></ui:Button>
-                  <ui:Button name="rightHeavyPreview" class="preview-card weapon-preview"><ui:VisualElement class="preview-art weapon-heavy-art" picking-mode="Ignore" /><ui:Label text="ТЯЖЁЛАЯ" class="preview-name l10n-heavy" picking-mode="Ignore" /></ui:Button>
-                  <ui:Button name="rightRapidPreview" class="preview-card weapon-preview"><ui:VisualElement class="preview-art weapon-standard-art" picking-mode="Ignore" /><ui:Label text="СКОРОСТРЕЛЬНАЯ" class="preview-name l10n-rapid" picking-mode="Ignore" /></ui:Button>
+                  <ui:Label class="weapon-column-title l10n-right-weapon" />
+                  <ui:Button name="rightStandardPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-standard-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
+                  <ui:Button name="rightHeavyPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-heavy-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
+                  <ui:Button name="rightRapidPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-rapid-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
+                  <ui:Button name="rightCryoPreview" class="preview-card weapon-preview">
+                    <ui:VisualElement class="part-icon" picking-mode="Ignore" />
+                    <ui:VisualElement class="skill-node-copy" picking-mode="Ignore">
+                      <ui:Label class="preview-name l10n-cryo-name" picking-mode="Ignore" />
+                      <ui:Label class="part-description" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                  </ui:Button>
                 </ui:VisualElement>
               </ui:VisualElement>
+              <ui:Label class="catalog-hint l10n-kit-guns" />
             </ui:VisualElement>
             <ui:VisualElement name="moduleCatalog" class="catalog-page is-hidden" picking-mode="Ignore">
               <ui:Label text="МОДУЛЬ ПЕРЕД ЗАБЕГОМ" class="catalog-caption l10n-pre-run-module" />
@@ -419,7 +507,9 @@
                 <ui:Label text="ФОРСАЖ  ·  БЫСТРЕЕ СТРЕЛЬБА" class="module-name l10n-overdrive-name" />
                 <ui:Button name="overdriveModule" class="module-button" />
               </ui:VisualElement>
+              <ui:Label class="catalog-hint l10n-kit-module" />
             </ui:VisualElement>
+            <ui:Button name="applyKit" class="apply-kit" />
           </ui:VisualElement>
         </ui:VisualElement>
       </ui:VisualElement>

@@ -14,6 +14,73 @@ namespace TowerDefense.Tests
     {
         private enum Rally { Gates, Core, Reinforce }
 
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator StageTwoBudgetSkillTrialNormalBase() => CitySkillTrial(Plan.EarlySquad);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator StageTwoBudgetSkillTrialNormalFull() => CitySkillTrial(Plan.EarlySquad);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator StageTwoBudgetSkillTrialHardBase() => CitySkillTrial(Plan.EarlySquad);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator StageTwoBudgetSkillTrialHardFull() => CitySkillTrial(Plan.EarlySquad);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator StageTwoBudgetSkillTrialNightmareBase() => CitySkillTrial(Plan.TwoSquads);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator StageTwoBudgetSkillTrialNightmareFull() => CitySkillTrial(Plan.TwoSquads);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignFactorySkillTrialNormalBase() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignFactorySkillTrialNormalFull() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignFactorySkillTrialHardBase() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignFactorySkillTrialHardFull() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignFactorySkillTrialNightmareBase() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignFactorySkillTrialNightmareFull() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignControlSkillTrialNormalBase() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignControlSkillTrialNormalFull() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignControlSkillTrialHardBase() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignControlSkillTrialHardFull() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignControlSkillTrialNightmareBase() => CampaignBudget(Rally.Gates);
+
+        [UnityTest, Explicit("Compare both skill budgets with identical gear"), Timeout(480000)]
+        public IEnumerator CampaignControlSkillTrialNightmareFull() => CampaignBudget(Rally.Gates);
+
+        private IEnumerator CitySkillTrial(Plan plan)
+        {
+            int previous = UnityEngine.Rendering.OnDemandRendering.renderFrameInterval;
+            try
+            {
+                UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = 10;
+                Random.InitState(712);
+                yield return DefenseStudy(false, true, plan);
+                Assert.That(waves.CurrentPhase, Is.EqualTo(WaveSpawner.Phase.AllCompleted));
+            }
+            finally { UnityEngine.Rendering.OnDemandRendering.renderFrameInterval = previous; }
+        }
+
         [UnityTest, Explicit("Factory on the campaign budget"), Timeout(480000)]
         public IEnumerator CampaignFactoryTrialNormal() => CampaignBudget(Rally.Gates);
 
@@ -206,8 +273,9 @@ namespace TowerDefense.Tests
             int previousInterval = UnityEngine.Rendering.OnDemandRendering.renderFrameInterval;
             bool follow = AllyCommand.FollowPlayer;
             Assert.That(wallet.Coins, Is.EqualTo(setup.CurrentLevel.GetStartingCoins(setup.CurrentDifficulty)));
-            Assert.That(player.MaxHealth, Is.EqualTo(100));
-            Assert.That(shooter.Damage, Is.EqualTo(5));
+            var profile = PlayerProgression.State;
+            Assert.That(player.MaxHealth, Is.EqualTo(100 * profile.HealthMultiplier).Within(.01f));
+            Assert.That(shooter.Damage, Is.EqualTo(5 * profile.DamageMultiplier).Within(.01f));
             string dir = Path.Combine("TestResults", "Tempo", TestContext.CurrentContext.Test.Name);
             Directory.CreateDirectory(dir);
             var log = Path.Combine(dir, "combat.csv");
@@ -277,7 +345,7 @@ namespace TowerDefense.Tests
                     float hp = core.MaxHealth, max = core.MaxHealth, start = Time.time;
                     int kills = 0, mines = 0, credits = wallet.Coins, income = MineIncome.TotalCoinsPerWave;
                     float breach = -1, firstHit = -1;
-                    float lastKill = start, pursuit = -1, nextOrder = start + 80;
+                    float lastKill = start, pursuit = -1, nextOrder = start;
                     void Hit(Damageable target, float damage, bool lethal)
                     {
                         if (target == core)
@@ -297,8 +365,18 @@ namespace TowerDefense.Tests
                     Damageable.DamageApplied += Hit;
                     try
                     {
+                        // Waiting for the squad at the inner rally point can open
+                        // the core upgrade panel after the shopping pass has ended.
+                        var modal = TowerSelectionModal.Instance;
+                        if (modal.IsOpen)
+                        {
+                            File.AppendAllText(Path.Combine(dir, "panels.txt"),
+                                $"Wave {w + 1}: closed {modal.Owner?.name} at {hero.position}\n");
+                            modal.Close();
+                        }
                         waves.StartNextWave();
-                        Assert.That(waves.IsCombatPhase, Is.True);
+                        Assert.That(waves.IsCombatPhase, Is.True, $"Wave {w + 1}, phase {waves.CurrentPhase}, " +
+                            $"core alive {core.IsAlive}, panel {modal.Owner?.name}");
                         var view = Camera.main.transform;
                         var path = new UnityEngine.AI.NavMeshPath();
                         float repath = 0;
@@ -339,9 +417,11 @@ namespace TowerDefense.Tests
                                         // Search the ground below fliers, even above the NavMesh sampling radius.
                                         goal.y = hero.position.y;
                                     }
-                                    // The same pursuit for each strategy, only after the assault has stalled.
-                                    // Orders still require a path from the squad to the survivor.
-                                    if (Time.time >= nextOrder && Time.time - lastKill > 12 && best < float.MaxValue)
+                                    // A lone attacker can destroy the core before the usual 80 s sweep.
+                                    // Use the same recall rule and normal squad orders for both skill budgets.
+                                    bool lastThreat = firstHit >= 0 && kills == count - 1;
+                                    if ((lastThreat || Time.time - start >= 80) && Time.time >= nextOrder &&
+                                        Time.time - lastKill > 12 && best < float.MaxValue)
                                     {
                                         nextOrder = Time.time + 8;
                                         foreach (var squad in orders)
@@ -432,7 +512,8 @@ namespace TowerDefense.Tests
             var actor = mob.GetComponent<MobCore>();
             var agent = actor?.Agent;
             string path = agent != null && agent.isOnNavMesh ? $"{agent.pathStatus} to {agent.destination}" : "off mesh";
-            return $"{mob.name} at {mob.transform.position}, target {actor?.CurrentTarget?.name}, {path}";
+            var target = actor != null ? actor.CurrentTarget : null;
+            return $"{mob.name} at {mob.transform.position}, target {(target != null ? target.name : "none")}, {path}";
         }
     }
 }

@@ -38,6 +38,14 @@ public class PlayerMovement : MonoBehaviour
     private Shooter       shooter;
     private PlayerUltimate ultimate;
 
+    internal void Configure(R07Build kit)
+    {
+        walkSpeed *= kit.Speed / R07Build.BaseSpeed;
+        buildPhaseSpeedMultiplier *= kit.BuildSpeed;
+        if (kit.Has(PlayerSkill.Drift)) ghostSpeedMultiplier *= 1.5f;
+        if (kit.Has(PlayerSkill.Servo)) rotationSpeed *= 1.35f;
+    }
+
     private void Awake()
     {
         rb = GetComponent<Rigidbody>();
@@ -109,6 +117,7 @@ public class PlayerMovement : MonoBehaviour
         }
 
         // ── Apply velocity ────────────────────────────────────────────────────
+        if (playerHealth && playerHealth.Evading) speedMult *= 1.2f;
         move   *= walkSpeed * speedMult;
         move.y  = rb.linearVelocity.y;
         rb.linearVelocity = move;
